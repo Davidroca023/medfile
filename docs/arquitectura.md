@@ -1,0 +1,469 @@
+# MedFile — Arquitectura
+
+> **Versión:** 3 · **Estado:** ✅ Aprobada por el Product Owner · **Fecha:** 2026-12-01
+> Este documento es la **fuente de verdad** de la arquitectura. Cualquier cambio en el
+> modelo de datos, el modelo de acceso o el stack se discute y se registra aquí
+> (sección 14) **antes** de implementarlo.
+
+---
+
+## 0. Visión
+
+MedFile es una app (Android primero) para que un núcleo familiar centralice su historia
+clínica: exámenes, diagnósticos, imágenes, procedimientos, vacunas y síntomas, capturados con
+foto, PDF o voz.
+
+**Visión futura:**
+- Hacer preguntas en lenguaje natural sobre la salud y el historial de cada miembro.
+- Un asistente agéntico que oriente (nutrición, síntomas comunes, riesgos hereditarios) con base
+  en estándares médicos y de la OMS.
+
+**No objetivos (siempre):**
+- MedFile **no reemplaza a un médico** ni emite diagnósticos. Es un primer consejero informativo
+  que cita fuentes y remite al profesional ante señales de alarma.
+
+---
+
+## 1. Principios de arquitectura (invariantes)
+
+1. **Los datos pertenecen a la Persona**, no al núcleo familiar ni a la cuenta. El núcleo solo
+   otorga acceso.
+2. **Todo acceso es un Consentimiento** explícito, con base, alcance, vigencia y verificación.
+3. **El servidor decide el acceso.** La app solicita, el servidor valida y otorga. El cliente nunca
+   se da permisos a sí mismo. La IA nunca decide qué datos puede ver.
+4. **Privacidad por defecto:** lo sensible se excluye al compartir, todo acceso de terceros queda
+   auditado y revocar es inmediato.
+5. **Open source primero, IA de pago solo donde aporta** (entender, no leer).
+6. **Costos fijos ≈ $0:** servicios serverless que escalan a cero y pago por uso.
+7. **Portabilidad:** modelo de datos inspirado en **HL7 FHIR**; la app accede a datos vía
+   repositorios intercambiables, sin acoplar el dominio a Firebase.
+8. **Humano en el bucle:** los datos extraídos por IA quedan "sin verificar" hasta que un
+   acudiente los confirma.
+
+---
+
+## 2. Dominio
+
+### 2.1 Conceptos
+
+| Concepto | Qué es | Equivalente FHIR |
+|---|---|---|
+| **Cuenta (User)** | Identidad de login (Google). | — |
+| **Persona (Person)** | Sujeto clínico. Tiene historia clínica. Puede o no tener cuenta vinculada. | `Patient` |
+| **Núcleo familiar (Household)** | Grupo de personas que conviven / se gestionan juntas. Da contexto, no propiedad. | `Group` |
+| **Consentimiento (Consent)** | Permiso de *alguien* para hacer *algo* sobre la historia de *una persona*, por una *base*, durante un *tiempo*, con cierta *verificación*. | `Consent` |
+| **Parentesco (Kinship)** | Relación familiar entre personas; `biological` indica si cuenta para análisis hereditario. | `RelatedPerson` |
+| **Profesional / Organización** | Médico, IPS, EPS o laboratorio que puede recibir acceso. | `Practitioner` / `Organization` |
+
+### 2.2 Roles
+
+| Rol | Descripción |
+|---|---|
+| `owner` | La persona misma (adulta con cuenta). Control total, decide con quién compartir. |
+| `guardian` | Acudiente. Acceso total sobre dependientes (patria potestad) o sobre el cónyuge (consentimiento). |
+| `caregiver` | Cuidador de un adulto a cargo (p. ej. abuelo). Requiere consentimiento firmado o apoyo legal. |
+| `viewer` | Solo lectura con alcance limitado (médico, entidad, enlace temporal). |
+
+### 2.3 Casos de acceso (aprobados)
+
+| Caso | Grantee | Rol | Base (`basis`) | Verificación (futuro) | Vigencia |
+|---|---|---|---|---|---|
+| Yo sobre mí | Usuario | `owner` | `self` | Google | Indefinida |
+| Padres sobre hijas menores | Usuario | `guardian` | `parental_authority` | Registro civil | **Vence a los 18 años** |
+| Cónyuges entre sí | Usuario | `guardian` | `explicit_consent` | Google | Hasta revocar (activo por defecto) |
+| Familiar adulto a cargo | Usuario | `caregiver` | `explicit_consent` / `legal_support` (Ley 1996 de 2019) | Cédula + selfie | Hasta revocar |
+| Médico con cuenta | Profesional | `viewer` | `explicit_consent` | ReTHUS | Definida (p. ej. 30 días) |
+| Médico en consulta sin cuenta | Enlace / QR | `viewer` | `explicit_consent` | PIN | Corta (p. ej. 24 h, N usos) |
+| IPS / EPS / laboratorio | Organización | `viewer` | `explicit_consent` | NIT (RUES) | Definida |
+| Hija al cumplir 18 | Ella misma | `owner` | `self` | Google + cédula | — |
+
+### 2.4 Niveles de verificación de identidad
+
+| Nivel | Significado | Cuándo |
+|---|---|---|
+| 0 | Confianza familiar | MVP |
+| 1 | Cuenta Google verificada | MVP |
+| 2 | Documento de identidad + selfie | Al abrir a terceros (fase 5) |
+| 3 | Profesional (ReTHUS) o entidad (NIT/RUES) verificada | Fase 5 |
+
+### 2.5 Ciclo de vida: mayoría de edad (18 años)
+
+No es un proceso especial: es un **consentimiento de acudiente que vence**.
+
+1. Una tarea programada diaria detecta cumpleaños próximos y avisa a los acudientes 60 días antes.
+2. La persona pasa a `lifecycle: transition_pending`.
+3. El acudiente envía una invitación al correo de la hija → ella inicia sesión con su Google →
+   se vincula (`linkedUid`) y pasa a `owner`.
+4. Ella decide si mantiene el acceso de sus padres (nuevo consentimiento `explicit_consent`) o lo revoca.
+5. Su historia **no se copia**: solo cambian los consentimientos. El parentesco biológico se conserva
+   para el análisis hereditario; el acceso a la historia de los padres requiere consentimiento de ellos.
+
+---
+
+## 3. Stack tecnológico
+
+| Capa | Elección | Por qué |
+|---|---|---|
+| App móvil | **Flutter** (Dart) | Android hoy, iOS después con el mismo código; plugins maduros de cámara, PDF y biometría; FlutterFire oficial. |
+| Estado / navegación | Riverpod · go_router | Estándar de la comunidad, testeable. |
+| Autenticación | **Firebase Auth** (Google Sign-In) | Integración nativa en Android. |
+| Base de datos | **Cloud Firestore** | Serverless, offline incluido, reglas por documento, escala automática. |
+| Archivos | **Cloud Storage for Firebase** | Reglas integradas con Firestore. |
+| Lógica de servidor | **Cloud Functions (2.ª gen, TypeScript)** | Disparadores, invitaciones, consentimientos, tareas programadas. |
+| Procesamiento / IA | **Cloud Run (Python)** | Escala a cero; contenedores con OCR open source y SDK de Anthropic. |
+| Secretos | Secret Manager | Claves de API nunca en la app. |
+| Protección de API | Firebase App Check (Play Integrity) | Solo la app legítima puede llamar al backend. |
+| Observabilidad | Crashlytics · Cloud Logging | **Sin datos médicos en logs.** |
+| Analítica (etapa 2) | BigQuery (export de Firestore) | Solo datos agregados / anonimizados. |
+| IA | Claude API (pago por uso) | Estructurar y razonar sobre lo que el open source no entiende. |
+
+**Plan:** Firebase **Blaze** (pago por uso) con alerta de presupuesto de US$5.
+**Región:** `us-east1` para Firestore y Storage (la capa gratuita de Storage aplica en algunas
+regiones de EE. UU.; verificar al crear el proyecto).
+**Ambientes:** dos proyectos Firebase: `medfile-dev` (solo datos ficticios) y `medfile-prod`.
+La app usa *flavors* `dev` y `prod`.
+
+### Alternativas evaluadas y descartadas
+
+| Alternativa | Motivo del descarte |
+|---|---|
+| Expo (React Native) + Supabase | El plan gratuito de Supabase pausa proyectos inactivos (~1 semana); el login Google en Android requiere más configuración. Postgres + pgvector sigue siendo el plan de salida si se necesita SQL. |
+| Kotlin nativo local-first (Room + SQLCipher) | Máxima privacidad, pero no cumple "acceder desde otro teléfono" sin backend, y bloquea la IA de fases 3–4. |
+
+---
+
+## 4. Componentes
+
+```
+┌──────────────── App Flutter (Android → iOS después) ────────────────┐
+│ Presentación · Dominio · Datos (repositorios intercambiables)        │
+│ OCR en el teléfono · dictado de voz · biometría · caché sin conexión │
+└──────┬────────────────────┬──────────────────────┬───────────────────┘
+       │        TLS + App Check (solo la app legítima)
+┌──────▼──────┐   ┌─────────▼─────────┐   ┌────────▼────────┐
+│Firebase Auth│   │ Firestore         │   │ Cloud Storage   │
+│ (Google)    │   │ datos + acl       │   │ archivos        │
+└─────────────┘   └─────────┬─────────┘   └────────┬────────┘
+                            │ eventos              │
+            ┌───────────────▼──────────────────────▼──────────┐
+            │ Cloud Functions: consentimientos → acl,          │
+            │ invitaciones, auditoría, enlaces temporales,     │
+            │ mayoría de edad (Cloud Scheduler)                │
+            └───────────────┬─────────────────────────────────┘
+            ┌───────────────▼────────────┐    ┌──────────────┐
+            │ Cloud Run · Extracción     │───►│ Claude API   │
+            │ pypdf · PaddleOCR · Docling│    │ (pago x uso) │
+            ├────────────────────────────┤    └──────────────┘
+            │ Cloud Run · Asistente IA   │───► OMS · CIE-10 · MedlinePlus
+            │ (agente con herramientas)  │     · ICBF (RIEN / GABA)
+            └────────────────────────────┘
+  Secret Manager · Cloud Logging · Crashlytics · BigQuery (etapa 2)
+```
+
+### Estructura de la app (feature-first)
+
+```
+lib/
+  core/            # tema, router, errores, utilidades, flavors
+  features/
+    auth/          # login Google, bloqueo biométrico
+    household/     # núcleo, personas, invitaciones
+    consents/      # consentimientos y accesos
+    documents/     # subir, listar, filtrar, visor
+    ...            # (fases siguientes: clinical/, symptoms/, assistant/)
+      data/        # repositorios (implementación Firebase)
+      domain/      # entidades y contratos (sin dependencias de Firebase)
+      presentation/# pantallas, widgets, providers
+```
+
+---
+
+## 5. Modelo de datos
+
+### 5.1 Firestore
+
+```
+users/{uid}
+  email, displayName, personId (su propia historia), householdIds[], settings{biometricLock}
+
+households/{hid}
+  name, createdBy, createdAt
+  ├ memberships/{personId}   role: guardian|adult|dependent, uid?, status: active|invited|left
+  └ invitations/{id}         email, personId, role, status, expiresAt, invitedBy
+
+persons/{pid}                                   ← LA HISTORIA CLÍNICA VIVE AQUÍ
+  fullName, birthDate, sexAtBirth, bloodType?, eps?, linkedUid?
+  householdId
+  lifecycle: dependent | transition_pending | independent
+  kinship: [{ personId, relation: mother|father|child|sibling|spouse|..., biological: bool }]
+  acl: { <uid>: { role, perms[], scope{}, exp? } }   ← proyección; SOLO la escribe el servidor
+  │
+  ├ consents/{cid}          ← FUENTE DE VERDAD del acceso (FHIR Consent)
+  │   grantee:      { type: user|professional|organization|link, id }
+  │   role:         owner | guardian | caregiver | viewer
+  │   permissions:  [read, write, share, manage]
+  │   scope:        { categories: ["all"] | [...], excludeSensitive: true }
+  │   basis:        self | parental_authority | explicit_consent | legal_support
+  │   evidence:     { signedDocId?, acceptedAt, method }
+  │   verification: { level: 0..3, method, verifiedAt }
+  │   validFrom, validUntil?, status: pending|active|revoked|expired
+  │   grantedBy, revokedBy?, revokedAt?
+  │
+  ├ documents/{docId}       (FHIR DocumentReference)
+  │   title, category, subtype, examDate, institution?, professional?, encounterId?
+  │   files: [{ storagePath, mimeType, sizeBytes, sha256, pages? }]
+  │   status: uploading|ready|error
+  │   sensitivity: normal|high
+  │   processing: { status: none|queued|done|needs_review|error, textPath?, extractedAt?, model? }
+  │   createdBy, createdAt, updatedAt, deletedAt? (borrado suave, 30 días)
+  │
+  ├ encounters/{id}         consulta / urgencia / hospitalización (agrupa documentos)
+  ├ observations/{id}       laboratorio, peso, talla, signos vitales:
+  │                         code?(LOINC), name, value, unit, refRange, date,
+  │                         sourceDocId?, verified: bool
+  ├ conditions/{id}         diagnósticos (CIE-10), onset, status, sourceDocId?
+  ├ procedures/{id}         (CUPS)
+  ├ medications/{id}
+  ├ allergies/{id}
+  ├ immunizations/{id}
+  ├ symptoms/{id}           descripción, severidad, inicio, audioPath?, transcript?
+  └ familyHistory/{id}      antecedentes de parientes sin perfil (abuelos, tíos)
+
+professionals/{id}          name, specialty, uid?, rethusNumber?, verification
+organizations/{id}          name, nit, type: IPS|EPS|lab, verification, members[]
+shareLinks/{tokenHash}      personId, scope, expiresAt, maxUses, uses, pinHash?, createdBy
+accessLog/{id}              actor, action, personId, resource, at   (solo servidor; visible al dueño)
+catalogs/documentTypes      catálogo configurable de categorías y subtipos
+```
+
+### 5.2 Cloud Storage
+
+```
+persons/{pid}/documents/{docId}/{fileId}.{ext}      originales
+persons/{pid}/documents/{docId}/derived/text.json   texto extraído (fase 3)
+persons/{pid}/symptoms/{id}/audio.m4a               notas de voz (fase 2)
+```
+
+---
+
+## 6. Seguridad y privacidad
+
+- **Reglas Firestore / Storage:** acceso a `persons/{pid}/**` solo si `acl[request.auth.uid]` existe,
+  no ha vencido (`request.time < exp`), tiene el permiso requerido y la categoría está en su alcance.
+  Storage valida contra Firestore (`firestore.get`).
+- **`acl` es una proyección:** la calculan Cloud Functions a partir de `consents` activos. Ningún
+  cliente puede escribir `acl`, `consents.status`, `accessLog` ni `verification`.
+- **Tests obligatorios de reglas** con el emulador de Firebase para cada cambio de reglas.
+- **App Check** (Play Integrity) en Firestore, Storage, Functions y Cloud Run.
+- **Bloqueo biométrico** al abrir la app y al volver del segundo plano.
+- **Cifrado:** TLS en tránsito; en reposo, cifrado gestionado por Google (AES-256). **No** es
+  cifrado de extremo a extremo: decisión consciente para permitir la IA del servidor (fases 3–4).
+- **Fotos:** se guardan en almacenamiento privado de la app, nunca en la galería.
+- **Sensibilidad alta** (salud mental, salud sexual, genética): excluida por defecto al compartir.
+- **Auditoría:** todo acceso de terceros se registra y es visible para el dueño.
+- **Logs:** sin datos médicos en logs, analítica ni reportes de errores.
+- **Cuenta Google:** recomendar verificación en dos pasos a los acudientes.
+- **Ambiente dev:** solo datos ficticios.
+
+### Marco legal (no es asesoría legal)
+
+- **Uso familiar (etapa 0):** la Ley 1581 de 2012, art. 2, excluye las bases de datos de ámbito
+  exclusivamente personal o doméstico.
+- **Al abrir a otras familias (etapa 1+):** aplica plenamente: autorización previa y expresa,
+  política de tratamiento, datos sensibles y de menores (art. 7), transferencias internacionales.
+  Revisar también Ley 1996 de 2019 (apoyos para adultos con discapacidad) para cuidadores.
+- **IA (fases 3–4):** antes de activar, revisar términos de retención de datos de Anthropic.
+
+---
+
+## 7. Flujos clave
+
+### 7.1 Subir documento
+```
+1. Seleccionar persona → Cámara | Galería | PDF
+2. App: comprime la imagen, valida tamaño (≤ 20 MB), no guarda en la galería
+3. Formulario: título, fecha del examen, categoría/subtipo, institución (opcional)
+4. Firestore: crea documents/{docId} con status = "uploading"
+5. Storage: sube a persons/{pid}/documents/{docId}/{fileId}.{ext}
+6. Firestore: status = "ready" → la lista se actualiza en tiempo real
+   └─ (fase 3) dispara la extracción
+```
+
+### 7.2 Invitar acudiente (cónyuge)
+```
+1. Acudiente crea la Persona de su cónyuge e ingresa su email
+2. Se crea invitation (pending) + consents (pending)
+3. El cónyuge inicia sesión con Google → Function compara email → vincula linkedUid
+4. Function activa consents (guardian sobre dependientes; cónyuges entre sí) → recalcula acl
+```
+
+### 7.3 Compartir con médico (enlace temporal, fase 2)
+```
+1. Dueño/acudiente elige persona, categorías, vigencia y PIN opcional
+2. Function crea shareLink (se guarda solo el hash del token) + consent viewer
+3. Médico abre enlace/QR → Function valida token, vigencia, usos y PIN
+   → entrega URLs firmadas de corta duración → registra en accessLog
+```
+
+### 7.4 Mayoría de edad
+Ver sección 2.5.
+
+---
+
+## 8. Catálogo de documentos (configurable en `catalogs/documentTypes`)
+
+| Categoría | Subtipos de ejemplo | Sensibilidad |
+|---|---|---|
+| Laboratorio clínico | Hemograma, química, orina, coprológico, microbiología | normal |
+| Imágenes diagnósticas | Radiografía, ecografía, TAC, resonancia, densitometría + informe de lectura | normal |
+| Patología y genética | Biopsia, citología, prueba genética | **alta** |
+| Pruebas funcionales | ECG, ecocardiograma, espirometría, EEG, audiometría | normal |
+| Consulta | Nota de consulta, valoración por especialista, interconsulta, teleconsulta | normal |
+| Urgencias | Atención de urgencias | normal |
+| Hospitalización | Epicrisis, nota de ingreso/egreso | normal |
+| Cirugías y procedimientos | Descripción quirúrgica, procedimiento ambulatorio, anestesia | normal |
+| Diagnósticos | Diagnóstico (CIE-10) | normal |
+| Medicamentos | Fórmula médica, plan de tratamiento | normal |
+| Órdenes y autorizaciones | Orden médica, autorización EPS, remisión | normal |
+| Vacunación | Carné de vacunas, certificado | normal |
+| Crecimiento y desarrollo | Control CyD, valoración primera infancia | normal |
+| Salud oral | Odontología, ortodoncia | normal |
+| Visión y audición | Optometría, oftalmología | normal |
+| Terapias y rehabilitación | Física, lenguaje, ocupacional | normal |
+| Salud mental | Psicología, psiquiatría | **alta** |
+| Nutrición | Valoración nutricional, plan alimentario | normal |
+| Certificados e incapacidades | Incapacidad, certificado médico, discapacidad | normal |
+| Consentimientos informados | Consentimiento informado | normal |
+| Otro | — | normal |
+
+---
+
+## 9. Pipeline de extracción (fase 3)
+
+**Principio:** el open source **lee**; la IA solo **entiende**.
+
+```
+Archivo listo ─► Function ─► cola (Cloud Tasks) ─► Cloud Run · Extracción
+  1. ¿PDF con capa de texto? → pypdf / pdfplumber            ($0, exacto)
+  2. ¿Foto o escaneo?        → ML Kit en el teléfono (búsqueda)
+                               PaddleOCR / Docling en servidor (tablas)
+  3. Texto → LLM → JSON estructurado (observations, conditions, ...)
+     - Se envía texto, no imagen, cuando es posible (más barato)
+     - Batch API (50 % menos) porque no es urgente
+  4. processing.status = needs_review → el acudiente confirma → verified = true
+```
+
+### Evaluación de OCR
+
+| Opción | Dónde corre | Tablas | Manuscrita | Costo | Licencia |
+|---|---|---|---|---|---|
+| Capa de texto PDF (pypdf / pdfplumber) | Servidor | ✅ | n/a | $0 | BSD / MIT |
+| Google ML Kit Text Recognition | Teléfono | Básico | ❌ | $0 | Gratis (no open source) |
+| Tesseract 5 | Servidor | ❌ | ❌ | $0 | Apache 2.0 |
+| PaddleOCR (PP-Structure) | Servidor (CPU) | ✅ | ⚠️ | $0 + cómputo | Apache 2.0 |
+| Docling (IBM) | Servidor | ✅✅ | ⚠️ | $0 + cómputo | MIT |
+| VLM abiertos (Qwen-VL, olmOCR) | GPU | ✅ | ✅ | GPU por hora | Varía |
+| Claude (visión + PDF) | API | ✅ | ✅ | Pago por uso | Comercial |
+
+**Pendiente (fase 3):** elegir modelo de extracción midiendo calidad con documentos reales
+(Claude Opus 5.5 vs. Claude Haiku 5.5).
+
+---
+
+## 10. Asistente IA (fase 4)
+
+- **Servicio:** Cloud Run (Python) `health-assistant`. Verifica el ID token de Firebase y carga
+  **solo** las personas a las que el usuario tiene acceso según `acl`.
+- **Herramientas del agente** (filtradas por permisos en el servidor):
+  `listar_personas`, `buscar_documentos`, `leer_documento`, `serie_laboratorio`,
+  `condiciones`, `antecedentes_familiares` (parentesco biológico), `crecimiento_oms`
+  (z-scores calculados localmente), `buscar_guia` (corpus curado).
+- **Fuentes:** patrones de crecimiento OMS, CIE-10, LOINC, MedlinePlus (español),
+  guías del Ministerio de Salud, ICBF (RIEN, Res. 3803 de 2016; GABA; tabla de composición de alimentos).
+- **Guardrails:** no diagnostica; cita fuentes; detecta señales de alarma y remite a urgencias /
+  médico; aviso visible en cada respuesta; conversaciones guardadas en la historia privada.
+- **Pendiente (fase 4):** alojar el loop del agente nosotros (Messages API + herramientas en Cloud Run:
+  más control de qué datos salen) vs. Claude Managed Agents (menos código; cobra tiempo de sesión
+  y guarda el historial de sesiones en Anthropic).
+
+---
+
+## 11. Costos
+
+| Componente | Costo uso familiar |
+|---|---|
+| Firebase / Google Cloud (Blaze) | ≈ $0 (capas gratuitas) · alerta de presupuesto US$5 |
+| Flutter, Android Studio, open source | $0 |
+| Instalar APK en el teléfono | $0 |
+| Play Store / App Store | US$25 único / US$99 al año — solo al publicar |
+| IA (≈20 documentos + 30 preguntas/mes) | Opus 5.5: ~US$4–5/mes · Haiku 5.5: < US$0,20/mes |
+
+*Precios de lista a 2026-12; verificar antes de cada fase.*
+
+---
+
+## 12. Escalabilidad
+
+| Etapa | Escala | Cambios |
+|---|---|---|
+| 0 · Familia | 1 núcleo | Capas gratuitas |
+| 1 · Beta | 10–100 familias | Cumplimiento Ley 1581, copias de seguridad programadas, cuotas de IA por familia, Play Store, verificación nivel 2 |
+| 2 · Producto | 1k–100k familias | Freemium (IA = costo variable), BigQuery, iOS, pentest, verificación nivel 3; si se requiere interoperar con IPS/EPS → Cloud Healthcare API (FHIR) o PostgreSQL |
+
+**Por qué escala:** servicios serverless con escala automática y a cero; cada persona es una
+partición independiente; repositorios intercambiables + modelo FHIR = plan de salida sin
+reescribir la app; costo por familia lineal y predecible.
+
+---
+
+## 13. Fases de desarrollo
+
+| Fase | Entregables | IA |
+|---|---|---|
+| **0 · Fundaciones** | Entorno Windows, repositorio GitHub privado, proyectos `medfile-dev`/`medfile-prod`, docs de contexto, CI (tests + APK), reglas de seguridad con tests | — |
+| **1 · Bóveda familiar (MVP)** | 1.1 Login Google + biometría · 1.2 Núcleo, personas, consentimientos (owner/guardian), invitar cónyuge · 1.3 Subir (cámara/galería/PDF) con catálogo · 1.4 Lista, filtros, búsqueda, visor, renombrar, borrado suave | — |
+| **2 · Historia estructurada** | Alergias, medicamentos, vacunas, diagnósticos · curvas de crecimiento OMS · síntomas + notas de voz · parentesco y antecedentes · línea de tiempo · 🔗 **enlace/QR temporal para el médico** | — |
+| **3 · Extracción inteligente** | Pipeline open source + LLM, revisión humana, tendencias de laboratorio | Bajo |
+| **4 · Asistente** | Preguntas sobre historial, nutrición (OMS/RIEN/GABA), riesgos hereditarios, guardrails | Alto |
+| **5 · Ciclo de vida y apertura** | Mayoría de edad, profesionales y entidades con cuenta, verificación de identidad, cuidadores de adultos, exportar historia (PDF/FHIR), iOS, apertura a otras familias | — |
+
+### Criterios de aceptación del MVP (fase 1)
+
+- [ ] Puedo instalar el APK en un Android y abrirlo.
+- [ ] Puedo iniciar sesión con Google, cerrar sesión, y la app pide biometría al abrir.
+- [ ] Puedo crear las personas de mi núcleo; los documentos de una no aparecen en otra.
+- [ ] Puedo invitar a mi esposa; al entrar con su Google ve a las hijas y yo veo su historia (revocable).
+- [ ] Puedo subir un PDF y tomar una foto, y guardarlos con título, fecha y categoría.
+- [ ] Al cerrar y reabrir la app (y desde otro teléfono) los documentos siguen ahí y se abren.
+- [ ] Otro usuario de Google no puede ver mis datos (verificado con tests de reglas).
+
+---
+
+## 14. Registro de decisiones
+
+| # | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| D1 | 2026-12-01 | Flutter + Firebase | Login Google nativo, sin pausas por inactividad, offline, iOS futuro. |
+| D2 | 2026-12-01 | Datos pertenecen a la Persona (`persons/{pid}`) | Transición a los 18 sin copiar datos. |
+| D3 | 2026-12-01 | Acceso unificado vía Consentimiento (FHIR `Consent`) + `acl` proyectada por servidor | Cubre familia, médicos, entidades, cuidadores y enlaces con un solo concepto. |
+| D4 | 2026-12-01 | Modelo inspirado en HL7 FHIR | Interoperabilidad futura y portabilidad. |
+| D5 | 2026-12-01 | Cifrado gestionado por Google, no E2E | Permite IA en servidor (fases 3–4). |
+| D6 | 2026-12-01 | OCR open source primero; LLM solo para estructurar | Minimizar costo; revisión humana obligatoria. |
+| D7 | 2026-12-01 | Plan Blaze con alerta de presupuesto | Requerido por Storage y Functions; uso familiar ≈ $0. |
+| D8 | 2026-12-01 | Acceso entre cónyuges activo por defecto, revocable | Decisión del PO. |
+| D9 | 2026-12-01 | Nombre MedFile; applicationId provisional `co.medfile.app` | Inmutable solo tras publicar en Play Store. |
+
+---
+
+## 15. Riesgos y pendientes
+
+| Riesgo / pendiente | Mitigación / cuándo |
+|---|---|
+| Compromiso de la cuenta Google | Verificación en dos pasos + biometría en la app |
+| Reglas de seguridad mal escritas | Tests automáticos en emulador (obligatorios) |
+| Errores de extracción de IA | Revisión humana; `verified: false` hasta confirmar |
+| Fotos filtradas a galería / Google Fotos | Almacenamiento privado de la app |
+| Envío de datos médicos a la API de IA | Revisar términos de retención antes de fase 3 |
+| Marca "MedFile" | Verificar registro antes de publicar |
+| Modelo de IA para extracción | Decidir en fase 3 con documentos reales |
+| Hosting del agente | Decidir en fase 4 |
