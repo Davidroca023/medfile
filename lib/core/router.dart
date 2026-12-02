@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import '../features/auth/presentation/unlock_page.dart';
+import '../features/clinical/domain/clinical_record.dart';
+import '../features/clinical/presentation/record_form_page.dart';
+import '../features/clinical/presentation/records_page.dart';
 import '../features/documents/presentation/document_viewer_page.dart';
 import '../features/documents/presentation/documents_page.dart';
 import '../features/documents/presentation/file_source.dart';
@@ -81,6 +84,30 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/persona/:pid',
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['pid']!),
         routes: [
+          GoRoute(
+            path: 'registros/:tipo',
+            builder: (_, state) => RecordsPage(
+              personId: state.pathParameters['pid']!,
+              type: RecordType.values.byName(state.pathParameters['tipo']!),
+            ),
+            routes: [
+              GoRoute(
+                path: 'nuevo',
+                builder: (_, state) => RecordFormPage(
+                  personId: state.pathParameters['pid']!,
+                  type: RecordType.values.byName(state.pathParameters['tipo']!),
+                ),
+              ),
+              GoRoute(
+                path: ':recordId',
+                builder: (_, state) => RecordFormPage(
+                  personId: state.pathParameters['pid']!,
+                  type: RecordType.values.byName(state.pathParameters['tipo']!),
+                  recordId: state.pathParameters['recordId'],
+                ),
+              ),
+            ],
+          ),
           GoRoute(
             path: 'documentos',
             builder: (_, state) => DocumentsPage(personId: state.pathParameters['pid']!),

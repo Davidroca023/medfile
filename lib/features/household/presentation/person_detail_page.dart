@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../auth/presentation/auth_providers.dart';
+import '../../clinical/domain/clinical_record.dart';
+import '../../clinical/presentation/records_page.dart' show recordIcon;
 import '../domain/household.dart';
 import 'household_providers.dart';
 
@@ -104,6 +106,13 @@ class PersonDetailPage extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/persona/$personId/documentos'),
               ),
+              for (final t in RecordType.values)
+                ListTile(
+                  leading: Icon(recordIcon(t)),
+                  title: Text(t.plural),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/persona/$personId/registros/${t.name}'),
+                ),
               const Divider(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

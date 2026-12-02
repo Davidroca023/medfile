@@ -124,6 +124,15 @@ describe('persons/{pid}/documents', () => {
 });
 
 describe('registros clínicos, consentimientos y auditoría', () => {
+  test('el acudiente registra, edita y elimina medicamentos y vacunas; el médico no', async () => {
+    const med = doc(db(GUARDIAN), `persons/${PID}/medications/m1`);
+    await assertSucceeds(setDoc(med, { name: 'Medicamento ficticio', active: true, createdBy: GUARDIAN }));
+    await assertSucceeds(updateDoc(med, { active: false }));
+    await assertSucceeds(deleteDoc(med));
+    await assertFails(setDoc(doc(db(DOCTOR), `persons/${PID}/immunizations/v1`), { vaccine: 'X' }));
+    await assertFails(setDoc(doc(db(STRANGER), `persons/${PID}/conditions/c1`), { name: 'X' }));
+  });
+
   test('las alergias las ve el acudiente pero no el médico con alcance parcial', async () => {
     await assertSucceeds(getDoc(doc(db(GUARDIAN), `persons/${PID}/allergies/a-1`)));
     await assertFails(getDoc(doc(db(DOCTOR), `persons/${PID}/allergies/a-1`)));
