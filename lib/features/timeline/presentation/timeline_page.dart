@@ -1,0 +1,112 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../clinical/domain/clinical_record.dart';
+import '../../clinical/presentation/clinical_providers.dart';
+import '../../documents/presentation/documents_providers.dart';
+import '../../growth/presentation/growth_providers.dart';
+import '../../household/presentation/household_providers.dart';
+import '../domain/timeline.dart';
+
+IconData timelineIcon(TimelineKind k) => switch (k) {
+      TimelineKind.document => Icons.description_outlined,
+      TimelineKind.allergy => Icons.warning_amber_outlined,
+      TimelineKind.medication => Icons.medication_outlined,
+      TimelineKind.condition => Icons.assignment_outlined,
+      TimelineKind.immunization => Icons.vaccines_outlined,
+      TimelineKind.measurement => Icons.show_chart,
+    };
+
+/// Todo lo de una persona ordenado por fecha, con filtros por tipo.
+class TimelinePage extends ConsumerStatefulWidget {
+  const TimelinePage({super.key, required this.personId});
+  final String personId;
+
+  @override
+  ConsumerState<TimelinePage> createState() => _TimelinePageState();
+}
+
+class _TimelinePageState extends ConsumerState<TimelinePage> {
+  final Set<TimelineKind> _selected = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final pid = widget.personId;
+    final person = ref.watch(personProvider(pid)).value;
+    final docs = ref.watch(documentsProvider(pid));
+    final measures = ref.watch(measurementsProvider(pid));
+    final records = [for (final t in RecordType.values) ref.watch(clinicalRecordsProvider((pid, t)))];
+    final loading = docs.isLoading || measures.isLoading || records.any((r) => r.isLoading);
+
+    final entries = buildTimeline(
+      personId: pid,
+      documents: docs.value ?? const [],
+      records: [for (final r in records) ...?r.value],
+      measurements: measures.value ?? const [],
+      only: _selected.isEmpty ? null : _selected,
+    );
+
+    final children = <Widget>[];
+    String? currentHeader;
+    for (final e in entries) {
+      final header = monthHeader(e.date);
+      if (header != currentHeader) {
+        currentHeader = header;
+        children.add(Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text(header[0].toUpperCase() + header.substring(1),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
+        ));
+      }
+      children.add(ListTile(
+        leading: Icon(timelineIcon(e.kind)),
+        title: Text(e.title),
+        subtitle: Text([
+          '${e.date.day}/${e.date.month}/${e.date.year}',
+          if (e.subtitle.isNotEmpty) e.subtitle,
+        ].join(' · ')),
+        onTap: () => context.push(e.route),
+      ));
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text('Línea de tiempo${person == null ? '' : ' · ${person.fullName}'}')),
+      body: Column(
+        children: [
+          SizedBox(
+            height: 56,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              children: [
+                for (final k in TimelineKind.values)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: FilterChip(
+                      avatar: Icon(timelineIcon(k), size: 18),
+                      label: Text(k.label),
+                      selected: _selected.contains(k),
+                      onSelected: (s) => setState(() => s ? _selected.add(k) : _selected.remove(k)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: loading && entries.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : entries.isEmpty
+                    ? const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Text('Aún no hay nada con fecha para mostrar.', textAlign: TextAlign.center),
+                        ),
+                      )
+                    : ListView(padding: const EdgeInsets.only(bottom: 24), children: children),
+          ),
+        ],
+      ),
+    );
+  }
+}

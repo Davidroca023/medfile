@@ -100,6 +100,13 @@ class PersonDetailPage extends ConsumerWidget {
                 subtitle: Text('Fecha de nacimiento: ${p.birthDate}'),
               ),
               ListTile(
+                leading: const Icon(Icons.timeline),
+                title: const Text('Línea de tiempo'),
+                subtitle: const Text('Todo, ordenado por fecha'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/persona/$personId/linea-de-tiempo'),
+              ),
+              ListTile(
                 leading: const Icon(Icons.folder_open),
                 title: const Text('Documentos'),
                 subtitle: const Text('Exámenes, imágenes, fórmulas y más'),
