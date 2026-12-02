@@ -7,6 +7,7 @@ import '../../ai/presentation/review_page.dart' show pendingProposalsProvider;
 import '../../auth/presentation/auth_providers.dart';
 import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/records_page.dart' show recordIcon;
+import '../../export/presentation/export_pdf.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
 
@@ -116,6 +117,7 @@ class PersonDetailPage extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/persona/$personId/compartir'),
                 ),
+              if (p.canShare) _ExportTile(person: p),
               ListTile(
                 leading: const Icon(Icons.timeline),
                 title: const Text('Línea de tiempo'),
@@ -224,4 +226,42 @@ class PersonDetailPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Exporta un resumen de la historia en PDF y abre "Compartir" (Fase 5.1).
+class _ExportTile extends ConsumerStatefulWidget {
+  const _ExportTile({required this.person});
+  final PersonSummary person;
+
+  @override
+  ConsumerState<_ExportTile> createState() => _ExportTileState();
+}
+
+class _ExportTileState extends ConsumerState<_ExportTile> {
+  bool _busy = false;
+
+  Future<void> _export() async {
+    setState(() => _busy = true);
+    try {
+      await exportAndShareHistory(ref, widget.person);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('No se pudo generar el PDF. Inténtalo de nuevo.')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        leading: const Icon(Icons.picture_as_pdf_outlined),
+        title: const Text('Exportar historia (PDF)'),
+        subtitle: const Text('Resumen para guardar o enviar. No incluye documentos sensibles.'),
+        trailing: _busy
+            ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.ios_share),
+        onTap: _busy ? null : _export,
+      );
 }

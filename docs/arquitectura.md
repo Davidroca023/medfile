@@ -471,6 +471,19 @@ reescribir la app; costo por familia lineal y predecible.
 - [x] 2.5 Parentesco y antecedentes familiares
 - [x] 2.6 Enlace/QR temporal para el médico (D15)
 
+### Estado de la Fase 3 (2026-12-02) — en pausa
+
+- [x] 3.1 Texto de documentos (ML Kit en el teléfono, `unpdf` en el servidor)
+- [x] 3.2/3.3 Extracción con IA, "Por revisar" y formularios pre-llenados (código listo; falta publicar)
+- [x] 3.4 Tendencias de laboratorio
+- [ ] 3.5 Cuenta y clave de Anthropic, publicar funciones y correr el banco de pruebas (pendiente del PO)
+
+### Estado de la Fase 5 (adelantada, partes sin IA)
+
+- [x] 5.1 Exportar la historia en PDF (D17)
+- [ ] 5.2 Mayoría de edad
+- [ ] 5.3 Cuidadores de adultos
+
 ### Criterios de aceptación del MVP (fase 1)
 
 - [x] Puedo instalar el APK en un Android y abrirlo. *(Fase 0)*
@@ -503,6 +516,7 @@ reescribir la app; costo por familia lineal y predecible.
 | D14 | 2026-12-02 | Huella/PIN solo al abrir la app o iniciar sesión y tras 20 min sin actividad (toques o tiempo en segundo plano), en vez de cada vez que la app pasa a segundo plano. | Pedido del PO: el bloqueo era demasiado restrictivo para el uso diario. |
 | D15 | 2026-12-02 | Enlaces para el médico en `persons/{pid}/shareLinks` (no top-level), sin consentimiento `viewer` asociado: el propio enlace (hash, alcance, vigencia, usos, PIN) es el registro del permiso; página web estática en Firebase Hosting con CSP estricta, `noindex` y `no-store`. | Las reglas pueden listar los enlaces por persona; la `acl` no cambia porque el médico no tiene cuenta. |
 | D16 | 2026-12-02 | La extracción con IA corre en **Cloud Functions (Node, us-east1)** con el SDK oficial de Anthropic y salidas estructuradas (zod), no en Cloud Run (Python). OCR de fotos en el teléfono (ML Kit) y texto de PDF con `unpdf`. IA opcional por núcleo, texto seudonimizado, sin sensibles por defecto, propuestas en `persons/{pid}/aiProposals` hasta revisión humana. Proveedor y modelo intercambiables (`functions/src/ai/providers.ts` + documento `config/ai`); por defecto **Claude Haiku 5.5** (decisión del PO, 2026-12-02); se confirma con el banco de pruebas en 3.5. | Menos infraestructura con la misma seguridad; Cloud Run solo si se necesita OCR pesado en servidor. Ver `docs/cumplimiento-ia-y-datos.md`. |
+| D17 | 2026-12-02 | **Exportar la historia en PDF** se genera en el teléfono (paquete `pdf`, fuentes estándar), se guarda solo en la caché privada, se entrega con el menú "Compartir" de Android y se borra al terminar. Lo puede hacer quien tiene el permiso `share` sobre la persona. Excluye documentos de sensibilidad alta y los de la papelera (solo se listan títulos, nunca archivos). La Fase 5 se adelanta en sus partes sin IA mientras la Fase 3 espera la cuenta de Anthropic (decisión del PO). | Sin costo de nube ni datos nuevos en el servidor; mismo criterio de permisos que el enlace para el médico (D15) e invariante 7. |
 
 ---
 
