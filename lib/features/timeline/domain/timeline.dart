@@ -23,6 +23,7 @@ TimelineKind kindOf(RecordType t) => switch (t) {
       RecordType.medication => TimelineKind.medication,
       RecordType.condition => TimelineKind.condition,
       RecordType.immunization => TimelineKind.immunization,
+      RecordType.familyHistory => TimelineKind.condition, // no tiene fecha: no aparece
     };
 
 class TimelineEntry {

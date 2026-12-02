@@ -11,6 +11,7 @@ IconData recordIcon(RecordType t) => switch (t) {
       RecordType.medication => Icons.medication_outlined,
       RecordType.condition => Icons.assignment_outlined,
       RecordType.immunization => Icons.vaccines_outlined,
+      RecordType.familyHistory => Icons.family_restroom,
     };
 
 /// Lista de un tipo de registro (p. ej. alergias) de una persona.

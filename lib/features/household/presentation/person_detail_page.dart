@@ -121,13 +121,20 @@ class PersonDetailPage extends ConsumerWidget {
                 onTap: () => context.push('/persona/$personId/crecimiento'),
               ),
               ListTile(
+                leading: const Icon(Icons.family_restroom),
+                title: const Text('Familia y antecedentes'),
+                subtitle: const Text('Parentesco y enfermedades en la familia'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/persona/$personId/familia'),
+              ),
+              ListTile(
                 leading: const Icon(Icons.sick_outlined),
                 title: const Text('Síntomas'),
                 subtitle: const Text('Con nota de voz opcional'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/persona/$personId/sintomas'),
               ),
-              for (final t in RecordType.values)
+              for (final t in RecordType.values.where((t) => t != RecordType.familyHistory))
                 ListTile(
                   leading: Icon(recordIcon(t)),
                   title: Text(t.plural),

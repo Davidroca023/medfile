@@ -32,6 +32,18 @@ describe('persons/{pid}', () => {
     await assertSucceeds(updateDoc(doc(db(GUARDIAN), `persons/${PID}`), { bloodType: 'O+' }));
   });
 
+  test('el acudiente puede registrar el parentesco; el médico (solo lectura) no', async () => {
+    const kinship = [{ personId: 'persona-papa', relation: 'father', biological: true }];
+    await assertSucceeds(updateDoc(doc(db(GUARDIAN), `persons/${PID}`), { kinship }));
+    await assertFails(updateDoc(doc(db(DOCTOR), `persons/${PID}`), { kinship: [] }));
+  });
+
+  test('antecedentes familiares: el acudiente los registra', async () => {
+    await assertSucceeds(setDoc(doc(db(GUARDIAN), `persons/${PID}/familyHistory/f1`),
+      { relative: 'paternal_grandfather', condition: 'Condición ficticia' }));
+    await assertFails(setDoc(doc(db(STRANGER), `persons/${PID}/familyHistory/f2`), { condition: 'X' }));
+  });
+
   test('nadie puede darse permisos desde la app (acl)', async () => {
     await assertFails(updateDoc(doc(db(GUARDIAN), `persons/${PID}`), {
       [`acl.${STRANGER}`]: ACL[GUARDIAN],

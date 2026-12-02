@@ -18,6 +18,7 @@ import '../features/documents/presentation/upload_document_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/household/presentation/add_person_page.dart';
 import '../features/household/presentation/create_household_page.dart';
+import '../features/household/presentation/family_page.dart';
 import '../features/household/presentation/household_providers.dart';
 import '../features/household/presentation/invite_spouse_page.dart';
 import '../features/household/presentation/person_detail_page.dart';
@@ -87,6 +88,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/persona/:pid',
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['pid']!),
         routes: [
+          GoRoute(
+            path: 'familia',
+            builder: (_, state) => FamilyPage(personId: state.pathParameters['pid']!),
+          ),
           GoRoute(
             path: 'sintomas',
             builder: (_, state) => SymptomsPage(personId: state.pathParameters['pid']!),

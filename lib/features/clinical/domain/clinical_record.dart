@@ -22,7 +22,8 @@ enum RecordType {
   allergy('allergies', 'Alergias', 'Alergia', 'substance'),
   medication('medications', 'Medicamentos', 'Medicamento', 'name'),
   condition('conditions', 'Diagnósticos', 'Diagnóstico', 'name'),
-  immunization('immunizations', 'Vacunas', 'Vacuna', 'vaccine');
+  immunization('immunizations', 'Vacunas', 'Vacuna', 'vaccine'),
+  familyHistory('familyHistory', 'Antecedentes familiares', 'Antecedente', 'condition');
 
   const RecordType(this.collection, this.plural, this.singular, this.titleKey);
 
@@ -40,6 +41,7 @@ enum RecordType {
         RecordType.medication => 'startDate',
         RecordType.condition => 'onsetDate',
         RecordType.immunization => 'date',
+        RecordType.familyHistory => 'notedAt', // sin fecha en el formulario: no va a la línea de tiempo
       };
 
   List<FieldSpec> get fields => switch (this) {
@@ -76,8 +78,31 @@ enum RecordType {
             FieldSpec('lot', 'Lote', FieldKind.text),
             FieldSpec('notes', 'Notas', FieldKind.longText),
           ],
+        // Antecedentes de parientes que no tienen perfil en MedFile (FHIR FamilyMemberHistory).
+        RecordType.familyHistory => const [
+            FieldSpec('relative', 'Pariente', FieldKind.choice, required: true, choices: familyRelatives),
+            FieldSpec('condition', 'Enfermedad o condición', FieldKind.text, required: true,
+                hint: 'p. ej. diabetes tipo 2, hipertensión'),
+            FieldSpec('icd10', 'Código CIE-10 (opcional)', FieldKind.text),
+            FieldSpec('ageAtOnset', 'Edad en que apareció (opcional)', FieldKind.text, hint: 'p. ej. 45 años'),
+            FieldSpec('notes', 'Notas', FieldKind.longText),
+          ],
       };
 }
+
+/// Parientes para antecedentes familiares (lado paterno/materno importa para el riesgo hereditario).
+const familyRelatives = {
+  'paternal_grandfather': 'Abuelo paterno',
+  'paternal_grandmother': 'Abuela paterna',
+  'maternal_grandfather': 'Abuelo materno',
+  'maternal_grandmother': 'Abuela materna',
+  'father': 'Padre',
+  'mother': 'Madre',
+  'sibling': 'Hermano o hermana',
+  'paternal_uncle_aunt': 'Tío o tía paterna',
+  'maternal_uncle_aunt': 'Tío o tía materna',
+  'other': 'Otro pariente',
+};
 
 class ClinicalRecord {
   const ClinicalRecord({
@@ -116,6 +141,7 @@ class ClinicalRecord {
         ],
       RecordType.condition => [values['icd10'] as String?, choice('status'), fmt(date)],
       RecordType.immunization => [values['doseNumber'] as String?, fmt(date)],
+      RecordType.familyHistory => [choice('relative'), values['ageAtOnset'] as String?],
     };
     return parts.whereType<String>().where((s) => s.trim().isNotEmpty).join(' · ');
   }

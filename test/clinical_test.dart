@@ -25,11 +25,20 @@ void main() {
 
   test('cada tipo usa su propia subcolección y su campo de fecha', () {
     expect(RecordType.values.map((t) => t.collection),
-        ['allergies', 'medications', 'conditions', 'immunizations']);
+        ['allergies', 'medications', 'conditions', 'immunizations', 'familyHistory']);
     for (final t in RecordType.values) {
       expect(t.fields.map((f) => f.key), contains(t.titleKey));
-      expect(t.fields.map((f) => f.key), contains(t.dateKey));
+      // Los antecedentes familiares no tienen fecha (no van a la línea de tiempo).
+      if (t != RecordType.familyHistory) expect(t.fields.map((f) => f.key), contains(t.dateKey));
     }
+  });
+
+  test('antecedente familiar: pariente obligatorio y subtítulo legible', () {
+    expect(validateRecord(RecordType.familyHistory, {'condition': 'Diabetes'}), 'Falta: Pariente.');
+    const r = ClinicalRecord(id: 'f', type: RecordType.familyHistory,
+        values: {'relative': 'paternal_grandfather', 'condition': 'Diabetes tipo 2', 'ageAtOnset': '50 años'});
+    expect(r.title, 'Diabetes tipo 2');
+    expect(r.subtitle, 'Abuelo paterno · 50 años');
   });
 
   test('el subtítulo muestra los datos clave en español', () {
