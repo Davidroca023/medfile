@@ -1,19 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_info.dart';
+import '../../../core/router.dart';
 import '../../auth/presentation/auth_providers.dart';
+import '../../household/domain/household.dart';
+import '../../household/presentation/household_providers.dart';
 
-/// Inicio provisional (paso 1.1): confirma la sesión y permite cerrarla.
+/// Inicio: personas del núcleo familiar.
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(authStateProvider).value;
     final info = ref.watch(appInfoProvider);
-    final textTheme = Theme.of(context).textTheme;
-    final name = user?.displayName ?? user?.email ?? '';
+    final members = ref.watch(householdMembersProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -26,19 +28,35 @@ class HomePage extends ConsumerWidget {
           ),
         ],
       ),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push(Routes.addPerson),
+        icon: const Icon(Icons.person_add_alt_1),
+        label: const Text('Agregar persona'),
+      ),
+      body: members.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => const Center(child: Text('No se pudo cargar el núcleo familiar.')),
+        data: (list) => ListView(
+          padding: const EdgeInsets.only(bottom: 96),
           children: [
-            Text('Hola, $name', style: textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            Text('Ambiente: ${info.flavor.name} · Firebase: ${info.firebaseProjectId}',
-                style: textTheme.bodyMedium),
-            const SizedBox(height: 32),
-            OutlinedButton.icon(
-              onPressed: () => ref.read(authRepositoryProvider).signOut(),
-              icon: const Icon(Icons.logout),
-              label: const Text('Cerrar sesión'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text('Tu núcleo familiar', style: Theme.of(context).textTheme.titleLarge),
+            ),
+            for (final m in list)
+              ListTile(
+                leading: CircleAvatar(child: Text(m.displayName.isEmpty ? '?' : m.displayName[0])),
+                title: Text(m.displayName),
+                subtitle: Text(switch (m.role) {
+                  MemberRole.guardian => 'Acudiente',
+                  MemberRole.adult => 'Adulto',
+                  MemberRole.dependent => 'Menor a cargo',
+                }),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text('Ambiente: ${info.flavor.name} · Firebase: ${info.firebaseProjectId}',
+                  style: Theme.of(context).textTheme.bodySmall),
             ),
           ],
         ),

@@ -6,57 +6,68 @@ import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import '../features/auth/presentation/unlock_page.dart';
 import '../features/home/presentation/home_page.dart';
+import '../features/household/presentation/add_person_page.dart';
+import '../features/household/presentation/create_household_page.dart';
+import '../features/household/presentation/household_providers.dart';
 
 abstract final class Routes {
   static const signIn = '/login';
   static const unlock = '/desbloquear';
   static const home = '/';
   static const loading = '/cargando';
+  static const createHousehold = '/crear-nucleo';
+  static const addPerson = '/agregar-persona';
 }
 
-/// Decide a dónde ir según la sesión y el bloqueo. Devuelve null si se queda.
-/// Mientras se conoce el estado de la sesión, espera en una pantalla de carga.
+/// Decide a dónde ir según la sesión, el bloqueo y el núcleo. Devuelve null si se queda.
+/// `hasHousehold` es null mientras se consulta.
 String? resolveRedirect({
   required String location,
   required bool authKnown,
   required bool signedIn,
   required bool locked,
+  bool? hasHousehold,
 }) {
-  final String target;
-  if (!authKnown) {
-    target = Routes.loading;
-  } else if (!signedIn) {
-    target = Routes.signIn;
-  } else if (locked) {
-    target = Routes.unlock;
-  } else {
-    return location == Routes.home ? null : Routes.home;
-  }
-  return location == target ? null : target;
+  String? goTo(String target) => location == target ? null : target;
+
+  if (!authKnown) return goTo(Routes.loading);
+  if (!signedIn) return goTo(Routes.signIn);
+  if (locked) return goTo(Routes.unlock);
+  if (hasHousehold == null) return goTo(Routes.loading);
+  if (!hasHousehold) return goTo(Routes.createHousehold);
+
+  // Con núcleo: cualquier pantalla de la app, salvo las de acceso.
+  const gates = {Routes.signIn, Routes.unlock, Routes.loading, Routes.createHousehold};
+  return gates.contains(location) ? Routes.home : null;
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  // Avisa al router cuando cambia la sesión o el bloqueo.
+  // Avisa al router cuando cambia la sesión, el bloqueo o el núcleo.
   final refresh = ValueNotifier<int>(0);
   ref.listen(authStateProvider, (_, _) => refresh.value++);
   ref.listen(appLockProvider, (_, _) => refresh.value++);
+  ref.listen(householdIdProvider, (_, _) => refresh.value++);
 
   final router = GoRouter(
     initialLocation: Routes.loading,
     refreshListenable: refresh,
     redirect: (context, state) {
       final auth = ref.read(authStateProvider);
+      final household = ref.read(householdIdProvider);
       return resolveRedirect(
         location: state.matchedLocation,
         authKnown: auth.hasValue,
         signedIn: auth.value != null,
         locked: ref.read(appLockProvider),
+        hasHousehold: household.hasValue ? household.value != null : null,
       );
     },
     routes: [
       GoRoute(path: Routes.signIn, builder: (_, _) => const SignInPage()),
       GoRoute(path: Routes.unlock, builder: (_, _) => const UnlockPage()),
       GoRoute(path: Routes.home, builder: (_, _) => const HomePage()),
+      GoRoute(path: Routes.createHousehold, builder: (_, _) => const CreateHouseholdPage()),
+      GoRoute(path: Routes.addPerson, builder: (_, _) => const AddPersonPage()),
       GoRoute(
         path: Routes.loading,
         builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator())),

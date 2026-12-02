@@ -65,8 +65,25 @@ void main() {
   });
 
   group('resolveRedirect', () {
-    String? go(String loc, {bool known = true, bool signedIn = false, bool locked = true}) =>
-        resolveRedirect(location: loc, authKnown: known, signedIn: signedIn, locked: locked);
+    String? go(String loc,
+            {bool known = true, bool signedIn = false, bool locked = true, bool? hasHousehold = true}) =>
+        resolveRedirect(
+            location: loc, authKnown: known, signedIn: signedIn, locked: locked, hasHousehold: hasHousehold);
+
+    test('sin núcleo va a crearlo; mientras se consulta, espera', () {
+      expect(go(Routes.home, signedIn: true, locked: false, hasHousehold: false), Routes.createHousehold);
+      expect(go(Routes.createHousehold, signedIn: true, locked: false, hasHousehold: false), isNull);
+      expect(go(Routes.home, signedIn: true, locked: false, hasHousehold: null), Routes.loading);
+    });
+
+    test('con núcleo puede abrir otras pantallas, pero no las de acceso', () {
+      expect(go(Routes.addPerson, signedIn: true, locked: false), isNull);
+      expect(go(Routes.createHousehold, signedIn: true, locked: false), Routes.home);
+    });
+
+    test('el bloqueo tiene prioridad sobre el núcleo', () {
+      expect(go(Routes.addPerson, signedIn: true, locked: true), Routes.unlock);
+    });
 
     test('mientras no se sabe la sesión, espera cargando', () {
       expect(go(Routes.home, known: false), Routes.loading);
