@@ -56,3 +56,6 @@ cd firebase && npm install && npm test # tests de reglas en el emulador (proyect
 ```
 
 Las reglas viven en `firebase/firestore.rules` y `firebase/storage.rules`; sus tests en `firebase/test/`.
+
+**CI:** `.github/workflows/ci.yml` corre en cada push a `main` y en cada pull request:
+análisis + tests de Flutter + APK dev (artefacto `medfile-dev-debug-apk`), y los tests de reglas.

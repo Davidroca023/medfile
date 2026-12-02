@@ -432,6 +432,16 @@ reescribir la app; costo por familia lineal y predecible.
 | **4 · Asistente** | Preguntas sobre historial, nutrición (OMS/RIEN/GABA), riesgos hereditarios, guardrails | Alto |
 | **5 · Ciclo de vida y apertura** | Mayoría de edad, profesionales y entidades con cuenta, verificación de identidad, cuidadores de adultos, exportar historia (PDF/FHIR), iOS, apertura a otras familias | — |
 
+### Estado de la Fase 0 (2026-12-02)
+
+- [x] Entorno Windows (Flutter 3.50.1, Android SDK, teléfono físico)
+- [x] Repositorio GitHub privado
+- [x] Proyectos `medfile-dev` / `medfile-prod` (plan Spark, sin Analytics) y flavors conectados
+- [x] Docs de contexto (`CLAUDE.md`, este documento)
+- [x] Reglas de Firestore/Storage con tests en emulador
+- [x] CI (tests de Flutter y de reglas + APK dev)
+- [ ] Pendiente para Fase 1: crear Firestore/Storage en la nube (`us-east1`), publicar reglas, plan Blaze con alerta de US$5
+
 ### Criterios de aceptación del MVP (fase 1)
 
 - [ ] Puedo instalar el APK en un Android y abrirlo.
