@@ -460,6 +460,15 @@ reescribir la app; costo por familia lineal y predecible.
 - [x] 1.3 Subir con cámara, galería o PDF (probado en teléfono)
 - [x] 1.4 Lista, filtros, búsqueda, visor, renombrar, papelera y borrado a 30 días (probado en teléfono)
 
+### Estado de la Fase 2 (2026-12-02) ✅
+
+- [x] 2.1 Alergias, medicamentos, diagnósticos y vacunas
+- [x] 2.2 Crecimiento con curvas de la OMS (tablas en `assets/who/`, cálculo local)
+- [x] 2.3 Línea de tiempo
+- [x] 2.4 Síntomas con nota de voz (sin transcripción)
+- [x] 2.5 Parentesco y antecedentes familiares
+- [x] 2.6 Enlace/QR temporal para el médico (D15)
+
 ### Criterios de aceptación del MVP (fase 1)
 
 - [x] Puedo instalar el APK en un Android y abrirlo. *(Fase 0)*
