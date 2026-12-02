@@ -272,6 +272,8 @@ persons/{pid}/symptoms/{id}/audio.m4a               notas de voz (fase 2)
 
 ### Marco legal (no es asesoría legal)
 
+Análisis para uso comercial de IA con datos de salud: ver `docs/cumplimiento-ia-y-datos.md`.
+
 - **Uso familiar (etapa 0):** la Ley 1581 de 2012, art. 2, excluye las bases de datos de ámbito
   exclusivamente personal o doméstico.
 - **Al abrir a otras familias (etapa 1+):** aplica plenamente: autorización previa y expresa,
