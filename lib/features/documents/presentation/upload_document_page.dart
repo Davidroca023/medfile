@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../auth/presentation/auth_providers.dart';
 import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
@@ -43,7 +44,8 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
 
   Future<void> _pick() async {
     try {
-      final f = await pickDocumentFile(widget.source);
+      final f = await ref.read(appLockProvider.notifier)
+          .withoutAutoLock(() => pickDocumentFile(widget.source));
       if (!mounted) return;
       if (f == null && _file == null) {
         context.pop(); // canceló sin elegir nada

@@ -56,15 +56,16 @@ class _InviteSpousePageState extends ConsumerState<InviteSpousePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Invitar a tu cónyuge')),
+      appBar: AppBar(title: const Text('Invitar a un adulto')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
             Text(
-              'Cuando tu cónyuge inicie sesión en MedFile con este correo de Google, '
-              'podrá ver y gestionar la historia de los menores del núcleo, y ustedes dos '
-              'podrán ver la historia del otro. Cada uno puede quitar ese acceso cuando quiera.',
+              'Invita a otro adulto que también sea acudiente del núcleo (por ejemplo, tu pareja). '
+              'Cuando inicie sesión en MedFile con este correo de Google, podrá ver y gestionar la '
+              'historia de los menores, y ustedes dos podrán ver la historia del otro. '
+              'Cada uno puede quitar ese acceso cuando quiera.',
               style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 24),
@@ -73,14 +74,14 @@ class _InviteSpousePageState extends ConsumerState<InviteSpousePage> {
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
               decoration: const InputDecoration(
-                labelText: 'Correo de Google de tu cónyuge',
+                labelText: 'Correo de Google del adulto invitado',
                 border: OutlineInputBorder(),
               ),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 16),
             PersonFormFields(
-              nameLabel: 'Nombre completo de tu cónyuge',
+              nameLabel: 'Nombre completo del adulto invitado',
               onChanged: (p) => setState(() => _spouse = p),
             ),
             if (_error != null) ...[

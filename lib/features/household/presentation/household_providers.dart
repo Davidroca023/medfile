@@ -7,22 +7,31 @@ import '../domain/household.dart';
 final householdRepositoryProvider =
     Provider<HouseholdRepository>((ref) => FirebaseHouseholdRepository());
 
+/// uid de la sesión actual. Todo lo que lee datos depende de él: al cambiar de
+/// cuenta se descartan las suscripciones anteriores (que el servidor ya cerró por permisos).
+final currentUidProvider = Provider<String?>(
+  (ref) => ref.watch(authStateProvider.select((s) => s.value?.uid)),
+);
+
 /// Núcleo del usuario actual: null = no tiene; loading mientras se consulta.
 final householdIdProvider = StreamProvider<String?>((ref) {
-  final user = ref.watch(authStateProvider).value;
-  if (user == null) return Stream.value(null);
-  return ref.watch(householdRepositoryProvider).watchHouseholdId(user.uid);
+  final uid = ref.watch(currentUidProvider);
+  if (uid == null) return Stream.value(null);
+  return ref.watch(householdRepositoryProvider).watchHouseholdId(uid);
 });
 
-final personProvider = StreamProvider.family<PersonSummary?, String>(
-  (ref, personId) => ref.watch(householdRepositoryProvider).watchPerson(personId),
-);
+final personProvider = StreamProvider.autoDispose.family<PersonSummary?, String>((ref, personId) {
+  if (ref.watch(currentUidProvider) == null) return Stream.value(null);
+  return ref.watch(householdRepositoryProvider).watchPerson(personId);
+});
 
-final personAccessProvider = StreamProvider.family<List<AccessGrant>, String>(
-  (ref, personId) => ref.watch(householdRepositoryProvider).watchAccess(personId),
-);
+final personAccessProvider = StreamProvider.autoDispose.family<List<AccessGrant>, String>((ref, personId) {
+  if (ref.watch(currentUidProvider) == null) return Stream.value(const []);
+  return ref.watch(householdRepositoryProvider).watchAccess(personId);
+});
 
 final householdMembersProvider = StreamProvider<List<HouseholdMember>>((ref) {
+  ref.watch(currentUidProvider);
   final hid = ref.watch(householdIdProvider).value;
   if (hid == null) return Stream.value(const []);
   return ref.watch(householdRepositoryProvider).watchMembers(hid);

@@ -37,7 +37,7 @@ class _MedFileAppState extends ConsumerState<MedFileApp> {
     super.initState();
     // Al pasar a segundo plano la app se bloquea (arquitectura §6).
     _lifecycle = AppLifecycleListener(
-      onHide: () => ref.read(appLockProvider.notifier).lock(),
+      onHide: () => ref.read(appLockProvider.notifier).lockOnBackground(),
     );
   }
 

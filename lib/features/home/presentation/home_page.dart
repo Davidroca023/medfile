@@ -43,7 +43,8 @@ class HomePage extends ConsumerWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.favorite_outline),
-                title: const Text('Invitar a mi cónyuge'),
+                title: const Text('Invitar a otro adulto acudiente'),
+                subtitle: const Text('Por ejemplo, tu pareja'),
                 onTap: () {
                   Navigator.pop(ctx);
                   context.push(Routes.inviteSpouse);

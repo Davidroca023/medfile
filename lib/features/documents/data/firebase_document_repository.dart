@@ -81,7 +81,14 @@ class FirebaseDocumentRepository implements DocumentRepository {
       // 2) Archivo en Storage.
       final fileId = _db.collection('_').doc().id;
       final path = 'persons/$personId/documents/${ref.id}/$fileId.${file.extension}';
-      await _storage.ref(path).putData(file.bytes, SettableMetadata(contentType: file.mimeType));
+      try {
+        await _storage.ref(path).putData(file.bytes, SettableMetadata(contentType: file.mimeType));
+      } on FirebaseException catch (e) {
+        await ref.update({'status': DocumentStatus.error.name}).catchError((_) {});
+        throw DocumentException(e.code == 'unauthorized'
+            ? 'Storage rechazó el archivo (permiso del servidor). Avísale al administrador.'
+            : 'No se pudo subir el archivo. Revisa tu conexión e inténtalo de nuevo.');
+      }
 
       // 3) Listo: la lista se actualiza en tiempo real.
       await ref.update({

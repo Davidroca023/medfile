@@ -28,6 +28,24 @@ class AppLockController extends Notifier<bool> {
 
   void lock() => state = true;
 
+  int _externalActivities = 0;
+
+  /// Al pasar a segundo plano: bloquea, salvo que la propia app haya abierto la
+  /// cámara o un selector de archivos (si no, se perdería la foto recién tomada).
+  void lockOnBackground() {
+    if (_externalActivities == 0) lock();
+  }
+
+  /// Ejecuta [action] (abrir cámara, galería o selector de PDF) sin bloquear la app.
+  Future<T> withoutAutoLock<T>(Future<T> Function() action) async {
+    _externalActivities++;
+    try {
+      return await action();
+    } finally {
+      _externalActivities--;
+    }
+  }
+
   Future<bool> unlock() async {
     final ok = await ref
         .read(deviceAuthenticatorProvider)
