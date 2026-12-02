@@ -6,7 +6,7 @@ import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { setGlobalOptions } from 'firebase-functions/v2';
-import { onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { onDocumentDeleted, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 
 import * as household from './household.js';
@@ -67,4 +67,13 @@ export const purgeTrash = onSchedule({ schedule: 'every day 03:00', timeZone: 'A
     await bucket.file(path).delete({ ignoreNotFound: true });
   });
   logger.info('purgeTrash', { purged }); // solo un conteo, sin datos médicos
+});
+/** Al eliminar un síntoma, se borra su nota de voz (la app no puede borrar en Storage). */
+export const onSymptomDeleted = onDocumentDeleted('persons/{pid}/symptoms/{sid}', async (event) => {
+  const path = event.data?.data()?.audioPath;
+  const expected = `persons/${event.params.pid}/symptoms/${event.params.sid}/`;
+  // Solo se borra dentro de la carpeta del propio síntoma.
+  if (typeof path === 'string' && path.startsWith(expected)) {
+    await getStorage().bucket().file(path).delete({ ignoreNotFound: true });
+  }
 });

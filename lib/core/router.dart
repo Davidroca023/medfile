@@ -10,6 +10,7 @@ import '../features/clinical/presentation/record_form_page.dart';
 import '../features/clinical/presentation/records_page.dart';
 import '../features/documents/presentation/document_viewer_page.dart';
 import '../features/growth/presentation/growth_page.dart';
+import '../features/symptoms/presentation/symptoms_page.dart';
 import '../features/timeline/presentation/timeline_page.dart';
 import '../features/documents/presentation/documents_page.dart';
 import '../features/documents/presentation/file_source.dart';
@@ -86,6 +87,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/persona/:pid',
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['pid']!),
         routes: [
+          GoRoute(
+            path: 'sintomas',
+            builder: (_, state) => SymptomsPage(personId: state.pathParameters['pid']!),
+          ),
           GoRoute(
             path: 'linea-de-tiempo',
             builder: (_, state) => TimelinePage(personId: state.pathParameters['pid']!),

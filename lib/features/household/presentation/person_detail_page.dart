@@ -120,6 +120,13 @@ class PersonDetailPage extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/persona/$personId/crecimiento'),
               ),
+              ListTile(
+                leading: const Icon(Icons.sick_outlined),
+                title: const Text('Síntomas'),
+                subtitle: const Text('Con nota de voz opcional'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/persona/$personId/sintomas'),
+              ),
               for (final t in RecordType.values)
                 ListTile(
                   leading: Icon(recordIcon(t)),

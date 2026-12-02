@@ -2,8 +2,9 @@
 import '../../clinical/domain/clinical_record.dart';
 import '../../documents/domain/medical_document.dart';
 import '../../growth/domain/growth.dart';
+import '../../symptoms/domain/symptom.dart';
 
-enum TimelineKind { document, allergy, medication, condition, immunization, measurement }
+enum TimelineKind { document, allergy, medication, condition, immunization, measurement, symptom }
 
 extension TimelineKindLabel on TimelineKind {
   String get label => switch (this) {
@@ -13,6 +14,7 @@ extension TimelineKindLabel on TimelineKind {
         TimelineKind.condition => 'Diagnósticos',
         TimelineKind.immunization => 'Vacunas',
         TimelineKind.measurement => 'Medidas',
+        TimelineKind.symptom => 'Síntomas',
       };
 }
 
@@ -48,6 +50,7 @@ List<TimelineEntry> buildTimeline({
   List<MedicalDocument> documents = const [],
   List<ClinicalRecord> records = const [],
   List<Measurement> measurements = const [],
+  List<Symptom> symptoms = const [],
   Set<TimelineKind>? only,
 }) {
   final base = '/persona/$personId';
@@ -70,6 +73,14 @@ List<TimelineEntry> buildTimeline({
           subtitle: r.subtitle,
           route: '$base/registros/${r.type.name}/${r.id}',
         ),
+    for (final s in symptoms)
+      TimelineEntry(
+        date: s.onset,
+        kind: TimelineKind.symptom,
+        title: 'Síntoma: ${s.description.isEmpty ? 'nota de voz' : s.description}',
+        subtitle: [s.severity.label, if (s.audioPath != null) 'con nota de voz'].join(' · '),
+        route: '$base/sintomas',
+      ),
     // Las medidas del mismo día se agrupan en una sola entrada.
     for (final e in _groupByDay(measurements).entries)
       TimelineEntry(

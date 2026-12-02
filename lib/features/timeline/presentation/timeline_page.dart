@@ -7,6 +7,7 @@ import '../../clinical/presentation/clinical_providers.dart';
 import '../../documents/presentation/documents_providers.dart';
 import '../../growth/presentation/growth_providers.dart';
 import '../../household/presentation/household_providers.dart';
+import '../../symptoms/presentation/symptoms_page.dart' show symptomsProvider;
 import '../domain/timeline.dart';
 
 IconData timelineIcon(TimelineKind k) => switch (k) {
@@ -16,6 +17,7 @@ IconData timelineIcon(TimelineKind k) => switch (k) {
       TimelineKind.condition => Icons.assignment_outlined,
       TimelineKind.immunization => Icons.vaccines_outlined,
       TimelineKind.measurement => Icons.show_chart,
+      TimelineKind.symptom => Icons.sick_outlined,
     };
 
 /// Todo lo de una persona ordenado por fecha, con filtros por tipo.
@@ -36,6 +38,7 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
     final person = ref.watch(personProvider(pid)).value;
     final docs = ref.watch(documentsProvider(pid));
     final measures = ref.watch(measurementsProvider(pid));
+    final symptoms = ref.watch(symptomsProvider(pid));
     final records = [for (final t in RecordType.values) ref.watch(clinicalRecordsProvider((pid, t)))];
     final loading = docs.isLoading || measures.isLoading || records.any((r) => r.isLoading);
 
@@ -44,6 +47,7 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
       documents: docs.value ?? const [],
       records: [for (final r in records) ...?r.value],
       measurements: measures.value ?? const [],
+      symptoms: symptoms.value ?? const [],
       only: _selected.isEmpty ? null : _selected,
     );
 

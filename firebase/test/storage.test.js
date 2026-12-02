@@ -45,6 +45,15 @@ describe('archivos de documentos', () => {
       { contentType: 'application/x-msdownload' }));
   });
 
+  test('notas de voz de síntomas: el acudiente las sube y escucha; el médico con alcance parcial no', async () => {
+    const audio = { contentType: 'audio/mp4' };
+    const path = `persons/${PID}/symptoms/s1/audio.m4a`;
+    await assertSucceeds(uploadBytes(ref(storage(GUARDIAN), path), bytes(10), audio));
+    await assertSucceeds(getMetadata(ref(storage(GUARDIAN), path)));
+    await assertFails(getMetadata(ref(storage(DOCTOR), path)));
+    await assertFails(uploadBytes(ref(storage(STRANGER), `persons/${PID}/symptoms/s2/audio.m4a`), bytes(10), audio));
+  });
+
   test('se rechazan archivos de más de 20 MB', async () => {
     await assertFails(uploadBytes(ref(storage(GUARDIAN), `persons/${PID}/documents/lab-1/grande.pdf`),
       bytes(20 * 1024 * 1024 + 1), pdf));
