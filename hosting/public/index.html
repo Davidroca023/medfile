@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>MedFile · Historia compartida</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <strong>MedFile</strong>
+    <span class="muted">Historia clínica compartida temporalmente</span>
+  </header>
+
+  <main id="app">
+    <section id="loading" class="card">Cargando…</section>
+
+    <section id="pin" class="card" hidden>
+      <h1>Ingresa el PIN</h1>
+      <p class="muted">La familia protegió este enlace con un PIN. Pídeselo a quien te lo compartió.</p>
+      <form id="pin-form" autocomplete="off">
+        <input id="pin-input" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" required aria-label="PIN">
+        <button type="submit">Ver historia</button>
+      </form>
+      <p id="pin-error" class="error" hidden></p>
+    </section>
+
+    <section id="error" class="card" hidden>
+      <h1>No se puede abrir</h1>
+      <p id="error-text"></p>
+    </section>
+
+    <section id="content" hidden>
+      <div class="card">
+        <h1 id="person-name"></h1>
+        <p id="person-meta" class="muted"></p>
+        <p id="expires" class="notice"></p>
+      </div>
+      <div id="records"></div>
+      <div class="card">
+        <h2>Documentos</h2>
+        <ul id="documents" class="list"></ul>
+        <p id="no-docs" class="muted" hidden>No se compartieron documentos.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="muted">
+    Información aportada por la familia. MedFile no reemplaza el criterio médico.
+    Cada apertura de este enlace queda registrada y la familia puede revocarlo en cualquier momento.
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -68,6 +68,8 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
             sexAtBirth: (data['sexAtBirth'] as String?) ?? '',
             canManage: ((mine?['perms'] as List?) ?? const []).contains('manage') &&
                 (exp == null || exp.isAfter(DateTime.now())),
+            canShare: ((mine?['perms'] as List?) ?? const []).contains('share') &&
+                (exp == null || exp.isAfter(DateTime.now())),
           );
         }),
       );

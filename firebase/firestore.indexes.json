@@ -10,6 +10,14 @@
       ]
     },
     {
+      "collectionGroup": "shareLinks",
+      "fieldPath": "tokenHash",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
       "collectionGroup": "documents",
       "fieldPath": "deletedAt",
       "indexes": [

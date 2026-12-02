@@ -99,6 +99,14 @@ class PersonDetailPage extends ConsumerWidget {
                 title: Text(p.fullName, style: Theme.of(context).textTheme.titleLarge),
                 subtitle: Text('Fecha de nacimiento: ${p.birthDate}'),
               ),
+              if (p.canShare)
+                ListTile(
+                  leading: const Icon(Icons.qr_code_2),
+                  title: const Text('Compartir con el médico'),
+                  subtitle: const Text('Enlace o QR temporal, sin cuenta'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/persona/$personId/compartir'),
+                ),
               ListTile(
                 leading: const Icon(Icons.timeline),
                 title: const Text('Línea de tiempo'),

@@ -13,6 +13,12 @@ enum Flavor {
   static Flavor fromName(String? name) =>
       name == 'prod' ? Flavor.prod : Flavor.dev;
 
+  /// Página web (Firebase Hosting) donde el médico abre los enlaces temporales.
+  String get shareBaseUrl => switch (this) {
+        Flavor.dev => 'https://medfile-dev.web.app',
+        Flavor.prod => 'https://medfile-prod.web.app',
+      };
+
   /// Nombre visible de la app en este ambiente.
   String get appTitle => switch (this) {
         Flavor.dev => 'MedFile Dev',

@@ -12,6 +12,7 @@ import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/
 import * as household from './household.js';
 import * as invitations from './invitations.js';
 import { purgeTrashedDocuments } from './purge.js';
+import * as share from './share.js';
 
 initializeApp();
 setGlobalOptions({ region: 'us-east1', maxInstances: 5 });
@@ -77,3 +78,19 @@ export const onSymptomDeleted = onDocumentDeleted('persons/{pid}/symptoms/{sid}'
     await getStorage().bucket().file(path).delete({ ignoreNotFound: true });
   }
 });
+// ---------- Enlace temporal para el médico (Fase 2.6) ----------
+
+export const createShareLink = onCall(CALLABLE, (req) =>
+  run(() => share.createShareLink(db(), requireUid(req), req.data ?? {})));
+
+export const revokeShareLink = onCall(CALLABLE, (req) =>
+  run(() => share.revokeShareLink(db(), requireUid(req), req.data ?? {})));
+
+/** Lo llama la página web del médico (sin cuenta). La seguridad es el token + PIN. */
+export const openShareLink = onCall({ ...CALLABLE, maxInstances: 3 }, (req) =>
+  run(() => share.openShareLink(db(), async (path) => {
+    const [url] = await getStorage().bucket().file(path).getSignedUrl({
+      version: 'v4', action: 'read', expires: Date.now() + 15 * 60 * 1000,
+    });
+    return url;
+  }, req.data ?? {})));

@@ -44,6 +44,16 @@ describe('persons/{pid}', () => {
     await assertFails(setDoc(doc(db(STRANGER), `persons/${PID}/familyHistory/f2`), { condition: 'X' }));
   });
 
+  test('enlaces para el médico: los lista quien comparte; nadie los escribe desde la app', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `persons/${PID}/shareLinks/l1`), { tokenHash: 'l1', revoked: false });
+    });
+    await assertSucceeds(getDocs(collection(db(GUARDIAN), `persons/${PID}/shareLinks`)));
+    await assertFails(getDocs(collection(db(DOCTOR), `persons/${PID}/shareLinks`)));
+    await assertFails(setDoc(doc(db(GUARDIAN), `persons/${PID}/shareLinks/l2`), { tokenHash: 'l2' }));
+    await assertFails(updateDoc(doc(db(GUARDIAN), `persons/${PID}/shareLinks/l1`), { revoked: true }));
+  });
+
   test('nadie puede darse permisos desde la app (acl)', async () => {
     await assertFails(updateDoc(doc(db(GUARDIAN), `persons/${PID}`), {
       [`acl.${STRANGER}`]: ACL[GUARDIAN],

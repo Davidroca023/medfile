@@ -302,14 +302,18 @@ persons/{pid}/symptoms/{id}/audio.m4a               notas de voz (fase 2)
 4. Function activa consents (guardian sobre dependientes; cónyuges entre sí) → recalcula acl
 ```
 
-### 7.3 Compartir con médico (enlace temporal, fase 2)
+### 7.3 Compartir con médico (enlace temporal, fase 2) — implementado (D15)
 ```
-1. Dueño/acudiente elige persona, categorías, vigencia y PIN opcional
-2. Function crea shareLink (se guarda solo el hash del token) + consent viewer
-3. Médico abre enlace/QR → Function valida token, vigencia, usos y PIN
-   → entrega URLs firmadas de corta duración → registra en accessLog
+1. Dueño/acudiente (permiso 'share') elige categorías, registros clínicos sí/no, sensibles sí/no
+   (no por defecto), vigencia (1 h – 7 días) y PIN opcional (4–8 dígitos)
+2. Function createShareLink guarda persons/{pid}/shareLinks/{sha256(token)} (sin el token;
+   PIN con scrypt + sal) y devuelve el token UNA sola vez → la app muestra QR/enlace
+   https://medfile-<env>.web.app/#<token>  (el token va en el fragmento: no llega a logs)
+3. El médico abre la página (Firebase Hosting, sin cuenta) → /api/open (rewrite a openShareLink)
+   valida token, revocación, vigencia, máx. 30 aperturas y PIN (5 intentos) en una transacción,
+   registra accessLog y entrega solo lo compartido con URLs firmadas de 15 min a los archivos
+4. Revocar: revokeShareLink. La app lista enlaces activos, aperturas y último acceso.
 ```
-
 ### 7.4 Mayoría de edad
 Ver sección 2.5.
 
@@ -486,6 +490,7 @@ reescribir la app; costo por familia lineal y predecible.
 | D12 | 2026-12-02 | Invitación al cónyuge sin correo saliente: se guarda en `households/{hid}/invitations` y se acepta sola cuando esa cuenta de Google inicia sesión (`acceptInvitations`). Los consentimientos se crean al aceptar. Una cuenta pertenece a un solo núcleo (MVP). | Sin servicio de correo ni datos de contacto en terceros; el servidor verifica el correo (`email_verified`). |
 | D13 | 2026-12-02 | Entre adultos del núcleo (p. ej. pareja) el acceso a la historia del otro es `read` + `write`, **sin `manage` ni `share`**: solo el dueño de una historia adulta da o quita accesos (`grantAccess` / `revokeConsent`). Cada beneficiario puede renunciar a su propio acceso. En los menores, todos los acudientes conservan `manage`. | Pedido del PO: un adulto invitado no debe poder modificar quién ve la historia de otro adulto. |
 | D14 | 2026-12-02 | Huella/PIN solo al abrir la app o iniciar sesión y tras 20 min sin actividad (toques o tiempo en segundo plano), en vez de cada vez que la app pasa a segundo plano. | Pedido del PO: el bloqueo era demasiado restrictivo para el uso diario. |
+| D15 | 2026-12-02 | Enlaces para el médico en `persons/{pid}/shareLinks` (no top-level), sin consentimiento `viewer` asociado: el propio enlace (hash, alcance, vigencia, usos, PIN) es el registro del permiso; página web estática en Firebase Hosting con CSP estricta, `noindex` y `no-store`. | Las reglas pueden listar los enlaces por persona; la `acl` no cambia porque el médico no tiene cuenta. |
 
 ---
 

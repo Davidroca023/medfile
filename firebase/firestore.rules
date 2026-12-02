@@ -114,6 +114,13 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Enlaces temporales para el médico: los ve quien puede compartir; los crea y
+      // revoca solo el servidor (solo se guarda el hash del token).
+      match /shareLinks/{linkId} {
+        allow read: if hasPerm(grantIn(personAcl(pid)), 'share');
+        allow write: if false;
+      }
+
       // Registros clínicos sin categoría propia: requieren alcance total.
       match /{collection}/{recordId} {
         allow read: if collection in ['encounters', 'observations', 'conditions', 'procedures',

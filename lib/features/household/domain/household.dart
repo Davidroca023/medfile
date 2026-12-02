@@ -63,6 +63,7 @@ class PersonSummary {
     required this.birthDate,
     this.sexAtBirth = '',
     this.canManage = false,
+    this.canShare = false,
   });
 
   final String personId;
@@ -74,6 +75,9 @@ class PersonSummary {
 
   /// El usuario actual administra esta historia (puede dar y quitar accesos).
   final bool canManage;
+
+  /// Puede crear enlaces temporales para el médico (permiso 'share').
+  final bool canShare;
 }
 
 /// Quién tiene acceso a la historia de una persona (un consentimiento).
