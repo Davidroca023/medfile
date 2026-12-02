@@ -1,0 +1,150 @@
+[
+  {
+    "id": "hemograma",
+    "nota": "Hemograma con tabla y rangos; texto ya seudonimizado como llega a la IA.",
+    "texto": "LABORATORIO CLINICO FICTICIO S.A.S.\nPaciente: [PERSONA_1]   Edad: 10 años   Doc: [DOCUMENTO]\nFecha de toma: 12/11/2026\nHEMOGRAMA IV GENERACION\nAnalito            Resultado   Unidad      Valores de referencia\nHemoglobina        13,5        g/dL        11,5 - 15,5\nHematocrito        40,2        %           35 - 45\nLeucocitos         7.800       /mm3        4.500 - 13.500\nPlaquetas          265.000     /mm3        150.000 - 450.000\nValidado por: Bact. ficticia",
+    "esperado": {
+      "labResults": [
+        { "name": "Hemoglobina", "value": 13.5, "unit": "g/dL", "date": "2026-11-12" },
+        { "name": "Hematocrito", "value": 40.2, "unit": "%", "date": "2026-11-12" },
+        { "name": "Leucocitos", "value": 7800, "unit": "/mm3" },
+        { "name": "Plaquetas", "value": 265000, "unit": "/mm3" }
+      ]
+    }
+  },
+  {
+    "id": "quimica",
+    "nota": "Química sanguínea con resultado fuera de rango.",
+    "texto": "Resultado de Quimica Sanguinea - Laboratorio Ficticio\nPaciente [PERSONA_1]\nFecha: 03-10-2026\nGLUCOSA EN AYUNAS ...... 108 mg/dL   (70 - 100) H\nCOLESTEROL TOTAL ....... 182 mg/dL   (< 200)\nTRIGLICERIDOS .......... 95 mg/dL    (< 150)\nCREATININA ............. 0,62 mg/dL  (0,5 - 1,1)",
+    "esperado": {
+      "labResults": [
+        { "name": "Glucosa", "value": 108, "unit": "mg/dL", "date": "2026-10-03" },
+        { "name": "Colesterol total", "value": 182, "unit": "mg/dL" },
+        { "name": "Triglicéridos", "value": 95, "unit": "mg/dL" },
+        { "name": "Creatinina", "value": 0.62, "unit": "mg/dL" }
+      ]
+    }
+  },
+  {
+    "id": "orina",
+    "nota": "Uroanálisis con resultados textuales.",
+    "texto": "PARCIAL DE ORINA\nFecha 2026-09-18  Paciente [PERSONA_1]\nColor: Amarillo   Aspecto: Claro\nDensidad: 1.020\npH: 6,0\nProteinas: Negativo\nGlucosa: Negativo\nNitritos: Negativo\nLeucocitos: 0-2 x campo",
+    "esperado": {
+      "labResults": [
+        { "name": "Densidad", "value": 1.02 },
+        { "name": "pH", "value": 6 },
+        { "name": "Proteínas", "valueText": "Negativo" },
+        { "name": "Nitritos", "valueText": "Negativo" }
+      ]
+    }
+  },
+  {
+    "id": "formula",
+    "nota": "Fórmula médica con dos medicamentos.",
+    "texto": "IPS FICTICIA - FORMULA MEDICA\nFecha: 20/11/2026\nPaciente: [PERSONA_1]   [DOCUMENTO]\nDx: J02.9 Faringitis aguda, no especificada\n1. Amoxicilina suspension 250 mg/5 ml - tomar 5 ml cada 8 horas por 7 dias\n2. Acetaminofen jarabe 150 mg/5 ml - 5 ml cada 6 horas si hay fiebre\nDr. Ficticio - RM 00000",
+    "esperado": {
+      "medications": [
+        { "name": "Amoxicilina", "dose": "5 ml", "frequency": "cada 8 horas", "startDate": "2026-11-20" },
+        { "name": "Acetaminofén", "dose": "5 ml", "frequency": "cada 6 horas" }
+      ],
+      "conditions": [
+        { "name": "Faringitis aguda", "icd10": "J02.9" }
+      ]
+    }
+  },
+  {
+    "id": "vacunas",
+    "nota": "Carné de vacunas con varias dosis.",
+    "texto": "CARNE DE VACUNACION - PROGRAMA AMPLIADO (copia ficticia)\nNombre: [PERSONA_1]\nTriple viral (SRP)   1a dosis   15/08/2017   Lote: TV-0001\nTriple viral (SRP)   Refuerzo   10/08/2021   Lote: TV-0450\nVaricela             Unica      15/08/2017   Lote: VA-1203\nInfluenza            Anual      02/05/2026   Lote: FLU-26A",
+    "esperado": {
+      "immunizations": [
+        { "vaccine": "Triple viral", "date": "2017-08-15", "doseNumber": "1" },
+        { "vaccine": "Triple viral", "date": "2021-08-10" },
+        { "vaccine": "Varicela", "date": "2017-08-15" },
+        { "vaccine": "Influenza", "date": "2026-05-02" }
+      ]
+    }
+  },
+  {
+    "id": "epicrisis",
+    "nota": "Epicrisis con diagnósticos CIE-10, alergia y medicamentos al egreso.",
+    "texto": "EPICRISIS (FICTICIA)\nIngreso: 01/06/2026   Egreso: 04/06/2026\nPaciente: [PERSONA_1]\nAntecedentes: Alergia a la penicilina (urticaria generalizada).\nDiagnostico principal: J18.9 Neumonia, no especificada\nDiagnostico relacionado: J45.9 Asma, no especificada\nPlan de egreso: Claritromicina 250 mg cada 12 horas por 7 dias. Salbutamol inhalador 2 puff cada 6 horas si hay sintomas.\nControl con pediatria en 1 semana.",
+    "esperado": {
+      "conditions": [
+        { "name": "Neumonía", "icd10": "J18.9" },
+        { "name": "Asma", "icd10": "J45.9" }
+      ],
+      "allergies": [
+        { "substance": "Penicilina", "reaction": "urticaria generalizada" }
+      ],
+      "medications": [
+        { "name": "Claritromicina", "dose": "250 mg", "frequency": "cada 12 horas" },
+        { "name": "Salbutamol", "dose": "2 puff", "frequency": "cada 6 horas" }
+      ]
+    }
+  },
+  {
+    "id": "ocr_ruidoso",
+    "nota": "Foto con errores de OCR (letras cambiadas, comas).",
+    "texto": "LAB0RATORI0 F1CTICI0\nPaciente [PERSONA_1]\nFecha 2O26-08-30\nHEM0GL0BINA GLIC0SILADA HbA1c   5,4 %   (4,0 - 5,6)\nTSH   2,1 uUI/mL   (0,5 - 4,5)\nFerritina  35 ng/mL  (15 - 150)",
+    "esperado": {
+      "labResults": [
+        { "name": "Hemoglobina glicosilada", "value": 5.4, "unit": "%" },
+        { "name": "TSH", "value": 2.1, "unit": "uUI/mL" },
+        { "name": "Ferritina", "value": 35, "unit": "ng/mL" }
+      ]
+    }
+  },
+  {
+    "id": "consulta_sin_datos",
+    "nota": "Nota de consulta sin datos estructurables: la IA no debe inventar.",
+    "texto": "NOTA DE CONSULTA (FICTICIA)\nPaciente [PERSONA_1] acude a control de crecimiento y desarrollo. Madre refiere buen apetito y adecuado rendimiento escolar. Examen fisico sin hallazgos patologicos. Se dan recomendaciones de alimentacion saludable y actividad fisica. Proximo control en 6 meses.",
+    "esperado": {}
+  },
+  {
+    "id": "alergias_lista",
+    "nota": "Hoja de alergias con severidad.",
+    "texto": "REGISTRO DE ALERGIAS (ficticio)\nPaciente: [PERSONA_1]\n- Mani: anafilaxia (GRAVE)\n- Polen: rinitis (leve)\n- Ibuprofeno: angioedema, moderada",
+    "esperado": {
+      "allergies": [
+        { "substance": "Maní", "severity": "severe" },
+        { "substance": "Polen", "severity": "mild" },
+        { "substance": "Ibuprofeno", "severity": "moderate" }
+      ]
+    }
+  },
+  {
+    "id": "perfil_lipidico",
+    "nota": "Unidades y decimales con coma; fecha con mes en texto.",
+    "texto": "PERFIL LIPIDICO\nFecha de toma: 5 de octubre de 2026\nPaciente [PERSONA_2]\nColesterol HDL     52 mg/dL     > 40\nColesterol LDL     118,4 mg/dL  < 130\nColesterol VLDL    19 mg/dL\nIndice arterial    3,6",
+    "esperado": {
+      "labResults": [
+        { "name": "HDL", "value": 52, "unit": "mg/dL", "date": "2026-10-05" },
+        { "name": "LDL", "value": 118.4, "unit": "mg/dL" },
+        { "name": "VLDL", "value": 19, "unit": "mg/dL" }
+      ]
+    }
+  },
+  {
+    "id": "orden_medica",
+    "nota": "Orden de exámenes: no hay resultados, no debe proponer valores.",
+    "texto": "ORDEN MEDICA (ficticia)\nFecha 22/11/2026\nSolicito: Hemograma, Glucosa basal, Parcial de orina, TSH.\nDx: Z00.1 Control de salud de rutina del niño",
+    "esperado": {
+      "conditions": [
+        { "name": "Control de salud de rutina", "icd10": "Z00.1" }
+      ]
+    }
+  },
+  {
+    "id": "certificado_vacuna_covid",
+    "nota": "Certificado con varias dosis y fechas en formato distinto.",
+    "texto": "CERTIFICADO DE VACUNACION (FICTICIO)\nTitular: [PERSONA_2]  [DOCUMENTO]\nVacuna: COVID-19 ARNm\nDosis 1 - 2021.07.14 - Lote AB123\nDosis 2 - 2021.08.11 - Lote AB456\nRefuerzo - 2022.03.02 - Lote CD789",
+    "esperado": {
+      "immunizations": [
+        { "vaccine": "COVID-19", "date": "2021-07-14", "lot": "AB123" },
+        { "vaccine": "COVID-19", "date": "2021-08-11", "lot": "AB456" },
+        { "vaccine": "COVID-19", "date": "2022-03-02", "lot": "CD789" }
+      ]
+    }
+  }
+]

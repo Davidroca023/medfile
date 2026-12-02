@@ -9,7 +9,7 @@ import { Firestore, Timestamp } from 'firebase-admin/firestore';
 
 import { DomainError } from './household.js';
 
-export const DEFAULT_MODEL = 'claude-opus-5-5'; // se decide con datos en el paso 3.5
+// El proveedor y el modelo se eligen en ai/providers.ts (configuración en Firestore: config/ai).
 
 export class ExtractionError extends DomainError {
   constructor(message: string) { super('failed-precondition', message); }

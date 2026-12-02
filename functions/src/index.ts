@@ -15,8 +15,7 @@ import { purgeTrashedDocuments } from './purge.js';
 import * as share from './share.js';
 import * as text from './text.js';
 import * as extract from './extract.js';
-import Anthropic from '@anthropic-ai/sdk';
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import * as ai from './ai/providers.js';
 import { defineSecret } from 'firebase-functions/params';
 
 initializeApp();
@@ -120,29 +119,14 @@ export const extractPdfText = onCall({ ...CALLABLE, memory: '512MiB', timeoutSec
 //   firebase functions:secrets:set ANTHROPIC_API_KEY --project medfile-dev
 const anthropicKey = defineSecret('ANTHROPIC_API_KEY');
 
-const callClaude: extract.CallModel = async (input) => {
-  const client = new Anthropic({ apiKey: anthropicKey.value() });
-  const response = await client.beta.messages.parse({
-    model: extract.DEFAULT_MODEL,
-    max_tokens: 16000,
-    // Si el modelo declina por sus clasificadores de seguridad, el servidor reintenta con otro modelo.
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    output_config: { effort: 'medium', format: betaZodOutputFormat(extract.ExtractionSchema) },
-    system: extract.SYSTEM_PROMPT,
-    messages: [{ role: 'user', content: `Texto del documento:\n\n${input}` }],
-  });
-  if (response.stop_reason === 'refusal' || !response.parsed_output) {
-    throw new extract.ExtractionError('La IA no pudo leer este documento. Revísalo manualmente.');
-  }
-  return {
-    extraction: response.parsed_output,
-    model: response.model,
-    inputTokens: response.usage.input_tokens,
-    outputTokens: response.usage.output_tokens,
-  };
-};
-
+// Proveedor y modelo intercambiables sin publicar de nuevo: documento config/ai en Firestore
+// ({ provider, model, effort, baseUrl }); si no existe, se usa ai.DEFAULT_AI_CONFIG (Claude Haiku 5.5).
+// Solo proveedores aprobados (ai.APPROVED_PROVIDERS) pueden recibir datos reales.
+async function aiProvider(): Promise<{ call: extract.CallModel; config: ai.AiConfig }> {
+  const config = ai.resolveConfig((await db().doc('config/ai').get()).data() ?? ai.DEFAULT_AI_CONFIG);
+  const call = ai.createProvider(config, { anthropic: anthropicKey.value() }, { requireApproved: true });
+  return { call, config };
+}
 export const setAiEnabled = onCall(CALLABLE, (req) =>
   run(() => extract.setAiEnabled(db(), requireUid(req), req.data ?? {})));
 
@@ -150,11 +134,14 @@ export const extractDocument = onCall(
   { ...CALLABLE, secrets: [anthropicKey], timeoutSeconds: 300, memory: '512MiB', maxInstances: 3 },
   (req) => run(async () => {
     const uid = requireUid(req);
-    const res = await extract.extractDocument(db(), callClaude, async (path) => {
+    const { call, config } = await aiProvider();
+    const res = await extract.extractDocument(db(), call, async (path) => {
       const [bytes] = await getStorage().bucket().file(path).download();
       return (JSON.parse(bytes.toString('utf8')) as { text?: string }).text ?? '';
     }, uid, req.data ?? {});
     // Solo metadatos: nunca el texto ni lo extraído (invariante 4).
-    logger.info('extractDocument', { documentId: req.data?.documentId, proposals: res.proposals });
+    logger.info('extractDocument', {
+      documentId: req.data?.documentId, proposals: res.proposals, provider: config.provider, model: config.model,
+    });
     return res;
   }));

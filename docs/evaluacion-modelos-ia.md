@@ -60,6 +60,41 @@ de dólares al mes a gran escala: del mismo orden.
    (nada sale del teléfono) y no por costo. Si su calidad alcanza para casos simples (vacunas,
    fórmulas), puede ser la primera opción y Claude el respaldo.
 
+## 6. Decisión y cómo cambiar de modelo o de IA (2026-12-02)
+
+**Decisión del PO:** modelo por defecto **Claude Haiku 5.5**. Requisito: poder cambiar de modelo y
+de proveedor de IA fácilmente.
+
+**Cómo está construido** (`functions/src/ai/providers.ts`):
+- La extracción solo conoce una función `CallModel(texto) → datos`. Cada proveedor la implementa.
+- Proveedores incluidos: `anthropic` (Claude, aprobado) y `openai_compatible` (cualquier servidor con
+  API compatible: vLLM/Ollama propio, DeepInfra, Together…; **no aprobado para datos reales**
+  hasta que el PO lo apruebe y se firme el contrato con ese encargado).
+- Un modelo en el teléfono (Gemma) se integraría en la app con la misma idea.
+
+**Cambiar el modelo sin publicar de nuevo:** en la consola de Firebase → Firestore → crear o editar
+el documento `config/ai` con los campos:
+- `provider`: `"anthropic"`
+- `model`: p. ej. `"claude-haiku-5-5"`, `"claude-sonnet-5-5"` u `"claude-opus-5-5"`
+- `effort` (opcional): `"low"`, `"medium"` o `"high"`
+
+Si el documento no existe se usa Claude Haiku 5.5. La app no puede leer ni escribir `config/`.
+
+**Cambiar de proveedor:** agregar su clave a Secret Manager, enlazarla en `aiProvider()`
+(`functions/src/index.ts`), agregarlo a `APPROVED_PROVIDERS` **solo con aprobación del PO**, publicar,
+y poner `provider: "openai_compatible"`, `model` y `baseUrl` en `config/ai`.
+
+## 7. Banco de pruebas (paso 3.5)
+
+- 12 documentos **ficticios** en `functions/eval/casos.json` (hemograma, química, orina, fórmula,
+  vacunas, epicrisis, OCR con errores, nota sin datos, alergias, perfil lipídico, orden médica,
+  certificado de vacuna), cada uno con lo que se espera extraer.
+- `functions/scripts/eval-extraction.mjs` corre un modelo sobre todos los casos y mide: elementos
+  encontrados, campos correctos, **errores graves** (valor, unidad, dosis, fecha de vacuna o CIE-10
+  equivocados), elementos **inventados**, tokens, **costo** y tiempo. Sin `--confirmar` solo estima el
+  costo y no llama a ninguna API.
+- Informe en `functions/eval/resultados/<fecha>_<modelo>.md`.
+
 ## Fuentes
 
 - Precios de Claude: tabla de modelos de la documentación de Anthropic (consultada el 2026-12-02).
