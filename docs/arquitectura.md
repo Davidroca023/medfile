@@ -452,6 +452,7 @@ reescribir la app; costo por familia lineal y predecible.
 | D7 | 2026-12-01 | Plan Blaze con alerta de presupuesto | Requerido por Storage y Functions; uso familiar ≈ $0. |
 | D8 | 2026-12-01 | Acceso entre cónyuges activo por defecto, revocable | Decisión del PO. |
 | D9 | 2026-12-01 | Nombre MedFile; applicationId provisional `co.medfile.app` | Inmutable solo tras publicar en Play Store. |
+| D10 | 2026-12-01 | La configuración cliente de Firebase (`google-services.json`, `lib/firebase_options_*.dart`) **sí** se versiona en el repo privado. Flavor `dev` → `co.medfile.app.dev` en `medfile-dev`; `prod` → `co.medfile.app` en `medfile-prod`. | Su `apiKey` identifica el proyecto, no es secreta (viaja en el APK); la protección real son las reglas y App Check. El invariante 3 de CLAUDE.md aplica a claves secretas (Anthropic, cuentas de servicio), que siguen en Secret Manager. Permite compilar en cualquier PC y en CI. |
 
 ---
 

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "656859831906",
+    "project_id": "medfile-dev",
+    "storage_bucket": "medfile-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:656859831906:android:2ad17973a5d8d116e4fb3b",
+        "android_client_info": {
+          "package_name": "co.medfile.app.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwVTbk8gndoBB6grbY8ZbeON9E_xr9-yg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

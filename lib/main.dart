@@ -1,15 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'core/firebase_setup.dart';
 import 'core/flavor.dart';
 
-void main() {
-  runApp(MedFileApp(flavor: Flavor.current));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final flavor = Flavor.current;
+  final firebaseApp = await initFirebase(flavor);
+  runApp(MedFileApp(
+    flavor: flavor,
+    firebaseProjectId: firebaseApp.options.projectId,
+  ));
 }
 
 class MedFileApp extends StatelessWidget {
-  const MedFileApp({super.key, required this.flavor});
+  const MedFileApp({
+    super.key,
+    required this.flavor,
+    required this.firebaseProjectId,
+  });
 
   final Flavor flavor;
+  final String firebaseProjectId;
 
   @override
   Widget build(BuildContext context) {
@@ -19,16 +31,24 @@ class MedFileApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
       ),
-      home: FlavorCheckPage(flavor: flavor),
+      home: FlavorCheckPage(
+        flavor: flavor,
+        firebaseProjectId: firebaseProjectId,
+      ),
     );
   }
 }
 
-/// Pantalla temporal de la Fase 0: confirma qué flavor está corriendo.
+/// Pantalla temporal de la Fase 0: confirma el flavor y el proyecto Firebase.
 class FlavorCheckPage extends StatelessWidget {
-  const FlavorCheckPage({super.key, required this.flavor});
+  const FlavorCheckPage({
+    super.key,
+    required this.flavor,
+    required this.firebaseProjectId,
+  });
 
   final Flavor flavor;
+  final String firebaseProjectId;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +62,9 @@ class FlavorCheckPage extends StatelessWidget {
             Text(flavor.appTitle, style: textTheme.headlineMedium),
             const SizedBox(height: 8),
             Text('Ambiente: ${flavor.name}', style: textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text('Firebase: $firebaseProjectId',
+                style: textTheme.titleMedium),
           ],
         ),
       ),
