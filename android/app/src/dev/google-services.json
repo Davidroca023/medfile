@@ -12,7 +12,20 @@
           "package_name": "co.medfile.app.dev"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "656859831906-a7tok0pbjv6ge2rpkropjvaq289h436n.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "co.medfile.app.dev",
+            "certificate_hash": "980c36567415891880e971aa985b0ee707142dc0"
+          }
+        },
+        {
+          "client_id": "656859831906-st3pd5o8icgo857588o7e5hdm3idsns3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCwVTbk8gndoBB6grbY8ZbeON9E_xr9-yg"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "656859831906-st3pd5o8icgo857588o7e5hdm3idsns3.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

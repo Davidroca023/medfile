@@ -1,5 +1,6 @@
 package co.medfile.app
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity es necesaria para la biometría (local_auth).
+class MainActivity : FlutterFragmentActivity()
