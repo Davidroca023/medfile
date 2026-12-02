@@ -164,7 +164,8 @@ String? validateRecord(RecordType type, Map<String, Object?> values) {
 abstract interface class ClinicalRepository {
   Stream<List<ClinicalRecord>> watch(String personId, RecordType type);
 
-  Future<void> save(String personId, RecordType type, Map<String, Object?> values,
+  /// Guarda y devuelve el id del registro.
+  Future<String> save(String personId, RecordType type, Map<String, Object?> values,
       {String? id, String? sourceDocId});
 
   Future<void> delete(String personId, RecordType type, String id);

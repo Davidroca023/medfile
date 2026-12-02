@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/ai/presentation/review_page.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import '../features/auth/presentation/unlock_page.dart';
@@ -90,6 +91,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['pid']!),
         routes: [
           GoRoute(
+            path: 'por-revisar',
+            builder: (_, state) => ReviewPage(personId: state.pathParameters['pid']!),
+          ),
+          GoRoute(
             path: 'compartir',
             builder: (_, state) => SharePage(personId: state.pathParameters['pid']!),
           ),
@@ -118,10 +123,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'nuevo',
-                builder: (_, state) => RecordFormPage(
-                  personId: state.pathParameters['pid']!,
-                  type: RecordType.values.byName(state.pathParameters['tipo']!),
-                ),
+                builder: (_, state) {
+                  final extra = state.extra is Map ? state.extra! as Map : const {};
+                  return RecordFormPage(
+                    personId: state.pathParameters['pid']!,
+                    type: RecordType.values.byName(state.pathParameters['tipo']!),
+                    prefill: (extra['prefill'] as Map?)?.cast<String, Object?>(),
+                    proposalId: extra['proposalId'] as String?,
+                    sourceDocId: extra['sourceDocId'] as String?,
+                  );
+                },
               ),
               GoRoute(
                 path: ':recordId',

@@ -2,19 +2,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ai/data/ai_repository.dart';
+import '../../ai/domain/ai_proposal.dart';
+import '../../ai/presentation/ai_providers.dart';
+import '../../ai/presentation/review_page.dart' show proposalsRepositoryProvider;
+import '../../auth/presentation/auth_providers.dart';
+import '../../documents/domain/medical_document.dart';
 import '../../documents/presentation/documents_providers.dart';
+import '../../documents/presentation/file_source.dart';
 import '../domain/clinical_record.dart';
 import 'clinical_providers.dart';
 
 /// Formulario genérico para crear o editar un registro clínico.
 class RecordFormPage extends ConsumerStatefulWidget {
-  const RecordFormPage({super.key, required this.personId, required this.type, this.recordId});
+  const RecordFormPage({
+    super.key,
+    required this.personId,
+    required this.type,
+    this.recordId,
+    this.prefill,
+    this.proposalId,
+    this.sourceDocId,
+  });
 
   final String personId;
   final RecordType type;
 
   /// null = nuevo registro.
   final String? recordId;
+
+  /// Valores propuestos por la IA (Fase 3.3); el usuario los revisa antes de guardar.
+  final Map<String, Object?>? prefill;
+  final String? proposalId;
+  final String? sourceDocId;
 
   @override
   ConsumerState<RecordFormPage> createState() => _RecordFormPageState();
@@ -24,6 +44,9 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
   final Map<String, Object?> _values = {};
   final Map<String, TextEditingController> _text = {};
   String? _sourceDocId;
+  String? _proposalId;
+  bool _fromAi = false;
+  bool _photoBusy = false;
   bool _loaded = false;
   bool _busy = false;
   String? _error;
@@ -39,6 +62,7 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
     if (widget.recordId == null) {
       _loaded = true;
       if (widget.type == RecordType.medication) _values['active'] = true;
+      if (widget.prefill != null) _applyPrefill(widget.prefill!, widget.proposalId, widget.sourceDocId);
     }
   }
 
@@ -59,6 +83,65 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
     _loaded = true;
   }
 
+  void _applyPrefill(Map<String, Object?> values, String? proposalId, String? sourceDocId) {
+    _values.addAll(values);
+    for (final e in _text.entries) {
+      if (values[e.key] is String) e.value.text = values[e.key]! as String;
+    }
+    _proposalId = proposalId;
+    _sourceDocId = sourceDocId ?? _sourceDocId;
+    _fromAi = true;
+  }
+
+  /// Toma una foto del resultado, la guarda como documento, la lee (OCR + IA) y llena el formulario.
+  Future<void> _fromPhoto() async {
+    final pType = proposalTypeFor(widget.type);
+    if (pType == null) return;
+    final lock = ref.read(appLockProvider.notifier);
+    final picked = await lock.withoutAutoLock(() => pickDocumentFile(FileSource.camera));
+    if (picked == null || !mounted) return;
+    setState(() {
+      _photoBusy = true;
+      _error = null;
+    });
+    try {
+      final docs = ref.read(documentRepositoryProvider);
+      final now = DateTime.now();
+      final docId = await docs.upload(
+        personId: widget.personId,
+        file: picked,
+        data: NewDocument(
+          title: 'Foto: ${widget.type.singular.toLowerCase()} (${now.day}/${now.month}/${now.year})',
+          category: switch (widget.type) {
+            RecordType.medication => 'medicamentos',
+            RecordType.immunization => 'vacunacion',
+            _ => 'diagnosticos',
+          },
+          examDate: now,
+        ),
+      );
+      await docs.extractText(personId: widget.personId, documentId: docId, file: picked);
+      await ref.read(aiRepositoryProvider).extract(personId: widget.personId, documentId: docId);
+      final pending = await ref.read(proposalsRepositoryProvider).watchPending(widget.personId).first;
+      final match = pending.where((p) => p.documentId == docId && p.type == pType).firstOrNull;
+      if (!mounted) return;
+      setState(() {
+        _sourceDocId = docId;
+        if (match == null) {
+          _error = 'La foto quedó guardada, pero la IA no encontró ${widget.type.singular.toLowerCase()} en ella. Llena los datos a mano.';
+        } else {
+          _applyPrefill(match.toFormValues(), match.id, docId);
+        }
+      });
+    } on AiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on DocumentException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _photoBusy = false);
+    }
+  }
+
   Map<String, Object?> get _collected => {
         ..._values,
         for (final e in _text.entries) e.key: e.value.text,
@@ -70,8 +153,12 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
       _error = null;
     });
     try {
-      await ref.read(clinicalRepositoryProvider).save(widget.personId, widget.type, _collected,
+      final id = await ref.read(clinicalRepositoryProvider).save(widget.personId, widget.type, _collected,
           id: widget.recordId, sourceDocId: _sourceDocId);
+      if (_proposalId != null) {
+        await ref.read(proposalsRepositoryProvider).markAccepted(
+            widget.personId, _proposalId!, 'persons/${widget.personId}/${widget.type.collection}/$id');
+      }
       if (mounted) context.pop();
     } on ClinicalException catch (e) {
       _error = e.message;
@@ -188,6 +275,30 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            if (!editing && proposalTypeFor(widget.type) != null && (ref.watch(aiEnabledProvider).value ?? false)) ...[
+              OutlinedButton.icon(
+                onPressed: _photoBusy || _busy ? null : _fromPhoto,
+                icon: _photoBusy
+                    ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.document_scanner_outlined),
+                label: Text(_photoBusy ? 'Leyendo la foto…' : 'Llenar desde una foto del resultado'),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (_fromAi)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.tertiaryContainer,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Row(children: [
+                  Icon(Icons.auto_awesome_outlined),
+                  SizedBox(width: 8),
+                  Expanded(child: Text('Datos propuestos por IA. Compáralos con el documento y corrige lo necesario antes de guardar.')),
+                ]),
+              ),
             for (final f in widget.type.fields) ...[_field(f), const SizedBox(height: 12)],
             DropdownButtonFormField<String?>(
               initialValue: docs.any((d) => d.id == _sourceDocId) ? _sourceDocId : null,

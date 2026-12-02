@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ai/presentation/review_page.dart' show pendingProposalsProvider;
 import '../../auth/presentation/auth_providers.dart';
 import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/records_page.dart' show recordIcon;
@@ -99,6 +100,14 @@ class PersonDetailPage extends ConsumerWidget {
                 title: Text(p.fullName, style: Theme.of(context).textTheme.titleLarge),
                 subtitle: Text('Fecha de nacimiento: ${p.birthDate}'),
               ),
+              if ((ref.watch(pendingProposalsProvider(personId)).value ?? const []).isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.auto_awesome),
+                  title: Text('Por revisar (${ref.watch(pendingProposalsProvider(personId)).value!.length})'),
+                  subtitle: const Text('Datos que propuso la IA y esperan tu confirmación'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/persona/$personId/por-revisar'),
+                ),
               if (p.canShare)
                 ListTile(
                   leading: const Icon(Icons.qr_code_2),

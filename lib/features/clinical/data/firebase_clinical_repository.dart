@@ -38,7 +38,7 @@ class FirebaseClinicalRepository implements ClinicalRepository {
       });
 
   @override
-  Future<void> save(String personId, RecordType type, Map<String, Object?> values,
+  Future<String> save(String personId, RecordType type, Map<String, Object?> values,
       {String? id, String? sourceDocId}) async {
     final error = validateRecord(type, values);
     if (error != null) throw ClinicalException(error);
@@ -57,14 +57,15 @@ class FirebaseClinicalRepository implements ClinicalRepository {
     };
     try {
       if (id == null) {
-        await _col(personId, type).add({
+        final ref = await _col(personId, type).add({
           ...data,
           'createdBy': _auth.currentUser?.uid,
           'createdAt': FieldValue.serverTimestamp(),
         });
-      } else {
-        await _col(personId, type).doc(id).update(data);
+        return ref.id;
       }
+      await _col(personId, type).doc(id).update(data);
+      return id;
     } on FirebaseException catch (e) {
       throw ClinicalException(e.code == 'permission-denied'
           ? 'No tienes permiso para modificar los registros de esta persona.'
