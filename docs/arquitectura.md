@@ -448,18 +448,18 @@ reescribir la app; costo por familia lineal y predecible.
 
 - [x] 1.1 Login Google + biometría (probado en teléfono)
 - [x] 1.2a/b Cloud Functions de núcleo, personas y acl; crear núcleo y agregar menores (probado en teléfono)
-- [ ] 1.2c Invitar al cónyuge, aceptar y revocar (código y tests listos; falta publicar y probar)
-- [ ] 1.3 Subir con cámara, galería o PDF (código y tests listos; falta publicar y probar)
-- [ ] 1.4 Lista, filtros, búsqueda, visor, renombrar, papelera y borrado a 30 días (código y tests listos; falta publicar y probar)
+- [x] 1.2c Invitar a otro adulto acudiente, aceptar, quitar y volver a dar acceso (D12, D13; probado en teléfono)
+- [x] 1.3 Subir con cámara, galería o PDF (probado en teléfono)
+- [x] 1.4 Lista, filtros, búsqueda, visor, renombrar, papelera y borrado a 30 días (probado en teléfono)
 
 ### Criterios de aceptación del MVP (fase 1)
 
 - [x] Puedo instalar el APK en un Android y abrirlo. *(Fase 0)*
 - [x] Puedo iniciar sesión con Google, cerrar sesión, y la app pide biometría al abrir. *(1.1, 2026-12-02, flavor dev)*
-- [ ] Puedo crear las personas de mi núcleo *(1.2b ✔ en teléfono)*; los documentos de una no aparecen en otra *(1.3, pendiente de probar)*.
-- [ ] Puedo invitar a mi esposa; al entrar con su Google ve a las hijas y yo veo su historia (revocable).
-- [ ] Puedo subir un PDF y tomar una foto, y guardarlos con título, fecha y categoría.
-- [ ] Al cerrar y reabrir la app (y desde otro teléfono) los documentos siguen ahí y se abren.
+- [x] Puedo crear las personas de mi núcleo; los documentos de una no aparecen en otra.
+- [x] Puedo invitar a mi esposa; al entrar con su Google ve a las hijas y yo veo su historia (revocable).
+- [x] Puedo subir un PDF y tomar una foto, y guardarlos con título, fecha y categoría.
+- [x] Al cerrar y reabrir la app (y desde otra cuenta) los documentos siguen ahí y se abren. *(otro teléfono físico: pendiente de probar)*
 - [x] Otro usuario de Google no puede ver mis datos (verificado con tests de reglas: irebase/test/).
 
 ---
