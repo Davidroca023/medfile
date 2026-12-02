@@ -1,9 +1,14 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
@@ -11,14 +16,17 @@ import '../domain/medical_document.dart';
 /// Documentos en Firestore (persons/{pid}/documents) y archivos en Storage
 /// (persons/{pid}/documents/{docId}/{fileId}.{ext}), según la arquitectura §5 y §7.1.
 class FirebaseDocumentRepository implements DocumentRepository {
-  FirebaseDocumentRepository({FirebaseFirestore? firestore, FirebaseStorage? storage, FirebaseAuth? auth})
+  FirebaseDocumentRepository(
+      {FirebaseFirestore? firestore, FirebaseStorage? storage, FirebaseAuth? auth, FirebaseFunctions? functions})
       : _db = firestore ?? FirebaseFirestore.instance,
         _storage = storage ?? FirebaseStorage.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+        _auth = auth ?? FirebaseAuth.instance,
+        _functions = functions ?? FirebaseFunctions.instanceFor(region: 'us-east1');
 
   final FirebaseFirestore _db;
   final FirebaseStorage _storage;
   final FirebaseAuth _auth;
+  final FirebaseFunctions _functions;
 
   CollectionReference<Map<String, dynamic>> _docs(String personId) =>
       _db.collection('persons/$personId/documents');
@@ -42,6 +50,8 @@ class FirebaseDocumentRepository implements DocumentRepository {
       status: DocumentStatus.values.asNameMap()[data['status']] ?? DocumentStatus.error,
       files: files.toList(),
       deletedAt: (data['deletedAt'] as Timestamp?)?.toDate(),
+      searchText: (data['searchText'] as String?) ?? '',
+      textPath: ((data['processing'] as Map?)?['text'] as Map?)?['path'] as String?,
     );
   }
 
@@ -52,7 +62,7 @@ class FirebaseDocumentRepository implements DocumentRepository {
       .map((s) => s.docs.map((d) => _map(personId, d)).toList());
 
   @override
-  Future<void> upload({required String personId, required NewDocument data, required PickedFile file}) async {
+  Future<String> upload({required String personId, required NewDocument data, required PickedFile file}) async {
     final uid = _auth.currentUser?.uid;
     if (uid == null) throw const DocumentException('Tu sesión se cerró. Vuelve a iniciar sesión.');
     if (file.bytes.lengthInBytes > maxFileBytes) {
@@ -103,6 +113,7 @@ class FirebaseDocumentRepository implements DocumentRepository {
         'status': DocumentStatus.ready.name,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      return ref.id;
     } on FirebaseException catch (e) {
       await ref.update({'status': DocumentStatus.error.name}).catchError((_) {});
       throw DocumentException(e.code == 'permission-denied' || e.code == 'unauthorized'
@@ -146,4 +157,46 @@ class FirebaseDocumentRepository implements DocumentRepository {
   @override
   Future<void> restore({required String personId, required String documentId}) =>
       _update(personId, documentId, {'deletedAt': null});
+
+  @override
+  Future<void> extractText({required String personId, required String documentId, required PickedFile file}) async {
+    try {
+      if (file.mimeType == 'application/pdf') {
+        // El PDF ya está en Storage: el servidor lee su capa de texto.
+        await _functions
+            .httpsCallable('extractPdfText')
+            .call<Object?>({'personId': personId, 'documentId': documentId});
+        return;
+      }
+      // Foto: OCR en el teléfono. La imagen no sale del dispositivo para esto.
+      final dir = await getTemporaryDirectory();
+      final tmp = File('${dir.path}/ocr_${DateTime.now().microsecondsSinceEpoch}.${file.extension}');
+      await tmp.writeAsBytes(file.bytes, flush: true);
+      final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+      try {
+        final result = await recognizer.processImage(InputImage.fromFilePath(tmp.path));
+        await _functions.httpsCallable('saveDocumentText').call<Object?>({
+          'personId': personId,
+          'documentId': documentId,
+          'text': result.text,
+        });
+      } finally {
+        await recognizer.close();
+        await tmp.delete().catchError((_) => tmp);
+      }
+    } on FirebaseFunctionsException catch (e) {
+      throw DocumentException(e.message ?? 'No se pudo extraer el texto.');
+    }
+  }
+
+  @override
+  Future<String> readText(String textPath) async {
+    try {
+      final bytes = await _storage.ref(textPath).getData(2 * 1024 * 1024);
+      final json = jsonDecode(utf8.decode(bytes ?? Uint8List(0))) as Map<String, dynamic>;
+      return (json['text'] as String?) ?? '';
+    } on FirebaseException {
+      throw const DocumentException('No se pudo leer el texto del documento.');
+    }
+  }
 }

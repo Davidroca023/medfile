@@ -40,6 +40,57 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
     }
   }
 
+  bool _extracting = false;
+
+  /// Muestra el texto extraído o, si aún no existe, lo extrae (OCR en el teléfono o PDF en el servidor).
+  Future<void> _text(MedicalDocument d) async {
+    final repo = ref.read(documentRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (!d.hasText) {
+        final file = d.files.first;
+        setState(() => _extracting = true);
+        final bytes = await (_bytes ?? repo.download(file));
+        await repo.extractText(
+          personId: widget.personId,
+          documentId: d.id,
+          file: PickedFile(
+            bytes: bytes,
+            mimeType: file.mimeType,
+            extension: file.isPdf ? 'pdf' : (file.mimeType == 'image/png' ? 'png' : 'jpg'),
+          ),
+        );
+        messenger.showSnackBar(const SnackBar(content: Text('Texto extraído. Ya puedes buscar por su contenido.')));
+        return;
+      }
+      final text = await repo.readText(d.textPath!);
+      if (!mounted) return;
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) => DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.7,
+          builder: (_, scroll) => ListView(
+            controller: scroll,
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text('Texto del documento', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              const Text('Leído automáticamente; puede tener errores.', style: TextStyle(fontSize: 12)),
+              const SizedBox(height: 12),
+              SelectableText(text.isEmpty ? '(No se encontró texto)' : text),
+            ],
+          ),
+        ),
+      );
+    } on DocumentException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _extracting = false);
+    }
+  }
+
   Future<void> _rename(MedicalDocument d) async {
     final controller = TextEditingController(text: d.title);
     final title = await showDialog<String>(
@@ -101,6 +152,13 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
       appBar: AppBar(
         title: Text(d.title),
         actions: [
+          IconButton(
+            tooltip: d.hasText ? 'Ver texto del documento' : 'Extraer texto',
+            icon: _extracting
+                ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : Icon(d.hasText ? Icons.article_outlined : Icons.document_scanner_outlined),
+            onPressed: _extracting ? null : () => _text(d),
+          ),
           IconButton(tooltip: 'Renombrar', icon: const Icon(Icons.edit_outlined), onPressed: () => _rename(d)),
           IconButton(tooltip: 'Enviar a la papelera', icon: const Icon(Icons.delete_outline), onPressed: () => _trash(d)),
         ],

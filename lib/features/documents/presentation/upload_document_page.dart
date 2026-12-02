@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,17 +80,24 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
       _error = null;
     });
     try {
-      await ref.read(documentRepositoryProvider).upload(
-            personId: widget.personId,
-            file: _file!,
-            data: NewDocument(
-              title: _title.text,
-              category: _category!,
-              subtype: _subtype,
-              examDate: _examDate!,
-              institution: _institution.text,
-            ),
-          );
+      final repo = ref.read(documentRepositoryProvider);
+      final file = _file!;
+      final docId = await repo.upload(
+        personId: widget.personId,
+        file: file,
+        data: NewDocument(
+          title: _title.text,
+          category: _category!,
+          subtype: _subtype,
+          examDate: _examDate!,
+          institution: _institution.text,
+        ),
+      );
+      // Texto para buscar por contenido (Fase 3.1), en segundo plano: si falla,
+      // el documento ya quedó guardado y se puede reintentar desde el visor.
+      unawaited(repo
+          .extractText(personId: widget.personId, documentId: docId, file: file)
+          .catchError((Object _) {}));
       if (mounted) context.pop();
     } on DocumentException catch (e) {
       _error = e.message;

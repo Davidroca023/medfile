@@ -14,7 +14,8 @@
   },
   "dependencies": {
     "firebase-admin": "^14.5.1",
-    "firebase-functions": "^7.4.0"
+    "firebase-functions": "^7.4.0",
+    "unpdf": "^2.2.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

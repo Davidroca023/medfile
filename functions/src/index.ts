@@ -13,6 +13,7 @@ import * as household from './household.js';
 import * as invitations from './invitations.js';
 import { purgeTrashedDocuments } from './purge.js';
 import * as share from './share.js';
+import * as text from './text.js';
 
 initializeApp();
 setGlobalOptions({ region: 'us-east1', maxInstances: 5 });
@@ -94,3 +95,18 @@ export const openShareLink = onCall({ ...CALLABLE, maxInstances: 3 }, (req) =>
     });
     return url;
   }, req.data ?? {})));
+// ---------- Texto de documentos (Fase 3.1) ----------
+
+const textStorage: text.TextStorage = {
+  saveText: (path, json) => getStorage().bucket().file(path).save(json, { contentType: 'application/json' }),
+  readFile: async (path) => {
+    const [bytes] = await getStorage().bucket().file(path).download();
+    return new Uint8Array(bytes);
+  },
+};
+
+export const saveDocumentText = onCall(CALLABLE, (req) =>
+  run(() => text.saveDocumentText(db(), textStorage, requireUid(req), req.data ?? {})));
+
+export const extractPdfText = onCall({ ...CALLABLE, memory: '512MiB', timeoutSeconds: 120 }, (req) =>
+  run(() => text.extractPdfText(db(), textStorage, requireUid(req), req.data ?? {})));

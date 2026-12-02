@@ -33,6 +33,8 @@ class MedicalDocument {
     this.subtype,
     this.institution,
     this.deletedAt,
+    this.searchText = '',
+    this.textPath,
   });
 
   final String id;
@@ -45,6 +47,13 @@ class MedicalDocument {
   final DocumentStatus status;
   final List<DocumentFile> files;
   final DateTime? deletedAt;
+
+  /// Texto del documento ya normalizado (Fase 3.1) para buscar por contenido.
+  final String searchText;
+
+  /// Ruta en Storage del texto completo (null = aún no se extrajo).
+  final String? textPath;
+  bool get hasText => textPath != null;
 
   DocumentCategory get categoryInfo => categoryById(category);
   bool get isDeleted => deletedAt != null;
@@ -82,7 +91,14 @@ abstract interface class DocumentRepository {
   /// Documentos de una persona, más recientes primero (incluye los de la papelera).
   Stream<List<MedicalDocument>> watchDocuments(String personId);
 
-  Future<void> upload({required String personId, required NewDocument data, required PickedFile file});
+  /// Sube el documento y devuelve su id.
+  Future<String> upload({required String personId, required NewDocument data, required PickedFile file});
+
+  /// Extrae el texto (OCR en el teléfono para fotos; en el servidor para PDF). Sin IA.
+  Future<void> extractText({required String personId, required String documentId, required PickedFile file});
+
+  /// Texto completo ya extraído.
+  Future<String> readText(String textPath);
 
   Future<Uint8List> download(DocumentFile file);
 
@@ -101,7 +117,8 @@ class DocumentException implements Exception {
   String toString() => message;
 }
 
-/// Filtro de la lista: categoría opcional y texto que busca en título, subtipo e institución.
+/// Filtro de la lista: categoría opcional y texto que busca en título, subtipo, institución
+/// y en el contenido extraído del documento.
 List<MedicalDocument> filterDocuments(
   List<MedicalDocument> docs, {
   String? category,
@@ -113,7 +130,7 @@ List<MedicalDocument> filterDocuments(
     if (d.isDeleted != trash) return false;
     if (category != null && d.category != category) return false;
     if (q.isEmpty) return true;
-    final haystack = _fold([d.title, d.subtype ?? '', d.institution ?? '', d.categoryInfo.label].join(' '));
+    final haystack = '${_fold([d.title, d.subtype ?? '', d.institution ?? '', d.categoryInfo.label].join(' '))} ${d.searchText}';
     return haystack.contains(q);
   }).toList();
 }

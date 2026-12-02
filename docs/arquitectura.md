@@ -277,7 +277,7 @@ persons/{pid}/symptoms/{id}/audio.m4a               notas de voz (fase 2)
 - **Al abrir a otras familias (etapa 1+):** aplica plenamente: autorización previa y expresa,
   política de tratamiento, datos sensibles y de menores (art. 7), transferencias internacionales.
   Revisar también Ley 1996 de 2019 (apoyos para adultos con discapacidad) para cuidadores.
-- **IA (fases 3–4):** antes de activar, revisar términos de retención de datos de Anthropic.
+- **IA (fases 3–4):** términos de la API de Anthropic revisados el 2026-12-02: sin entrenamiento con datos de la API por defecto; borrado automático a los 30 días (29 en Batch); contenido marcado por seguridad hasta 2 años; ZDR solo por acuerdo. Regla de MedFile: enviar **solo texto**, nunca documentos de sensibilidad alta sin pedirlo, y en `medfile-dev` solo datos ficticios. No usar la consola/Workbench con datos reales.
 
 ---
 
@@ -354,7 +354,7 @@ Ver sección 2.5.
 ```
 Archivo listo ─► Function ─► cola (Cloud Tasks) ─► Cloud Run · Extracción
   1. ¿PDF con capa de texto? → pypdf / pdfplumber            ($0, exacto)
-  2. ¿Foto o escaneo?        → ML Kit en el teléfono (búsqueda)
+  2. ¿Foto o escaneo?        → ML Kit en el teléfono (implementado en 3.1: la app envía solo el texto)
                                PaddleOCR / Docling en servidor (tablas)
   3. Texto → LLM → JSON estructurado (observations, conditions, ...)
      - Se envía texto, no imagen, cuando es posible (más barato)

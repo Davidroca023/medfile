@@ -40,6 +40,15 @@ void main() {
       expect(filterDocuments(docs, query: 'TÓRAX').map((d) => d.id), ['2']);
     });
 
+    test('también busca en el contenido extraído del documento (Fase 3.1)', () {
+      final withText = MedicalDocument(
+        id: '9', personId: 'p1', title: 'Examen de sangre', category: 'laboratorio',
+        examDate: DateTime(2026, 1, 1), status: DocumentStatus.ready, files: const [],
+        searchText: 'hemoglobina 13.5 g/dl hematocrito 40 %');
+      expect(filterDocuments([withText], query: 'Hemoglobina').map((d) => d.id), ['9']);
+      expect(filterDocuments([withText], query: 'colesterol'), isEmpty);
+    });
+
     test('la papelera solo muestra los borrados', () {
       expect(filterDocuments(docs, trash: true).map((d) => d.id), ['3']);
     });
