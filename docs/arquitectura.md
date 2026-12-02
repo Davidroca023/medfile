@@ -440,7 +440,9 @@ reescribir la app; costo por familia lineal y predecible.
 - [x] Docs de contexto (`CLAUDE.md`, este documento)
 - [x] Reglas de Firestore/Storage con tests en emulador
 - [x] CI (tests de Flutter y de reglas + APK dev)
-- [ ] Pendiente para Fase 1: crear Firestore/Storage en la nube (`us-east1`), publicar reglas, plan Blaze con alerta de US$5
+- [x] (inicio Fase 1, 2026-12-02) `medfile-dev` en plan Blaze con alerta de US$5; Firestore y Storage
+  en `us-east1`; reglas publicadas con `firebase deploy --only firestore:rules,storage --project medfile-dev`.
+  `medfile-prod` sigue en Spark, sin bases de datos, hasta el lanzamiento.
 
 ### Criterios de aceptación del MVP (fase 1)
 
