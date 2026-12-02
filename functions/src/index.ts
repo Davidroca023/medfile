@@ -7,6 +7,7 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 
 import * as household from './household.js';
+import * as invitations from './invitations.js';
 
 initializeApp();
 setGlobalOptions({ region: 'us-east1', maxInstances: 5 });
@@ -37,3 +38,13 @@ export const createHousehold = onCall((req) =>
 
 export const createPerson = onCall((req) =>
   run(() => household.createDependent(db(), requireUid(req), req.data ?? {})));
+
+export const inviteSpouse = onCall((req) =>
+  run(() => invitations.inviteSpouse(db(), requireUid(req), req.auth?.token.email, req.data ?? {})));
+
+export const acceptInvitations = onCall((req) =>
+  run(() => invitations.acceptInvitations(db(), requireUid(req), req.auth?.token.email,
+    req.auth?.token.email_verified === true)));
+
+export const revokeConsent = onCall((req) =>
+  run(() => invitations.revokeConsent(db(), requireUid(req), req.data ?? {})));

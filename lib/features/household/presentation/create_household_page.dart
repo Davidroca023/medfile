@@ -18,7 +18,24 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
   final _householdName = TextEditingController();
   PersonInput? _self;
   bool _busy = false;
+  bool _checkingInvites = true;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _acceptInvitations();
+  }
+
+  /// Si alguien invitó a este correo, se acepta y el router lleva al núcleo invitado.
+  Future<void> _acceptInvitations() async {
+    try {
+      await ref.read(householdRepositoryProvider).acceptInvitations();
+    } catch (_) {
+      // Sin invitaciones o sin conexión: se muestra el formulario.
+    }
+    if (mounted) setState(() => _checkingInvites = false);
+  }
 
   @override
   void dispose() {
@@ -48,6 +65,15 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_checkingInvites) {
+      return const Scaffold(
+        body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          CircularProgressIndicator(),
+          SizedBox(height: 16),
+          Text('Buscando invitaciones…'),
+        ])),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('Crea tu núcleo familiar'),

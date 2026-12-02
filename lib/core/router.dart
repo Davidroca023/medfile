@@ -9,6 +9,8 @@ import '../features/home/presentation/home_page.dart';
 import '../features/household/presentation/add_person_page.dart';
 import '../features/household/presentation/create_household_page.dart';
 import '../features/household/presentation/household_providers.dart';
+import '../features/household/presentation/invite_spouse_page.dart';
+import '../features/household/presentation/person_detail_page.dart';
 
 abstract final class Routes {
   static const signIn = '/login';
@@ -17,6 +19,8 @@ abstract final class Routes {
   static const loading = '/cargando';
   static const createHousehold = '/crear-nucleo';
   static const addPerson = '/agregar-persona';
+  static const inviteSpouse = '/invitar';
+  static String person(String personId) => '/persona/$personId';
 }
 
 /// Decide a dónde ir según la sesión, el bloqueo y el núcleo. Devuelve null si se queda.
@@ -68,6 +72,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.home, builder: (_, _) => const HomePage()),
       GoRoute(path: Routes.createHousehold, builder: (_, _) => const CreateHouseholdPage()),
       GoRoute(path: Routes.addPerson, builder: (_, _) => const AddPersonPage()),
+      GoRoute(path: Routes.inviteSpouse, builder: (_, _) => const InviteSpousePage()),
+      GoRoute(
+        path: '/persona/:pid',
+        builder: (_, state) => PersonDetailPage(personId: state.pathParameters['pid']!),
+      ),
       GoRoute(
         path: Routes.loading,
         builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator())),

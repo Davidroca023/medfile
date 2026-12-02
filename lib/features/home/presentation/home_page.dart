@@ -29,7 +29,29 @@ class HomePage extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(Routes.addPerson),
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          builder: (ctx) => SafeArea(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(
+                leading: const Icon(Icons.child_care),
+                title: const Text('Agregar un menor'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.push(Routes.addPerson);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.favorite_outline),
+                title: const Text('Invitar a mi cónyuge'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.push(Routes.inviteSpouse);
+                },
+              ),
+            ]),
+          ),
+        ),
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('Agregar persona'),
       ),
@@ -47,11 +69,15 @@ class HomePage extends ConsumerWidget {
               ListTile(
                 leading: CircleAvatar(child: Text(m.displayName.isEmpty ? '?' : m.displayName[0])),
                 title: Text(m.displayName),
-                subtitle: Text(switch (m.role) {
-                  MemberRole.guardian => 'Acudiente',
-                  MemberRole.adult => 'Adulto',
-                  MemberRole.dependent => 'Menor a cargo',
-                }),
+                subtitle: Text(m.invited
+                    ? 'Invitación pendiente'
+                    : switch (m.role) {
+                        MemberRole.guardian => 'Acudiente',
+                        MemberRole.adult => 'Adulto',
+                        MemberRole.dependent => 'Menor a cargo',
+                      }),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(Routes.person(m.personId)),
               ),
             Padding(
               padding: const EdgeInsets.all(16),

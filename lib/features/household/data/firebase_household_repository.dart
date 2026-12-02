@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
@@ -30,15 +32,57 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
               personId: d.id,
               displayName: (data['displayName'] as String?) ?? '',
               role: MemberRole.values.asNameMap()[data['role']] ?? MemberRole.dependent,
+              uid: data['uid'] as String?,
+              invited: data['status'] == 'invited',
             );
           }).toList()
             ..sort((a, b) => a.role.index != b.role.index
                 ? a.role.index.compareTo(b.role.index)
                 : a.displayName.compareTo(b.displayName)));
 
-  Future<void> _call(String name, Map<String, Object> data) async {
+  /// Convierte "sin permiso" en null en vez de error.
+  Stream<T?> _orNullIfDenied<T>(Stream<T?> source) => source.transform(
+        StreamTransformer<T?, T?>.fromHandlers(handleError: (e, st, sink) {
+          if (e is FirebaseException && e.code == 'permission-denied') {
+            sink.add(null);
+          } else {
+            sink.addError(e, st);
+          }
+        }),
+      );
+
+  @override
+  Stream<PersonSummary?> watchPerson(String personId) => _orNullIfDenied(
+        _db.doc('persons/$personId').snapshots().map((snap) {
+          final data = snap.data();
+          if (data == null) return null;
+          return PersonSummary(
+            personId: snap.id,
+            fullName: (data['fullName'] as String?) ?? '',
+            birthDate: (data['birthDate'] as String?) ?? '',
+          );
+        }),
+      );
+
+  @override
+  Stream<List<AccessGrant>> watchAccess(String personId) => _orNullIfDenied(
+        _db.collection('persons/$personId/consents').snapshots().map((snap) => snap.docs.map((d) {
+              final data = d.data();
+              return AccessGrant(
+                consentId: d.id,
+                granteeUid: (data['grantee'] as Map?)?['id'] as String? ?? '',
+                role: (data['role'] as String?) ?? 'viewer',
+                basis: (data['basis'] as String?) ?? '',
+                active: data['status'] == 'active',
+                validUntil: (data['validUntil'] as Timestamp?)?.toDate(),
+              );
+            }).where((g) => g.active).toList()),
+      ).map((list) => list ?? const []);
+
+  Future<Object?> _call(String name, Map<String, Object> data) async {
     try {
-      await _functions.httpsCallable(name).call<Object?>(data);
+      final result = await _functions.httpsCallable(name).call<Object?>(data);
+      return result.data;
     } on FirebaseFunctionsException catch (e) {
       // Los mensajes del servidor ya están en español y no contienen datos médicos.
       throw HouseholdException(e.message ?? 'No se pudo completar la operación.');
@@ -52,4 +96,18 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
   @override
   Future<void> addDependent({required String householdId, required PersonInput person}) =>
       _call('createPerson', {'householdId': householdId, 'person': person.toJson()});
+
+  @override
+  Future<void> inviteSpouse({required String householdId, required String email, required PersonInput spouse}) =>
+      _call('inviteSpouse', {'householdId': householdId, 'email': email.trim(), 'spouse': spouse.toJson()});
+
+  @override
+  Future<int> acceptInvitations() async {
+    final data = await _call('acceptInvitations', {});
+    return (data is Map ? data['accepted'] as int? : null) ?? 0;
+  }
+
+  @override
+  Future<void> revokeAccess({required String personId, required String consentId}) =>
+      _call('revokeConsent', {'personId': personId, 'consentId': consentId});
 }

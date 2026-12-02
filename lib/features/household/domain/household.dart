@@ -42,11 +42,55 @@ class HouseholdMember {
     required this.personId,
     required this.displayName,
     required this.role,
+    this.uid,
+    this.invited = false,
   });
 
   final String personId;
   final String displayName;
   final MemberRole role;
+  final String? uid;
+
+  /// Invitación enviada y aún no aceptada.
+  final bool invited;
+}
+
+/// Resumen de una Persona (solo lo que el usuario puede leer).
+class PersonSummary {
+  const PersonSummary({required this.personId, required this.fullName, required this.birthDate});
+
+  final String personId;
+  final String fullName;
+  final String birthDate;
+}
+
+/// Quién tiene acceso a la historia de una persona (un consentimiento).
+class AccessGrant {
+  const AccessGrant({
+    required this.consentId,
+    required this.granteeUid,
+    required this.role,
+    required this.basis,
+    required this.active,
+    this.validUntil,
+  });
+
+  final String consentId;
+  final String granteeUid;
+  final String role;
+  final String basis;
+  final bool active;
+  final DateTime? validUntil;
+
+  /// El acceso de la persona a su propia historia no se puede revocar.
+  bool get revocable => active && basis != 'self';
+
+  String get roleLabel => switch (role) {
+        'owner' => 'Dueño de la historia',
+        'guardian' => 'Acudiente',
+        'caregiver' => 'Cuidador',
+        _ => 'Solo lectura',
+      };
 }
 
 abstract interface class HouseholdRepository {
@@ -58,6 +102,20 @@ abstract interface class HouseholdRepository {
   Future<void> createHousehold({required String name, required PersonInput self});
 
   Future<void> addDependent({required String householdId, required PersonInput person});
+
+  /// Invita al cónyuge por correo. No envía correos: la invitación se acepta al iniciar sesión.
+  Future<void> inviteSpouse({required String householdId, required String email, required PersonInput spouse});
+
+  /// Acepta las invitaciones pendientes del correo de la cuenta. Devuelve cuántas aceptó.
+  Future<int> acceptInvitations();
+
+  /// Emite null si el usuario no tiene acceso a esa persona.
+  Stream<PersonSummary?> watchPerson(String personId);
+
+  /// Consentimientos de la persona (requiere permiso de administrar).
+  Stream<List<AccessGrant>> watchAccess(String personId);
+
+  Future<void> revokeAccess({required String personId, required String consentId});
 }
 
 /// Error con mensaje para mostrar al usuario.

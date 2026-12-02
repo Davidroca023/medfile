@@ -14,6 +14,14 @@ final householdIdProvider = StreamProvider<String?>((ref) {
   return ref.watch(householdRepositoryProvider).watchHouseholdId(user.uid);
 });
 
+final personProvider = StreamProvider.family<PersonSummary?, String>(
+  (ref, personId) => ref.watch(householdRepositoryProvider).watchPerson(personId),
+);
+
+final personAccessProvider = StreamProvider.family<List<AccessGrant>, String>(
+  (ref, personId) => ref.watch(householdRepositoryProvider).watchAccess(personId),
+);
+
 final householdMembersProvider = StreamProvider<List<HouseholdMember>>((ref) {
   final hid = ref.watch(householdIdProvider).value;
   if (hid == null) return Stream.value(const []);
