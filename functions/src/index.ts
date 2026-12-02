@@ -50,6 +50,9 @@ export const acceptInvitations = onCall((req) =>
   run(() => invitations.acceptInvitations(db(), requireUid(req), req.auth?.token.email,
     req.auth?.token.email_verified === true)));
 
+export const grantAccess = onCall((req) =>
+  run(() => invitations.grantAccess(db(), requireUid(req), req.data ?? {})));
+
 export const revokeConsent = onCall((req) =>
   run(() => invitations.revokeConsent(db(), requireUid(req), req.data ?? {})));
 /** Cada día, elimina definitivamente lo que lleva más de 30 días en la papelera. */

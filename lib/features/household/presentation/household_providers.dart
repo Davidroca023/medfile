@@ -27,7 +27,9 @@ final personProvider = StreamProvider.autoDispose.family<PersonSummary?, String>
 
 final personAccessProvider = StreamProvider.autoDispose.family<List<AccessGrant>, String>((ref, personId) {
   if (ref.watch(currentUidProvider) == null) return Stream.value(const []);
-  return ref.watch(householdRepositoryProvider).watchAccess(personId);
+  final canManage = ref.watch(personProvider(personId).select((p) => p.value?.canManage));
+  if (canManage == null) return const Stream.empty(); // todavía cargando o sin acceso
+  return ref.watch(householdRepositoryProvider).watchAccess(personId, onlyMine: !canManage);
 });
 
 final householdMembersProvider = StreamProvider<List<HouseholdMember>>((ref) {

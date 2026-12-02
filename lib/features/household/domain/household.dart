@@ -57,11 +57,19 @@ class HouseholdMember {
 
 /// Resumen de una Persona (solo lo que el usuario puede leer).
 class PersonSummary {
-  const PersonSummary({required this.personId, required this.fullName, required this.birthDate});
+  const PersonSummary({
+    required this.personId,
+    required this.fullName,
+    required this.birthDate,
+    this.canManage = false,
+  });
 
   final String personId;
   final String fullName;
   final String birthDate;
+
+  /// El usuario actual administra esta historia (puede dar y quitar accesos).
+  final bool canManage;
 }
 
 /// Quién tiene acceso a la historia de una persona (un consentimiento).
@@ -112,10 +120,13 @@ abstract interface class HouseholdRepository {
   /// Emite null si el usuario no tiene acceso a esa persona.
   Stream<PersonSummary?> watchPerson(String personId);
 
-  /// Consentimientos de la persona (requiere permiso de administrar).
-  Stream<List<AccessGrant>> watchAccess(String personId);
+  /// Consentimientos activos de la persona. Quien no administra la historia solo ve el suyo ([onlyMine]).
+  Stream<List<AccessGrant>> watchAccess(String personId, {bool onlyMine = false});
 
   Future<void> revokeAccess({required String personId, required String consentId});
+
+  /// Da acceso a otro adulto activo del núcleo (solo quien administra la historia).
+  Future<void> grantAccess({required String personId, required String granteeUid});
 }
 
 /// Error con mensaje para mostrar al usuario.

@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +35,31 @@ class PersonDetailPage extends ConsumerWidget {
     }
   }
 
+  Future<void> _grant(BuildContext context, WidgetRef ref, List<HouseholdMember> candidates) async {
+    final chosen = await showModalBottomSheet<HouseholdMember>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const ListTile(title: Text('¿A quién quieres dar acceso?')),
+          for (final m in candidates)
+            ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: Text(m.displayName),
+              onTap: () => Navigator.pop(ctx, m),
+            ),
+        ]),
+      ),
+    );
+    if (chosen == null) return;
+    try {
+      await ref.read(householdRepositoryProvider).grantAccess(personId: personId, granteeUid: chosen.uid!);
+    } on HouseholdException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final person = ref.watch(personProvider(personId));
@@ -57,6 +83,14 @@ class PersonDetailPage extends ConsumerWidget {
             );
           }
           final grants = access.value ?? const <AccessGrant>[];
+          final withAccess = {for (final g in grants) g.granteeUid};
+          // Adultos activos del núcleo que hoy no tienen acceso (para "Dar acceso").
+          final candidates = [
+            for (final m in members)
+              if (m.uid != null && !m.invited && m.role != MemberRole.dependent &&
+                  m.uid != myUid && !withAccess.contains(m.uid))
+                m,
+          ];
           return ListView(
             children: [
               ListTile(
@@ -80,9 +114,16 @@ class PersonDetailPage extends ConsumerWidget {
                   leading: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                   subtitle: Text('Cargando accesos… Si tarda, revisa tu conexión a internet.'),
                 )
+              else if (access.hasError)
+                ListTile(
+                  leading: const Icon(Icons.error_outline),
+                  // Solo el código técnico del error, sin datos de la persona.
+                  subtitle: Text('No se pudo cargar la lista de accesos '
+                      '(código: ${access.error is FirebaseException ? (access.error as FirebaseException).code : access.error.runtimeType}).'),
+                )
               else if (grants.isEmpty)
                 const ListTile(
-                  subtitle: Text('Solo quien administra esta historia puede ver la lista de accesos.'),
+                  subtitle: Text('No hay accesos activos registrados para esta persona.'),
                 ),
               for (final g in grants)
                 ListTile(
@@ -93,13 +134,28 @@ class PersonDetailPage extends ConsumerWidget {
                     if (g.validUntil != null)
                       'hasta ${g.validUntil!.day}/${g.validUntil!.month}/${g.validUntil!.year}',
                   ].join(' · ')),
-                  trailing: g.revocable
+                  // Quita accesos quien administra la historia; cualquiera puede renunciar al suyo.
+                  trailing: g.revocable && (p.canManage || g.granteeUid == myUid)
                       ? TextButton(
                           onPressed: () => _revoke(context, ref, g,
                               g.granteeUid == myUid ? 'Tú' : (nameOf[g.granteeUid] ?? 'Esa cuenta')),
                           child: const Text('Quitar'),
                         )
                       : null,
+                ),
+              if (p.canManage && access.hasValue && candidates.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: OutlinedButton.icon(
+                    onPressed: () => _grant(context, ref, candidates),
+                    icon: const Icon(Icons.person_add_alt),
+                    label: const Text('Dar acceso a otro adulto del núcleo'),
+                  ),
+                ),
+              if (!p.canManage)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Text('Solo el dueño de esta historia puede dar o quitar accesos a otras personas.'),
                 ),
             ],
           );

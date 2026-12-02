@@ -5,6 +5,8 @@ import { eighteenthBirthday } from './acl.js';
 import { DomainError, parsePersonInput, recomputeAcl } from './household.js';
 
 const ALL_PERMS = ['manage', 'read', 'share', 'write'];
+/** Entre adultos: ver y aportar documentos, pero no administrar quién accede (solo el dueño). */
+export const PEER_PERMS = ['read', 'write'];
 const FULL_SCOPE = { categories: ['all'], excludeSensitive: false };
 const INVITATION_DAYS = 14;
 
@@ -103,10 +105,10 @@ export async function acceptInvitations(
   const touched = new Set<string>([inv.personId]);
   const batch = db.batch();
   const consent = (personId: string, granteeUid: string, role: string, basis: string,
-                   validUntil: Timestamp | null, grantedBy: string) => {
+                   validUntil: Timestamp | null, grantedBy: string, permissions = ALL_PERMS) => {
     touched.add(personId);
     batch.set(db.collection(`persons/${personId}/consents`).doc(), {
-      grantee: { type: 'user', id: granteeUid }, role, permissions: ALL_PERMS, scope: FULL_SCOPE, basis,
+      grantee: { type: 'user', id: granteeUid }, role, permissions, scope: FULL_SCOPE, basis,
       evidence: { acceptedAt: ts, method: 'invitation', invitationId: invDoc.id },
       verification: { level: 1, method: 'google', verifiedAt: ts },
       validFrom: ts, validUntil, status: 'active', grantedBy,
@@ -116,9 +118,10 @@ export async function acceptInvitations(
   // La persona invitada es dueña de su historia.
   consent(inv.personId, uid, 'owner', 'self', null, uid);
   if (inviter) {
-    // Cónyuges entre sí: activo por defecto y revocable (decisión D8).
-    consent(inv.personId, inviter.uid!, 'guardian', 'explicit_consent', null, uid);
-    consent(inviter.personId, uid, 'guardian', 'explicit_consent', null, inviter.uid!);
+    // Adultos acudientes entre sí: activo por defecto y revocable (D8). Sin 'manage':
+    // solo el dueño de cada historia decide quién más accede (D13).
+    consent(inv.personId, inviter.uid!, 'guardian', 'explicit_consent', null, uid, PEER_PERMS);
+    consent(inviter.personId, uid, 'guardian', 'explicit_consent', null, inviter.uid!, PEER_PERMS);
   }
   // Acudiente de los menores del núcleo hasta que cumplan 18.
   for (const m of members.filter((x) => x.role === 'dependent' && x.status === 'active')) {
@@ -173,5 +176,58 @@ export async function revokeConsent(
   if (c.status === 'revoked') return;
 
   await consent.ref.update({ status: 'revoked', revokedBy: uid, revokedAt: Timestamp.fromDate(now) });
+  await recomputeAcl(db, personId, now);
+}
+
+/**
+ * Vuelve a dar (o da por primera vez) acceso a otro adulto del mismo núcleo.
+ * Solo quien administra la historia (permiso 'manage': el dueño de una historia
+ * adulta, o los acudientes de un menor) puede hacerlo.
+ */
+export async function grantAccess(
+  db: Firestore, uid: string, raw: { personId?: unknown; granteeUid?: unknown }, now = new Date(),
+): Promise<void> {
+  const personId = typeof raw?.personId === 'string' ? raw.personId : '';
+  const granteeUid = typeof raw?.granteeUid === 'string' ? raw.granteeUid : '';
+  if (!personId || !granteeUid) throw new DomainError('invalid-argument', 'Faltan datos para dar el acceso.');
+
+  const person = await db.doc(`persons/${personId}`).get();
+  if (!person.exists) throw new DomainError('not-found', 'La persona no existe.');
+  const p = person.data()!;
+  const myGrant = p.acl?.[uid];
+  const canManage = Array.isArray(myGrant?.perms) && myGrant.perms.includes('manage')
+    && (!myGrant.exp || (myGrant.exp as Timestamp).toDate() > now);
+  if (!canManage) {
+    throw new DomainError('permission-denied', 'Solo el dueño de esta historia puede dar accesos.');
+  }
+
+  const members = await guardianMemberships(db, p.householdId as string);
+  const grantee = members.find((m) => m.uid === granteeUid && m.status === 'active'
+    && (m.role === 'guardian' || m.role === 'adult'));
+  if (!grantee) {
+    throw new DomainError('failed-precondition', 'Solo se puede dar acceso a un adulto activo del núcleo.');
+  }
+
+  const consents = await db.collection(`persons/${personId}/consents`).get();
+  if (consents.docs.some((d) => d.data().status === 'active' && d.data().grantee?.id === granteeUid)) {
+    throw new DomainError('failed-precondition', 'Esa persona ya tiene acceso.');
+  }
+
+  const ts = Timestamp.fromDate(now);
+  const isMinor = p.lifecycle === 'dependent';
+  let validUntil: Timestamp | null = null;
+  if (isMinor && typeof p.birthDate === 'string') {
+    validUntil = Timestamp.fromDate(eighteenthBirthday(new Date(`${p.birthDate}T00:00:00Z`)));
+  }
+  await db.collection(`persons/${personId}/consents`).add({
+    grantee: { type: 'user', id: granteeUid },
+    role: 'guardian',
+    permissions: isMinor ? ALL_PERMS : PEER_PERMS,
+    scope: FULL_SCOPE,
+    basis: isMinor ? 'parental_authority' : 'explicit_consent',
+    evidence: { acceptedAt: ts, method: 'granted_in_app' },
+    verification: { level: 1, method: 'google', verifiedAt: ts },
+    validFrom: ts, validUntil, status: 'active', grantedBy: uid,
+  });
   await recomputeAcl(db, personId, now);
 }

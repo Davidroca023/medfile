@@ -4,7 +4,7 @@ import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
 import { createDependent, createHousehold } from '../src/household.js';
-import { acceptInvitations, inviteSpouse, revokeConsent } from '../src/invitations.js';
+import { acceptInvitations, grantAccess, inviteSpouse, revokeConsent } from '../src/invitations.js';
 
 const app = initializeApp({ projectId: 'demo-medfile' }, 'tests-invitations');
 const db = getFirestore(app);
@@ -85,6 +85,61 @@ describe('acceptInvitations', () => {
     await inviteSpouse(db, 'uid-papa', undefined, { householdId, email: EMAIL, spouse: mama }, now);
     const later = new Date(now.getTime() + 15 * 24 * 3600 * 1000);
     expect(await acceptInvitations(db, 'uid-mama', EMAIL, true, later)).toEqual({ accepted: 0 });
+  });
+});
+
+describe('acceso entre adultos (D13)', () => {
+  async function withSpouse() {
+    const f = await family();
+    const { personId: mamaPid } = await inviteSpouse(db, 'uid-papa', undefined,
+      { householdId: f.householdId, email: EMAIL, spouse: mama }, now);
+    await acceptInvitations(db, 'uid-mama', EMAIL, true, now);
+    return { ...f, mamaPid };
+  }
+
+  test('entre adultos se puede ver y aportar, pero no administrar la historia del otro', async () => {
+    const { papaPid, mamaPid, hijaPid } = await withSpouse();
+    expect((await acl(mamaPid))['uid-papa'].perms).toEqual(['read', 'write']);
+    expect((await acl(papaPid))['uid-mama'].perms).toEqual(['read', 'write']);
+    // En los menores ambos acudientes sí administran.
+    expect((await acl(hijaPid))['uid-mama'].perms).toContain('manage');
+  });
+
+  test('el otro adulto no puede quitarle accesos a la historia ajena', async () => {
+    const { mamaPid } = await withSpouse();
+    const own = (await db.collection(`persons/${mamaPid}/consents`).get()).docs
+      .find((d) => d.data().basis === 'explicit_consent')!;
+    // Papá puede renunciar a su propio acceso (es el beneficiario)...
+    // ...pero no tocar otros consentimientos de la historia de mamá.
+    await db.collection(`persons/${mamaPid}/consents`).add({
+      grantee: { type: 'user', id: 'uid-otro' }, role: 'viewer', permissions: ['read'],
+      scope: { categories: ['all'], excludeSensitive: true }, basis: 'explicit_consent', status: 'active',
+    });
+    const other = (await db.collection(`persons/${mamaPid}/consents`).get()).docs
+      .find((d) => d.data().grantee.id === 'uid-otro')!;
+    await expect(revokeConsent(db, 'uid-papa', { personId: mamaPid, consentId: other.id }, now))
+      .rejects.toMatchObject({ code: 'permission-denied' });
+    await revokeConsent(db, 'uid-papa', { personId: mamaPid, consentId: own.id }, now);
+  });
+
+  test('la dueña puede volver a dar acceso después de quitarlo', async () => {
+    const { mamaPid } = await withSpouse();
+    const papaConsent = (await db.collection(`persons/${mamaPid}/consents`).get()).docs
+      .find((d) => d.data().grantee.id === 'uid-papa')!;
+    await revokeConsent(db, 'uid-mama', { personId: mamaPid, consentId: papaConsent.id }, now);
+    expect((await acl(mamaPid))['uid-papa']).toBeUndefined();
+
+    // Papá no puede dárselo a sí mismo.
+    await expect(grantAccess(db, 'uid-papa', { personId: mamaPid, granteeUid: 'uid-papa' }, now))
+      .rejects.toMatchObject({ code: 'permission-denied' });
+
+    await grantAccess(db, 'uid-mama', { personId: mamaPid, granteeUid: 'uid-papa' }, now);
+    expect((await acl(mamaPid))['uid-papa'].perms).toEqual(['read', 'write']);
+
+    await expect(grantAccess(db, 'uid-mama', { personId: mamaPid, granteeUid: 'uid-papa' }, now))
+      .rejects.toMatchObject({ code: 'failed-precondition' });
+    await expect(grantAccess(db, 'uid-mama', { personId: mamaPid, granteeUid: 'uid-extrano' }, now))
+      .rejects.toMatchObject({ code: 'failed-precondition' });
   });
 });
 

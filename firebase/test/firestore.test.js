@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { ACL, DOCTOR, EXPIRED, GUARDIAN, OWNER, PID, STRANGER, as, createEnv, seed } from './helpers.js';
 
 let env;
@@ -138,6 +138,12 @@ describe('registros clínicos, consentimientos y auditoría', () => {
   test('quien administra puede listar todos los consentimientos (pantalla "Quién tiene acceso")', async () => {
     await assertSucceeds(getDocs(collection(db(GUARDIAN), `persons/${PID}/consents`)));
     await assertFails(getDocs(collection(db(STRANGER), `persons/${PID}/consents`)));
+  });
+
+  test('quien no administra solo puede listar su propio consentimiento', async () => {
+    await assertSucceeds(getDocs(query(collection(db(DOCTOR), `persons/${PID}/consents`),
+      where('grantee.id', '==', DOCTOR))));
+    await assertFails(getDocs(collection(db(DOCTOR), `persons/${PID}/consents`)));
   });
 
   test('nadie escribe consentimientos desde la app', async () => {

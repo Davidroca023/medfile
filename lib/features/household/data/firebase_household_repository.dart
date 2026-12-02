@@ -2,18 +2,21 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../domain/household.dart';
 
 /// Lectura directa de Firestore; las escrituras pasan por Cloud Functions,
 /// porque solo el servidor crea personas y consentimientos (arquitectura §6).
 class FirebaseHouseholdRepository implements HouseholdRepository {
-  FirebaseHouseholdRepository({FirebaseFirestore? firestore, FirebaseFunctions? functions})
+  FirebaseHouseholdRepository({FirebaseFirestore? firestore, FirebaseFunctions? functions, FirebaseAuth? auth})
       : _db = firestore ?? FirebaseFirestore.instance,
-        _functions = functions ?? FirebaseFunctions.instanceFor(region: 'us-east1');
+        _functions = functions ?? FirebaseFunctions.instanceFor(region: 'us-east1'),
+        _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
+  final FirebaseAuth _auth;
 
   @override
   Stream<String?> watchHouseholdId(String uid) =>
@@ -56,18 +59,24 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
         _db.doc('persons/$personId').snapshots().map((snap) {
           final data = snap.data();
           if (data == null) return null;
+          final mine = (data['acl'] as Map?)?[_auth.currentUser?.uid] as Map?;
+          final exp = (mine?['exp'] as Timestamp?)?.toDate();
           return PersonSummary(
             personId: snap.id,
             fullName: (data['fullName'] as String?) ?? '',
             birthDate: (data['birthDate'] as String?) ?? '',
+            canManage: ((mine?['perms'] as List?) ?? const []).contains('manage') &&
+                (exp == null || exp.isAfter(DateTime.now())),
           );
         }),
       );
 
   @override
-  Stream<List<AccessGrant>> watchAccess(String personId) => _orNullIfDenied(
-        _db
-            .collection('persons/$personId/consents')
+  Stream<List<AccessGrant>> watchAccess(String personId, {bool onlyMine = false}) {
+    Query<Map<String, dynamic>> q = _db.collection('persons/$personId/consents');
+    // Quien no administra la historia solo puede ver su propio acceso (reglas de Firestore).
+    if (onlyMine) q = q.where('grantee.id', isEqualTo: _auth.currentUser?.uid);
+    return q
             .snapshots(includeMetadataChanges: true)
             // Sin conexión la caché puede estar vacía: eso no significa que nadie tenga acceso.
             .where((snap) => !(snap.metadata.isFromCache && snap.docs.isEmpty))
@@ -81,8 +90,8 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
                 active: data['status'] == 'active',
                 validUntil: (data['validUntil'] as Timestamp?)?.toDate(),
               );
-            }).where((g) => g.active).toList()),
-      ).map((list) => list ?? const []);
+            }).where((g) => g.active).toList());
+  }
 
   Future<Object?> _call(String name, Map<String, Object> data) async {
     try {
@@ -111,6 +120,10 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
     final data = await _call('acceptInvitations', {});
     return (data is Map ? data['accepted'] as int? : null) ?? 0;
   }
+
+  @override
+  Future<void> grantAccess({required String personId, required String granteeUid}) =>
+      _call('grantAccess', {'personId': personId, 'granteeUid': granteeUid});
 
   @override
   Future<void> revokeAccess({required String personId, required String consentId}) =>
