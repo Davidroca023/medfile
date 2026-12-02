@@ -125,12 +125,12 @@ service cloud.firestore {
       match /{collection}/{recordId} {
         allow read: if collection in ['encounters', 'observations', 'conditions', 'procedures',
                                       'medications', 'allergies', 'immunizations', 'symptoms',
-                                      'familyHistory']
+                                      'familyHistory', 'aiProposals']
           && hasPerm(grantIn(personAcl(pid)), 'read')
           && fullScope(grantIn(personAcl(pid)));
         allow write: if collection in ['encounters', 'observations', 'conditions', 'procedures',
                                        'medications', 'allergies', 'immunizations', 'symptoms',
-                                       'familyHistory']
+                                       'familyHistory', 'aiProposals']
           && hasPerm(grantIn(personAcl(pid)), 'write')
           && fullScope(grantIn(personAcl(pid)));
       }

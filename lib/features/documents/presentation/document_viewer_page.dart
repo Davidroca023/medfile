@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfx/pdfx.dart';
 
+import '../../ai/data/ai_repository.dart';
+import '../../ai/presentation/ai_providers.dart';
+import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
 
@@ -41,6 +44,43 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
   }
 
   bool _extracting = false;
+  bool _readingAi = false;
+
+  /// Envía el texto del documento a la IA (Fase 3.2). Lo propuesto queda para revisión.
+  Future<void> _readWithAi(MedicalDocument d) async {
+    final sensitive = d.categoryInfo.sensitivity == Sensitivity.high;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Leer con IA'),
+        content: Text(sensitive
+            ? 'Este documento es SENSIBLE (${d.categoryInfo.label}). Normalmente no se envía a la IA. '
+                '¿Quieres enviar su texto, sin datos de identificación, de todas formas?'
+            : 'Se enviará el texto de este documento, sin nombres ni datos de identificación, para '
+                'proponer resultados, diagnósticos, medicamentos, alergias y vacunas. Tú revisarás todo antes de guardarlo.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(sensitive ? 'Enviar igualmente' : 'Leer')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _readingAi = true);
+    try {
+      final n = await ref.read(aiRepositoryProvider)
+          .extract(personId: widget.personId, documentId: d.id, allowSensitive: sensitive);
+      messenger.showSnackBar(SnackBar(
+        content: Text(n == 0
+            ? 'La IA no encontró datos para proponer en este documento.'
+            : 'La IA propuso $n dato(s). Quedan "sin verificar" hasta que los revises.'),
+      ));
+    } on AiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _readingAi = false);
+    }
+  }
 
   /// Muestra el texto extraído o, si aún no existe, lo extrae (OCR en el teléfono o PDF en el servidor).
   Future<void> _text(MedicalDocument d) async {
@@ -159,6 +199,14 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
                 : Icon(d.hasText ? Icons.article_outlined : Icons.document_scanner_outlined),
             onPressed: _extracting ? null : () => _text(d),
           ),
+          if (d.hasText && (ref.watch(aiEnabledProvider).value ?? false))
+            IconButton(
+              tooltip: 'Leer con IA',
+              icon: _readingAi
+                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.auto_awesome_outlined),
+              onPressed: _readingAi ? null : () => _readWithAi(d),
+            ),
           IconButton(tooltip: 'Renombrar', icon: const Icon(Icons.edit_outlined), onPressed: () => _rename(d)),
           IconButton(tooltip: 'Enviar a la papelera', icon: const Icon(Icons.delete_outline), onPressed: () => _trash(d)),
         ],

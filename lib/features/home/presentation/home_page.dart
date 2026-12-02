@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_info.dart';
 import '../../../core/router.dart';
+import '../../ai/presentation/ai_providers.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../household/domain/household.dart';
 import '../../household/presentation/household_providers.dart';
@@ -16,11 +17,25 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final info = ref.watch(appInfoProvider);
     final members = ref.watch(householdMembersProvider);
+    ref.watch(aiEnabledProvider); // mantiene actualizado el menú de opciones
 
     return Scaffold(
       appBar: AppBar(
         title: Text(info.flavor.appTitle),
         actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Opciones',
+            onSelected: (v) {
+              if (v == 'ai') toggleAi(context, ref, !(ref.read(aiEnabledProvider).value ?? false));
+            },
+            itemBuilder: (_) => [
+              CheckedPopupMenuItem(
+                value: 'ai',
+                checked: ref.read(aiEnabledProvider).value ?? false,
+                child: const Text('Lectura de documentos con IA'),
+              ),
+            ],
+          ),
           IconButton(
             tooltip: 'Cerrar sesión',
             icon: const Icon(Icons.logout),

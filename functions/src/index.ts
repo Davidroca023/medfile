@@ -14,6 +14,10 @@ import * as invitations from './invitations.js';
 import { purgeTrashedDocuments } from './purge.js';
 import * as share from './share.js';
 import * as text from './text.js';
+import * as extract from './extract.js';
+import Anthropic from '@anthropic-ai/sdk';
+import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import { defineSecret } from 'firebase-functions/params';
 
 initializeApp();
 setGlobalOptions({ region: 'us-east1', maxInstances: 5 });
@@ -110,3 +114,47 @@ export const saveDocumentText = onCall(CALLABLE, (req) =>
 
 export const extractPdfText = onCall({ ...CALLABLE, memory: '512MiB', timeoutSeconds: 120 }, (req) =>
   run(() => text.extractPdfText(db(), textStorage, requireUid(req), req.data ?? {})));
+// ---------- Estructuración con IA (Fase 3.2) ----------
+
+// La clave vive solo en Secret Manager (invariante 3). Se carga con:
+//   firebase functions:secrets:set ANTHROPIC_API_KEY --project medfile-dev
+const anthropicKey = defineSecret('ANTHROPIC_API_KEY');
+
+const callClaude: extract.CallModel = async (input) => {
+  const client = new Anthropic({ apiKey: anthropicKey.value() });
+  const response = await client.beta.messages.parse({
+    model: extract.DEFAULT_MODEL,
+    max_tokens: 16000,
+    // Si el modelo declina por sus clasificadores de seguridad, el servidor reintenta con otro modelo.
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'medium', format: betaZodOutputFormat(extract.ExtractionSchema) },
+    system: extract.SYSTEM_PROMPT,
+    messages: [{ role: 'user', content: `Texto del documento:\n\n${input}` }],
+  });
+  if (response.stop_reason === 'refusal' || !response.parsed_output) {
+    throw new extract.ExtractionError('La IA no pudo leer este documento. Revísalo manualmente.');
+  }
+  return {
+    extraction: response.parsed_output,
+    model: response.model,
+    inputTokens: response.usage.input_tokens,
+    outputTokens: response.usage.output_tokens,
+  };
+};
+
+export const setAiEnabled = onCall(CALLABLE, (req) =>
+  run(() => extract.setAiEnabled(db(), requireUid(req), req.data ?? {})));
+
+export const extractDocument = onCall(
+  { ...CALLABLE, secrets: [anthropicKey], timeoutSeconds: 300, memory: '512MiB', maxInstances: 3 },
+  (req) => run(async () => {
+    const uid = requireUid(req);
+    const res = await extract.extractDocument(db(), callClaude, async (path) => {
+      const [bytes] = await getStorage().bucket().file(path).download();
+      return (JSON.parse(bytes.toString('utf8')) as { text?: string }).text ?? '';
+    }, uid, req.data ?? {});
+    // Solo metadatos: nunca el texto ni lo extraído (invariante 4).
+    logger.info('extractDocument', { documentId: req.data?.documentId, proposals: res.proposals });
+    return res;
+  }));

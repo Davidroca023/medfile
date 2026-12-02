@@ -38,6 +38,16 @@ describe('persons/{pid}', () => {
     await assertFails(updateDoc(doc(db(DOCTOR), `persons/${PID}`), { kinship: [] }));
   });
 
+  test('propuestas de la IA: el acudiente las ve y las marca; el médico con alcance parcial no', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `persons/${PID}/aiProposals/p1`), { type: 'allergy', status: 'pending' });
+    });
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), `persons/${PID}/aiProposals/p1`)));
+    await assertSucceeds(updateDoc(doc(db(GUARDIAN), `persons/${PID}/aiProposals/p1`), { status: 'accepted' }));
+    await assertFails(getDoc(doc(db(DOCTOR), `persons/${PID}/aiProposals/p1`)));
+    await assertFails(getDoc(doc(db(STRANGER), `persons/${PID}/aiProposals/p1`)));
+  });
+
   test('antecedentes familiares: el acudiente los registra', async () => {
     await assertSucceeds(setDoc(doc(db(GUARDIAN), `persons/${PID}/familyHistory/f1`),
       { relative: 'paternal_grandfather', condition: 'Condición ficticia' }));
