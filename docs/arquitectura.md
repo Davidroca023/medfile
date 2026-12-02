@@ -447,7 +447,7 @@ reescribir la app; costo por familia lineal y predecible.
 ### Criterios de aceptación del MVP (fase 1)
 
 - [ ] Puedo instalar el APK en un Android y abrirlo.
-- [ ] Puedo iniciar sesión con Google, cerrar sesión, y la app pide biometría al abrir.
+- [x] Puedo iniciar sesión con Google, cerrar sesión, y la app pide biometría al abrir. *(1.1, 2026-12-02, flavor dev)*
 - [ ] Puedo crear las personas de mi núcleo; los documentos de una no aparecen en otra.
 - [ ] Puedo invitar a mi esposa; al entrar con su Google ve a las hijas y yo veo su historia (revocable).
 - [ ] Puedo subir un PDF y tomar una foto, y guardarlos con título, fecha y categoría.
