@@ -9,7 +9,7 @@ de modelo de datos, reglas de seguridad, permisos o stack.
 
 ## Estado actual
 
-- **Fase:** 0 · Fundaciones (ver `docs/arquitectura.md` §13).
+- **Fase:** 1 · Bóveda familiar (MVP) ✅ cerrada el 2026-12-02. Siguiente: Fase 2 · Historia estructurada (ver `docs/arquitectura.md` §13).
 - **Entorno del desarrollador:** Windows + Android Studio + teléfono Android físico.
 
 ## Sobre el usuario y cómo trabajamos
