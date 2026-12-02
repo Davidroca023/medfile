@@ -65,6 +65,7 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
             personId: snap.id,
             fullName: (data['fullName'] as String?) ?? '',
             birthDate: (data['birthDate'] as String?) ?? '',
+            sexAtBirth: (data['sexAtBirth'] as String?) ?? '',
             canManage: ((mine?['perms'] as List?) ?? const []).contains('manage') &&
                 (exp == null || exp.isAfter(DateTime.now())),
           );

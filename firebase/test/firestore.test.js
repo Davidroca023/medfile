@@ -133,6 +133,15 @@ describe('registros clínicos, consentimientos y auditoría', () => {
     await assertFails(setDoc(doc(db(STRANGER), `persons/${PID}/conditions/c1`), { name: 'X' }));
   });
 
+  test('medidas de crecimiento: el acudiente las registra y consulta por categoría; un extraño no', async () => {
+    await assertSucceeds(setDoc(doc(db(GUARDIAN), `persons/${PID}/observations/o1`),
+      { category: 'growth', code: 'weight', value: 20, unit: 'kg', date: new Date() }));
+    await assertSucceeds(getDocs(query(collection(db(GUARDIAN), `persons/${PID}/observations`),
+      where('category', '==', 'growth'))));
+    await assertFails(getDocs(query(collection(db(STRANGER), `persons/${PID}/observations`),
+      where('category', '==', 'growth'))));
+  });
+
   test('las alergias las ve el acudiente pero no el médico con alcance parcial', async () => {
     await assertSucceeds(getDoc(doc(db(GUARDIAN), `persons/${PID}/allergies/a-1`)));
     await assertFails(getDoc(doc(db(DOCTOR), `persons/${PID}/allergies/a-1`)));

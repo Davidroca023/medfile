@@ -9,6 +9,7 @@ import '../features/clinical/domain/clinical_record.dart';
 import '../features/clinical/presentation/record_form_page.dart';
 import '../features/clinical/presentation/records_page.dart';
 import '../features/documents/presentation/document_viewer_page.dart';
+import '../features/growth/presentation/growth_page.dart';
 import '../features/documents/presentation/documents_page.dart';
 import '../features/documents/presentation/file_source.dart';
 import '../features/documents/presentation/upload_document_page.dart';
@@ -84,6 +85,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/persona/:pid',
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['pid']!),
         routes: [
+          GoRoute(
+            path: 'crecimiento',
+            builder: (_, state) => GrowthPage(personId: state.pathParameters['pid']!),
+          ),
           GoRoute(
             path: 'registros/:tipo',
             builder: (_, state) => RecordsPage(

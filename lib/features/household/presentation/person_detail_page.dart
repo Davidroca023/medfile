@@ -106,6 +106,13 @@ class PersonDetailPage extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/persona/$personId/documentos'),
               ),
+              ListTile(
+                leading: const Icon(Icons.show_chart),
+                title: const Text('Crecimiento'),
+                subtitle: const Text('Peso, talla y curvas de la OMS'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/persona/$personId/crecimiento'),
+              ),
               for (final t in RecordType.values)
                 ListTile(
                   leading: Icon(recordIcon(t)),

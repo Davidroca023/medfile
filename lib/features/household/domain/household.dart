@@ -61,12 +61,16 @@ class PersonSummary {
     required this.personId,
     required this.fullName,
     required this.birthDate,
+    this.sexAtBirth = '',
     this.canManage = false,
   });
 
   final String personId;
   final String fullName;
   final String birthDate;
+
+  /// 'female' | 'male' | 'other' (elige las curvas de la OMS).
+  final String sexAtBirth;
 
   /// El usuario actual administra esta historia (puede dar y quitar accesos).
   final bool canManage;

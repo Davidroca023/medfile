@@ -356,6 +356,10 @@ Archivo listo ─► Function ─► cola (Cloud Tasks) ─► Cloud Run · Extr
      - Se envía texto, no imagen, cuando es posible (más barato)
      - Batch API (50 % menos) porque no es urgente
   4. processing.status = needs_review → el acudiente confirma → verified = true
+  5. **Registro desde foto (pedido del PO, 2026-12-02):** al agregar una alergia, diagnóstico,
+     medicamento, vacuna o medida, el usuario puede tomar la foto del resultado; el pipeline
+     extrae los campos y **pre-llena el formulario** del registro (`verified: false`,
+     `sourceDocId` = la foto). El acudiente revisa, corrige y guarda.
 ```
 
 ### Evaluación de OCR
@@ -428,7 +432,7 @@ reescribir la app; costo por familia lineal y predecible.
 | **0 · Fundaciones** | Entorno Windows, repositorio GitHub privado, proyectos `medfile-dev`/`medfile-prod`, docs de contexto, CI (tests + APK), reglas de seguridad con tests | — |
 | **1 · Bóveda familiar (MVP)** | 1.1 Login Google + biometría · 1.2 Núcleo, personas, consentimientos (owner/guardian), invitar cónyuge · 1.3 Subir (cámara/galería/PDF) con catálogo · 1.4 Lista, filtros, búsqueda, visor, renombrar, borrado suave | — |
 | **2 · Historia estructurada** | Alergias, medicamentos, vacunas, diagnósticos · curvas de crecimiento OMS · síntomas + notas de voz · parentesco y antecedentes · línea de tiempo · 🔗 **enlace/QR temporal para el médico** | — |
-| **3 · Extracción inteligente** | Pipeline open source + LLM, revisión humana, tendencias de laboratorio | Bajo |
+| **3 · Extracción inteligente** | Pipeline open source + LLM, revisión humana, tendencias de laboratorio, **crear registros (alergias, diagnósticos, medicamentos, vacunas, medidas) desde la foto del resultado** con formulario pre-llenado (§9 paso 5) | Bajo |
 | **4 · Asistente** | Preguntas sobre historial, nutrición (OMS/RIEN/GABA), riesgos hereditarios, guardrails | Alto |
 | **5 · Ciclo de vida y apertura** | Mayoría de edad, profesionales y entidades con cuenta, verificación de identidad, cuidadores de adultos, exportar historia (PDF/FHIR), iOS, apertura a otras familias | — |
 
@@ -497,3 +501,4 @@ reescribir la app; costo por familia lineal y predecible.
 | Marca "MedFile" | Verificar registro antes de publicar |
 | Modelo de IA para extracción | Decidir en fase 3 con documentos reales |
 | Hosting del agente | Decidir en fase 4 |
+| Licencia de las tablas de crecimiento de la OMS (`assets/who/`, descargadas de who.int el 2026-12-02) | Uso familiar sin problema; revisar términos antes de un uso comercial (etapa 2) |

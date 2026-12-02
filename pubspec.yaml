@@ -48,6 +48,7 @@ dependencies:
   firebase_storage: ^14.1.0
   pdfx: ^2.11.1
   crypto: ^3.0.8
+  fl_chart: ^1.3.2
 
 dev_dependencies:
   flutter_test:
@@ -70,6 +71,10 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Tablas de crecimiento de la OMS (Child Growth Standards 0-5 y Growth Reference 5-19).
+  assets:
+    - assets/who/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
