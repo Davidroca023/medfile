@@ -444,15 +444,23 @@ reescribir la app; costo por familia lineal y predecible.
   en `us-east1`; reglas publicadas con `firebase deploy --only firestore:rules,storage --project medfile-dev`.
   `medfile-prod` sigue en Spark, sin bases de datos, hasta el lanzamiento.
 
+### Estado de la Fase 1 (2026-12-02)
+
+- [x] 1.1 Login Google + biometría (probado en teléfono)
+- [x] 1.2a/b Cloud Functions de núcleo, personas y acl; crear núcleo y agregar menores (probado en teléfono)
+- [ ] 1.2c Invitar al cónyuge, aceptar y revocar (código y tests listos; falta publicar y probar)
+- [ ] 1.3 Subir con cámara, galería o PDF (código y tests listos; falta publicar y probar)
+- [ ] 1.4 Lista, filtros, búsqueda, visor, renombrar, papelera y borrado a 30 días (código y tests listos; falta publicar y probar)
+
 ### Criterios de aceptación del MVP (fase 1)
 
-- [ ] Puedo instalar el APK en un Android y abrirlo.
+- [x] Puedo instalar el APK en un Android y abrirlo. *(Fase 0)*
 - [x] Puedo iniciar sesión con Google, cerrar sesión, y la app pide biometría al abrir. *(1.1, 2026-12-02, flavor dev)*
-- [ ] Puedo crear las personas de mi núcleo; los documentos de una no aparecen en otra.
+- [ ] Puedo crear las personas de mi núcleo *(1.2b ✔ en teléfono)*; los documentos de una no aparecen en otra *(1.3, pendiente de probar)*.
 - [ ] Puedo invitar a mi esposa; al entrar con su Google ve a las hijas y yo veo su historia (revocable).
 - [ ] Puedo subir un PDF y tomar una foto, y guardarlos con título, fecha y categoría.
 - [ ] Al cerrar y reabrir la app (y desde otro teléfono) los documentos siguen ahí y se abren.
-- [ ] Otro usuario de Google no puede ver mis datos (verificado con tests de reglas).
+- [x] Otro usuario de Google no puede ver mis datos (verificado con tests de reglas: irebase/test/).
 
 ---
 
@@ -470,6 +478,8 @@ reescribir la app; costo por familia lineal y predecible.
 | D8 | 2026-12-01 | Acceso entre cónyuges activo por defecto, revocable | Decisión del PO. |
 | D9 | 2026-12-01 | Nombre MedFile; applicationId provisional `co.medfile.app` | Inmutable solo tras publicar en Play Store. |
 | D10 | 2026-12-01 | La configuración cliente de Firebase (`google-services.json`, `lib/firebase_options_*.dart`) **sí** se versiona en el repo privado. Flavor `dev` → `co.medfile.app.dev` en `medfile-dev`; `prod` → `co.medfile.app` en `medfile-prod`. | Su `apiKey` identifica el proyecto, no es secreta (viaja en el APK); la protección real son las reglas y App Check. El invariante 3 de CLAUDE.md aplica a claves secretas (Anthropic, cuentas de servicio), que siguen en Secret Manager. Permite compilar en cualquier PC y en CI. |
+| D11 | 2026-12-02 | El catálogo de tipos de documento (§8) vive dentro de la app (`lib/features/documents/domain/document_catalog.dart`), no en `catalogs/documentTypes`. | Evita escribir configuración en la nube en el MVP; los `id` de categoría son estables y pueden pasar a Firestore más adelante sin migrar datos. |
+| D12 | 2026-12-02 | Invitación al cónyuge sin correo saliente: se guarda en `households/{hid}/invitations` y se acepta sola cuando esa cuenta de Google inicia sesión (`acceptInvitations`). Los consentimientos se crean al aceptar. Una cuenta pertenece a un solo núcleo (MVP). | Sin servicio de correo ni datos de contacto en terceros; el servidor verifica el correo (`email_verified`). |
 
 ---
 

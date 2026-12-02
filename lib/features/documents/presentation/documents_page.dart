@@ -1,0 +1,180 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../household/presentation/household_providers.dart';
+import '../domain/document_catalog.dart';
+import '../domain/medical_document.dart';
+import 'documents_providers.dart';
+import 'file_source.dart';
+
+/// Documentos de una persona: búsqueda, filtro por categoría y papelera (paso 1.4).
+class DocumentsPage extends ConsumerStatefulWidget {
+  const DocumentsPage({super.key, required this.personId});
+
+  final String personId;
+
+  @override
+  ConsumerState<DocumentsPage> createState() => _DocumentsPageState();
+}
+
+class _DocumentsPageState extends ConsumerState<DocumentsPage> {
+  String _query = '';
+  String? _category;
+  bool _trash = false;
+
+  void _add() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final (source, icon, label) in [
+            (FileSource.camera, Icons.photo_camera_outlined, 'Tomar foto'),
+            (FileSource.gallery, Icons.photo_library_outlined, 'Elegir de la galería'),
+            (FileSource.pdf, Icons.picture_as_pdf_outlined, 'Elegir un PDF'),
+          ])
+            ListTile(
+              leading: Icon(icon),
+              title: Text(label),
+              onTap: () {
+                Navigator.pop(ctx);
+                context.push('/persona/${widget.personId}/documentos/nuevo?fuente=${source.name}');
+              },
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _restore(MedicalDocument d) async {
+    try {
+      await ref.read(documentRepositoryProvider).restore(personId: widget.personId, documentId: d.id);
+    } on DocumentException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final person = ref.watch(personProvider(widget.personId)).value;
+    final docs = ref.watch(documentsProvider(widget.personId));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_trash ? 'Papelera' : 'Documentos de ${person?.fullName ?? ''}'),
+        actions: [
+          IconButton(
+            tooltip: _trash ? 'Ver documentos' : 'Ver papelera',
+            icon: Icon(_trash ? Icons.folder_open : Icons.delete_outline),
+            onPressed: () => setState(() => _trash = !_trash),
+          ),
+        ],
+      ),
+      floatingActionButton: _trash
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _add,
+              icon: const Icon(Icons.add),
+              label: const Text('Agregar'),
+            ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: TextField(
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Buscar por título, tipo o institución',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (v) => setState(() => _query = v),
+            ),
+          ),
+          SizedBox(
+            height: 56,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: ChoiceChip(
+                    label: const Text('Todas'),
+                    selected: _category == null,
+                    onSelected: (_) => setState(() => _category = null),
+                  ),
+                ),
+                for (final c in documentCatalog)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: ChoiceChip(
+                      label: Text(c.label),
+                      selected: _category == c.id,
+                      onSelected: (s) => setState(() => _category = s ? c.id : null),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: docs.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('No se pudieron cargar los documentos.', textAlign: TextAlign.center),
+                ),
+              ),
+              data: (all) {
+                final list = filterDocuments(all, category: _category, query: _query, trash: _trash);
+                if (list.isEmpty) {
+                  return Center(
+                    child: Text(_trash
+                        ? 'La papelera está vacía.'
+                        : all.isEmpty
+                            ? 'Aún no hay documentos. Pulsa "Agregar".'
+                            : 'Ningún documento coincide con la búsqueda.'),
+                  );
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 96),
+                  itemCount: list.length,
+                  itemBuilder: (_, i) {
+                    final d = list[i];
+                    final pdf = d.files.isNotEmpty && d.files.first.isPdf;
+                    return ListTile(
+                      leading: Icon(switch (d.status) {
+                        DocumentStatus.uploading => Icons.cloud_upload_outlined,
+                        DocumentStatus.error => Icons.error_outline,
+                        DocumentStatus.ready => pdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+                      }),
+                      title: Text(d.title),
+                      subtitle: Text([
+                        d.categoryInfo.label,
+                        if (d.subtype != null) d.subtype!,
+                        '${d.examDate.day}/${d.examDate.month}/${d.examDate.year}',
+                        if (d.status == DocumentStatus.uploading) 'subiendo…',
+                        if (d.status == DocumentStatus.error) 'error al subir',
+                      ].join(' · ')),
+                      trailing: _trash
+                          ? TextButton(onPressed: () => _restore(d), child: const Text('Restaurar'))
+                          : null,
+                      onTap: _trash || d.status != DocumentStatus.ready
+                          ? null
+                          : () => context.push('/persona/${widget.personId}/documentos/${d.id}'),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          if (_trash)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Los documentos de la papelera se eliminan definitivamente a los 30 días.'),
+            ),
+        ],
+      ),
+    );
+  }
+}

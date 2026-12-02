@@ -2,12 +2,16 @@
 // Sin datos médicos en logs (invariante 4): solo ids y códigos de error.
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
+import { logger } from 'firebase-functions';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 
 import * as household from './household.js';
 import * as invitations from './invitations.js';
+import { purgeTrashedDocuments } from './purge.js';
 
 initializeApp();
 setGlobalOptions({ region: 'us-east1', maxInstances: 5 });
@@ -48,3 +52,11 @@ export const acceptInvitations = onCall((req) =>
 
 export const revokeConsent = onCall((req) =>
   run(() => invitations.revokeConsent(db(), requireUid(req), req.data ?? {})));
+/** Cada día, elimina definitivamente lo que lleva más de 30 días en la papelera. */
+export const purgeTrash = onSchedule({ schedule: 'every day 03:00', timeZone: 'America/Bogota' }, async () => {
+  const bucket = getStorage().bucket();
+  const purged = await purgeTrashedDocuments(db(), async (path) => {
+    await bucket.file(path).delete({ ignoreNotFound: true });
+  });
+  logger.info('purgeTrash', { purged }); // solo un conteo, sin datos médicos
+});

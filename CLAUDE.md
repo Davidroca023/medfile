@@ -53,7 +53,13 @@ flutter devices                        # ver el teléfono conectado
 flutter run --flavor dev               # ejecutar en el teléfono (prod: --flavor prod)
 flutter test                           # tests de la app
 cd firebase && npm install && npm test # tests de reglas en el emulador (proyecto demo-medfile)
+cd functions && npm install && npm test # tests de Cloud Functions en el emulador
+firebase deploy --only functions,firestore,storage --project medfile-dev   # publicar (lo corre el usuario)
 ```
+
+Cloud Functions (TypeScript, 2.ª gen, `us-east1`) en `functions/src/`: núcleo y personas
+(`household.ts`), invitaciones y revocación (`invitations.ts`), proyección `consents → acl` (`acl.ts`)
+y la purga diaria de la papelera (`purge.ts`).
 
 Las reglas viven en `firebase/firestore.rules` y `firebase/storage.rules`; sus tests en `firebase/test/`.
 

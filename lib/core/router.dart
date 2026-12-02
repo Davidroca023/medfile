@@ -5,6 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import '../features/auth/presentation/unlock_page.dart';
+import '../features/documents/presentation/document_viewer_page.dart';
+import '../features/documents/presentation/documents_page.dart';
+import '../features/documents/presentation/file_source.dart';
+import '../features/documents/presentation/upload_document_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/household/presentation/add_person_page.dart';
 import '../features/household/presentation/create_household_page.dart';
@@ -76,6 +80,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/persona/:pid',
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['pid']!),
+        routes: [
+          GoRoute(
+            path: 'documentos',
+            builder: (_, state) => DocumentsPage(personId: state.pathParameters['pid']!),
+            routes: [
+              GoRoute(
+                path: 'nuevo',
+                builder: (_, state) => UploadDocumentPage(
+                  personId: state.pathParameters['pid']!,
+                  source: FileSource.values.asNameMap()[state.uri.queryParameters['fuente']] ?? FileSource.pdf,
+                ),
+              ),
+              GoRoute(
+                path: ':docId',
+                builder: (_, state) => DocumentViewerPage(
+                  personId: state.pathParameters['pid']!,
+                  documentId: state.pathParameters['docId']!,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: Routes.loading,

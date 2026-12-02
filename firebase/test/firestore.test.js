@@ -98,6 +98,26 @@ describe('persons/{pid}/documents', () => {
     }));
   });
 
+  test('flujo de subida de la app: crear "subiendo" y luego marcar "listo" con el archivo', async () => {
+    const ref = doc(db(GUARDIAN), `persons/${PID}/documents/subida`);
+    await assertSucceeds(setDoc(ref, {
+      title: 'Foto ficticia', category: 'laboratorio', sensitivity: 'normal', createdBy: GUARDIAN,
+      status: 'uploading', files: [], processing: { status: 'none' },
+    }));
+    await assertSucceeds(updateDoc(ref, {
+      status: 'ready',
+      files: [{ storagePath: `persons/${PID}/documents/subida/f.jpg`, mimeType: 'image/jpeg', sizeBytes: 10 }],
+    }));
+  });
+
+  test('renombrar, enviar a la papelera y restaurar están permitidos al acudiente', async () => {
+    const ref = doc(db(GUARDIAN), `persons/${PID}/documents/lab-1`);
+    await assertSucceeds(updateDoc(ref, { title: 'Nuevo título' }));
+    await assertSucceeds(updateDoc(ref, { deletedAt: new Date() }));
+    await assertSucceeds(updateDoc(ref, { deletedAt: null }));
+    await assertFails(updateDoc(doc(db(DOCTOR), `persons/${PID}/documents/lab-1`), { deletedAt: new Date() }));
+  });
+
   test('borrar definitivamente está bloqueado (se usa borrado suave)', async () => {
     await assertFails(deleteDoc(doc(db(GUARDIAN), `persons/${PID}/documents/lab-1`)));
   });

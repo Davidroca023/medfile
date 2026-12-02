@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
 
-/// Ficha de una persona: por ahora, quién tiene acceso a su historia (los documentos llegan en 1.3).
+/// Ficha de una persona: acceso a sus documentos y quién puede ver su historia.
 class PersonDetailPage extends ConsumerWidget {
   const PersonDetailPage({super.key, required this.personId});
 
@@ -61,6 +62,13 @@ class PersonDetailPage extends ConsumerWidget {
               ListTile(
                 title: Text(p.fullName, style: Theme.of(context).textTheme.titleLarge),
                 subtitle: Text('Fecha de nacimiento: ${p.birthDate}'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.folder_open),
+                title: const Text('Documentos'),
+                subtitle: const Text('Exámenes, imágenes, fórmulas y más'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/persona/$personId/documentos'),
               ),
               const Divider(),
               Padding(
