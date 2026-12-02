@@ -1,0 +1,251 @@
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../household/presentation/household_providers.dart';
+import '../domain/lab.dart';
+import 'lab_providers.dart';
+
+String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
+
+Color _flagColor(BuildContext context, LabFlag f) => switch (f) {
+      LabFlag.low || LabFlag.high => Colors.orange.shade800,
+      LabFlag.normal => Colors.green.shade700,
+      LabFlag.unknown => Theme.of(context).colorScheme.onSurfaceVariant,
+    };
+
+/// Exámenes de laboratorio confirmados de una persona, agrupados por examen (Fase 3.4).
+class LabsPage extends ConsumerWidget {
+  const LabsPage({super.key, required this.personId});
+
+  final String personId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final person = ref.watch(personProvider(personId)).value;
+    final series = ref.watch(labSeriesProvider(personId));
+    return Scaffold(
+      appBar: AppBar(title: Text('Laboratorio${person == null ? '' : ' · ${person.fullName}'}')),
+      body: series.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text('No se pudieron cargar los resultados. ($e)')),
+        data: (list) => list.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Aún no hay resultados de laboratorio.\n\n'
+                  'Abre un examen en Documentos y usa "Leer con IA": cuando confirmes los valores en '
+                  '"Por revisar", aparecen aquí con su gráfica en el tiempo.',
+                ),
+              )
+            : ListView(
+                children: [
+                  for (final s in list)
+                    ListTile(
+                      title: Text(s.name),
+                      subtitle: Text([
+                        s.latest.valueLabel,
+                        _date(s.latest.date),
+                        if (s.results.length > 1) '${s.results.length} resultados',
+                      ].join(' · ')),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (s.lastChange case final c? when c != 0)
+                          Icon(c > 0 ? Icons.arrow_upward : Icons.arrow_downward, size: 18),
+                        const SizedBox(width: 4),
+                        Text(s.latest.flag.label,
+                            style: TextStyle(color: _flagColor(context, s.latest.flag), fontWeight: FontWeight.w600)),
+                      ]),
+                      onTap: () => context.push(
+                          '/persona/$personId/laboratorio/${Uri.encodeComponent(s.latest.key)}'),
+                    ),
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      'Los rangos son los del laboratorio que hizo cada examen. '
+                      'Orientativo: no reemplaza la interpretación de tu médico.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Un examen en el tiempo: gráfica con la banda del rango de referencia y la lista de resultados.
+class LabTrendPage extends ConsumerWidget {
+  const LabTrendPage({super.key, required this.personId, required this.labKey});
+
+  final String personId;
+  final String labKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final series = ref.watch(labSeriesProvider(personId)).value?.where((s) => s.latest.key == labKey).firstOrNull;
+    if (series == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: ref.watch(labSeriesProvider(personId)).isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : const Center(child: Text('No hay resultados de este examen.')),
+      );
+    }
+    final textTheme = Theme.of(context).textTheme;
+    final plot = series.plottable;
+    final band = series.referenceBand;
+    return Scaffold(
+      appBar: AppBar(title: Text(series.name)),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          if (plot.length >= 2)
+            SizedBox(
+              height: 280,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 24, 24, 8),
+                child: _TrendChart(results: plot, low: band.low, high: band.high),
+              ),
+            )
+          else
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('La gráfica aparece cuando hay al menos dos resultados con valor numérico.'),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              [
+                if (series.mainUnit != null) 'Unidad: ${series.mainUnit}.',
+                if (band.low != null || band.high != null) 'Franja verde: rango de referencia del examen más reciente.',
+                if (series.otherUnitCount > 0)
+                  '${series.otherUnitCount} resultado(s) con otra unidad no se grafican para no mezclar escalas.',
+                'Orientativo: no reemplaza la interpretación de tu médico.',
+              ].join(' '),
+              style: textTheme.bodySmall,
+            ),
+          ),
+          const Divider(height: 32),
+          for (final r in series.results.reversed)
+            ListTile(
+              title: Text(r.valueLabel),
+              subtitle: Text([
+                _date(r.date),
+                if (r.rangeLabel != null) 'Ref. ${r.rangeLabel}',
+                r.flag.label,
+              ].join(' · ')),
+              leading: Icon(Icons.circle, size: 12, color: _flagColor(context, r.flag)),
+              trailing: IconButton(
+                tooltip: 'Eliminar',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('¿Eliminar este resultado?'),
+                      content: const Text('El documento original no se borra.'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+                        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Eliminar')),
+                      ],
+                    ),
+                  );
+                  if (ok != true) return;
+                  try {
+                    await ref.read(labRepositoryProvider).delete(personId, r.id);
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(const SnackBar(content: Text('No se pudo eliminar el resultado.')));
+                    }
+                  }
+                },
+              ),
+              onTap: r.sourceDocId == null
+                  ? null
+                  : () => context.push('/persona/$personId/documentos/${r.sourceDocId}'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TrendChart extends StatelessWidget {
+  const _TrendChart({required this.results, this.low, this.high});
+
+  final List<LabResult> results;
+  final double? low;
+  final double? high;
+
+  static double _x(DateTime d) => d.millisecondsSinceEpoch / Duration.millisecondsPerDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final values = [for (final r in results) r.value!, ?low, ?high];
+    var minY = values.reduce((a, b) => a < b ? a : b);
+    var maxY = values.reduce((a, b) => a > b ? a : b);
+    final pad = (maxY - minY).abs() * 0.15 + (maxY.abs() * 0.02) + 0.01;
+    minY -= pad;
+    maxY += pad;
+    final minX = _x(results.first.date), maxX = _x(results.last.date);
+    final span = (maxX - minX).clamp(1, double.infinity).toDouble();
+    final scheme = Theme.of(context).colorScheme;
+
+    return LineChart(
+      LineChartData(
+        minX: minX - span * 0.05,
+        maxX: maxX + span * 0.05,
+        minY: minY,
+        maxY: maxY,
+        lineTouchData: const LineTouchData(enabled: false),
+        gridData: const FlGridData(drawVerticalLine: false),
+        borderData: FlBorderData(show: false),
+        rangeAnnotations: RangeAnnotations(horizontalRangeAnnotations: [
+          if (low != null || high != null)
+            HorizontalRangeAnnotation(
+              y1: low ?? minY,
+              y2: high ?? maxY,
+              color: Colors.green.withValues(alpha: 0.12),
+            ),
+        ]),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 44)),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 28,
+              interval: span / 3,
+              getTitlesWidget: (v, meta) {
+                if (v == meta.min || v == meta.max) return const SizedBox.shrink();
+                final d = DateTime.fromMillisecondsSinceEpoch((v * Duration.millisecondsPerDay).round());
+                return Text('${d.month}/${d.year % 100}', style: const TextStyle(fontSize: 10));
+              },
+            ),
+          ),
+        ),
+        lineBarsData: [
+          LineChartBarData(
+            spots: [for (final r in results) FlSpot(_x(r.date), r.value!)],
+            color: scheme.primary,
+            barWidth: 2,
+            dotData: FlDotData(
+              show: true,
+              getDotPainter: (spot, _, _, i) => FlDotCirclePainter(
+                radius: 4,
+                color: switch (results[i].flag) {
+                  LabFlag.low || LabFlag.high => Colors.orange.shade800,
+                  _ => scheme.primary,
+                },
+                strokeWidth: 0,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

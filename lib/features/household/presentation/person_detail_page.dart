@@ -138,6 +138,13 @@ class PersonDetailPage extends ConsumerWidget {
                 onTap: () => context.push('/persona/$personId/crecimiento'),
               ),
               ListTile(
+                leading: const Icon(Icons.biotech),
+                title: const Text('Laboratorio'),
+                subtitle: const Text('Resultados confirmados y su evolución'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/persona/$personId/laboratorio'),
+              ),
+              ListTile(
                 leading: const Icon(Icons.family_restroom),
                 title: const Text('Familia y antecedentes'),
                 subtitle: const Text('Parentesco y enfermedades en la familia'),

@@ -11,6 +11,7 @@ import '../features/clinical/presentation/record_form_page.dart';
 import '../features/clinical/presentation/records_page.dart';
 import '../features/documents/presentation/document_viewer_page.dart';
 import '../features/growth/presentation/growth_page.dart';
+import '../features/labs/presentation/labs_page.dart';
 import '../features/share/presentation/share_page.dart';
 import '../features/symptoms/presentation/symptoms_page.dart';
 import '../features/timeline/presentation/timeline_page.dart';
@@ -109,6 +110,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'linea-de-tiempo',
             builder: (_, state) => TimelinePage(personId: state.pathParameters['pid']!),
+          ),
+          GoRoute(
+            path: 'laboratorio',
+            builder: (_, state) => LabsPage(personId: state.pathParameters['pid']!),
+            routes: [
+              GoRoute(
+                path: ':labKey',
+                builder: (_, state) => LabTrendPage(
+                  personId: state.pathParameters['pid']!,
+                  labKey: state.pathParameters['labKey']!,
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: 'crecimiento',
