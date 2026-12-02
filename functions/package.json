@@ -1,0 +1,24 @@
+{
+  "name": "medfile-functions",
+  "private": true,
+  "description": "Cloud Functions de MedFile: consentimientos, acl, núcleo familiar",
+  "main": "lib/index.js",
+  "type": "commonjs",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node scripts/test-functions.mjs",
+    "test:only": "vitest run"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -59,6 +59,9 @@ export async function seed(env) {
       grantee: { type: 'professional', id: DOCTOR }, role: 'viewer', status: 'active',
     });
     await setDoc(doc(db, 'accessLog/log-1'), { actor: DOCTOR, action: 'read', personId: PID });
+    await setDoc(doc(db, 'households/hogar-1'), { name: 'Familia Prueba', createdBy: GUARDIAN });
+    await setDoc(doc(db, `households/hogar-1/memberships/${PID}`), { role: 'dependent', status: 'active' });
+    await setDoc(doc(db, `users/${GUARDIAN}`), { email: 'papa@example.com', householdIds: ['hogar-1'] });
   });
 }
 

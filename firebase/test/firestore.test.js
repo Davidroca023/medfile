@@ -135,6 +135,32 @@ describe('users/{uid}', () => {
     await assertFails(getDoc(doc(db(STRANGER), `users/${OWNER}`)));
   });
 
+  test('la app no puede vincularse a personas ni núcleos ajenos', async () => {
+    await assertFails(setDoc(doc(db(STRANGER), `users/${STRANGER}`), {
+      email: 'x@example.com', householdIds: ['hogar-1'],
+    }));
+    await assertFails(updateDoc(doc(db(GUARDIAN), `users/${GUARDIAN}`), { personId: 'otra-persona' }));
+    await assertSucceeds(updateDoc(doc(db(GUARDIAN), `users/${GUARDIAN}`), { displayName: 'Papá' }));
+  });
+});
+
+describe('households/{hid}', () => {
+  test('lo ven solo sus miembros', async () => {
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), 'households/hogar-1')));
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), `households/hogar-1/memberships/${PID}`)));
+    await assertFails(getDoc(doc(db(STRANGER), 'households/hogar-1')));
+    await assertFails(getDoc(doc(db(STRANGER), `households/hogar-1/memberships/${PID}`)));
+  });
+
+  test('nadie lo crea ni modifica desde la app', async () => {
+    await assertFails(setDoc(doc(db(GUARDIAN), 'households/nuevo'), { name: 'X' }));
+    await assertFails(updateDoc(doc(db(GUARDIAN), 'households/hogar-1'), { name: 'Otro' }));
+    await assertFails(setDoc(doc(db(GUARDIAN), `households/hogar-1/memberships/${STRANGER}`), { role: 'guardian' }));
+  });
+});
+
+describe('colecciones no previstas', () => {
+
   test('las colecciones no previstas están cerradas', async () => {
     await assertFails(setDoc(doc(db(OWNER), 'otra/x'), { a: 1 }));
   });

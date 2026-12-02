@@ -48,9 +48,33 @@ service cloud.firestore {
 
     // ---------- Cuentas ----------
 
+    // La app solo escribe datos de identidad y preferencias; a qué persona y núcleo
+    // está vinculada la cuenta (personId, householdIds) lo escribe el servidor.
     match /users/{uid} {
-      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'displayName', 'lastSignInAt', 'settings']);
+      allow update: if signedIn() && request.auth.uid == uid
+        && !changes(['personId', 'householdIds']);
       allow delete: if false;
+    }
+
+    // ---------- Núcleo familiar ----------
+
+    function isMemberOf(hid) {
+      return signedIn()
+        && hid in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('householdIds', []);
+    }
+
+    // Lo ven sus miembros; lo crea y modifica solo el servidor (Cloud Functions).
+    match /households/{hid} {
+      allow read: if isMemberOf(hid);
+      allow write: if false;
+
+      match /{sub}/{id} {
+        allow read: if sub in ['memberships', 'invitations'] && isMemberOf(hid);
+        allow write: if false;
+      }
     }
 
     // ---------- Historia clínica ----------
