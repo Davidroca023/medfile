@@ -18,6 +18,11 @@ setGlobalOptions({ region: 'us-east1', maxInstances: 5 });
 
 const db = () => getFirestore();
 
+// Las callable deben poder invocarse desde la app; la seguridad la aplica cada función
+// (sesión obligatoria y permisos sobre la historia). Declararlo hace que cada publicación
+// vuelva a fijar el permiso de invocación en Cloud Run.
+const CALLABLE = { invoker: 'public' as const };
+
 function requireUid(req: CallableRequest): string {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Debes iniciar sesión.');
   return req.auth.uid;
@@ -37,23 +42,23 @@ export const onConsentWritten = onDocumentWritten('persons/{pid}/consents/{cid}'
   await household.recomputeAcl(db(), event.params.pid);
 });
 
-export const createHousehold = onCall((req) =>
+export const createHousehold = onCall(CALLABLE, (req) =>
   run(() => household.createHousehold(db(), requireUid(req), req.data ?? {})));
 
-export const createPerson = onCall((req) =>
+export const createPerson = onCall(CALLABLE, (req) =>
   run(() => household.createDependent(db(), requireUid(req), req.data ?? {})));
 
-export const inviteSpouse = onCall((req) =>
+export const inviteSpouse = onCall(CALLABLE, (req) =>
   run(() => invitations.inviteSpouse(db(), requireUid(req), req.auth?.token.email, req.data ?? {})));
 
-export const acceptInvitations = onCall((req) =>
+export const acceptInvitations = onCall(CALLABLE, (req) =>
   run(() => invitations.acceptInvitations(db(), requireUid(req), req.auth?.token.email,
     req.auth?.token.email_verified === true)));
 
-export const grantAccess = onCall((req) =>
+export const grantAccess = onCall(CALLABLE, (req) =>
   run(() => invitations.grantAccess(db(), requireUid(req), req.data ?? {})));
 
-export const revokeConsent = onCall((req) =>
+export const revokeConsent = onCall(CALLABLE, (req) =>
   run(() => invitations.revokeConsent(db(), requireUid(req), req.data ?? {})));
 /** Cada día, elimina definitivamente lo que lleva más de 30 días en la papelera. */
 export const purgeTrash = onSchedule({ schedule: 'every day 03:00', timeZone: 'America/Bogota' }, async () => {
