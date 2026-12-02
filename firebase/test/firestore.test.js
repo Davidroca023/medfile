@@ -1,0 +1,141 @@
+import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest';
+import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { ACL, DOCTOR, EXPIRED, GUARDIAN, OWNER, PID, STRANGER, as, createEnv, seed } from './helpers.js';
+
+let env;
+const db = (uid) => as(env, uid).firestore();
+
+beforeAll(async () => { env = await createEnv(); });
+afterAll(async () => { await env.cleanup(); });
+beforeEach(async () => { await env.clearFirestore(); await seed(env); });
+
+describe('persons/{pid}', () => {
+  test('sin sesión no se ve nada', async () => {
+    await assertFails(getDoc(doc(db(null), `persons/${PID}`)));
+  });
+
+  test('un extraño no ve la persona', async () => {
+    await assertFails(getDoc(doc(db(STRANGER), `persons/${PID}`)));
+  });
+
+  test('el dueño y el acudiente sí la ven', async () => {
+    await assertSucceeds(getDoc(doc(db(OWNER), `persons/${PID}`)));
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), `persons/${PID}`)));
+  });
+
+  test('un acceso vencido se niega', async () => {
+    await assertFails(getDoc(doc(db(EXPIRED), `persons/${PID}`)));
+  });
+
+  test('el acudiente puede editar datos básicos', async () => {
+    await assertSucceeds(updateDoc(doc(db(GUARDIAN), `persons/${PID}`), { bloodType: 'O+' }));
+  });
+
+  test('nadie puede darse permisos desde la app (acl)', async () => {
+    await assertFails(updateDoc(doc(db(GUARDIAN), `persons/${PID}`), {
+      [`acl.${STRANGER}`]: ACL[GUARDIAN],
+    }));
+    await assertFails(updateDoc(doc(db(DOCTOR), `persons/${PID}`), {
+      [`acl.${DOCTOR}.perms`]: ['read', 'write'],
+    }));
+  });
+
+  test('crear o borrar personas desde la app está bloqueado', async () => {
+    await assertFails(setDoc(doc(db(OWNER), 'persons/nueva'), {
+      fullName: 'X', acl: { [OWNER]: ACL[OWNER] },
+    }));
+    await assertFails(deleteDoc(doc(db(OWNER), `persons/${PID}`)));
+  });
+});
+
+describe('persons/{pid}/documents', () => {
+  test('el acudiente ve todos los documentos, incluso los sensibles', async () => {
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), `persons/${PID}/documents/psico-1`)));
+  });
+
+  test('el médico ve las categorías que le compartieron', async () => {
+    await assertSucceeds(getDoc(doc(db(DOCTOR), `persons/${PID}/documents/lab-1`)));
+  });
+
+  test('el médico no ve categorías fuera de su alcance', async () => {
+    await assertFails(getDoc(doc(db(DOCTOR), `persons/${PID}/documents/rx-1`)));
+  });
+
+  test('el médico no ve salud mental (sensibilidad alta excluida)', async () => {
+    await assertFails(getDoc(doc(db(DOCTOR), `persons/${PID}/documents/psico-1`)));
+  });
+
+  test('un extraño no ve documentos', async () => {
+    await assertFails(getDoc(doc(db(STRANGER), `persons/${PID}/documents/lab-1`)));
+  });
+
+  test('el acudiente crea un documento a su nombre', async () => {
+    await assertSucceeds(setDoc(doc(db(GUARDIAN), `persons/${PID}/documents/nuevo`), {
+      title: 'Examen', category: 'laboratorio', sensitivity: 'normal', createdBy: GUARDIAN,
+      processing: { status: 'none' },
+    }));
+  });
+
+  test('no se puede crear un documento a nombre de otro', async () => {
+    await assertFails(setDoc(doc(db(GUARDIAN), `persons/${PID}/documents/nuevo`), {
+      title: 'Examen', category: 'laboratorio', sensitivity: 'normal', createdBy: OWNER,
+    }));
+  });
+
+  test('el médico (solo lectura) no puede crear documentos', async () => {
+    await assertFails(setDoc(doc(db(DOCTOR), `persons/${PID}/documents/nuevo`), {
+      title: 'Examen', category: 'laboratorio', sensitivity: 'normal', createdBy: DOCTOR,
+    }));
+  });
+
+  test('la app no puede tocar el estado de extracción (processing)', async () => {
+    await assertFails(updateDoc(doc(db(GUARDIAN), `persons/${PID}/documents/lab-1`), {
+      'processing.status': 'done',
+    }));
+    await assertSucceeds(updateDoc(doc(db(GUARDIAN), `persons/${PID}/documents/lab-1`), {
+      title: 'Hemograma completo',
+    }));
+  });
+
+  test('borrar definitivamente está bloqueado (se usa borrado suave)', async () => {
+    await assertFails(deleteDoc(doc(db(GUARDIAN), `persons/${PID}/documents/lab-1`)));
+  });
+});
+
+describe('registros clínicos, consentimientos y auditoría', () => {
+  test('las alergias las ve el acudiente pero no el médico con alcance parcial', async () => {
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), `persons/${PID}/allergies/a-1`)));
+    await assertFails(getDoc(doc(db(DOCTOR), `persons/${PID}/allergies/a-1`)));
+  });
+
+  test('los consentimientos los ve quien administra y el propio beneficiario', async () => {
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), `persons/${PID}/consents/c-medico`)));
+    await assertSucceeds(getDoc(doc(db(DOCTOR), `persons/${PID}/consents/c-medico`)));
+    await assertFails(getDoc(doc(db(STRANGER), `persons/${PID}/consents/c-medico`)));
+  });
+
+  test('nadie escribe consentimientos desde la app', async () => {
+    await assertFails(updateDoc(doc(db(GUARDIAN), `persons/${PID}/consents/c-medico`), { status: 'revoked' }));
+    await assertFails(setDoc(doc(db(STRANGER), `persons/${PID}/consents/propio`), {
+      grantee: { type: 'user', id: STRANGER }, role: 'guardian', status: 'active',
+    }));
+  });
+
+  test('la auditoría la ve quien administra y nadie la escribe', async () => {
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), 'accessLog/log-1')));
+    await assertFails(getDoc(doc(db(DOCTOR), 'accessLog/log-1')));
+    await assertFails(setDoc(doc(db(GUARDIAN), 'accessLog/falso'), { actor: GUARDIAN, personId: PID }));
+  });
+});
+
+describe('users/{uid}', () => {
+  test('cada quien solo accede a su propia cuenta', async () => {
+    await assertSucceeds(setDoc(doc(db(OWNER), `users/${OWNER}`), { email: 'ana@example.com' }));
+    await assertFails(getDoc(doc(db(STRANGER), `users/${OWNER}`)));
+  });
+
+  test('las colecciones no previstas están cerradas', async () => {
+    await assertFails(setDoc(doc(db(OWNER), 'otra/x'), { a: 1 }));
+  });
+});

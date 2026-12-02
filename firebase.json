@@ -1,1 +1,52 @@
-{"flutter":{"platforms":{"android":{"buildConfigurations":{"src\\dev":{"projectId":"medfile-dev","appId":"1:656859831906:android:2ad17973a5d8d116e4fb3b","fileOutput":"android/app/src/dev/google-services.json"},"src\\prod":{"projectId":"medfile-prod","appId":"1:140540461771:android:cb518c62cd0b2d13ffd14e","fileOutput":"android/app/src/prod/google-services.json"}}},"dart":{"lib/firebase_options_dev.dart":{"projectId":"medfile-dev","configurations":{"android":"1:656859831906:android:2ad17973a5d8d116e4fb3b"}},"lib/firebase_options_prod.dart":{"projectId":"medfile-prod","configurations":{"android":"1:140540461771:android:cb518c62cd0b2d13ffd14e"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "buildConfigurations": {
+          "src\\dev": {
+            "projectId": "medfile-dev",
+            "appId": "1:656859831906:android:2ad17973a5d8d116e4fb3b",
+            "fileOutput": "android/app/src/dev/google-services.json"
+          },
+          "src\\prod": {
+            "projectId": "medfile-prod",
+            "appId": "1:140540461771:android:cb518c62cd0b2d13ffd14e",
+            "fileOutput": "android/app/src/prod/google-services.json"
+          }
+        }
+      },
+      "dart": {
+        "lib/firebase_options_dev.dart": {
+          "projectId": "medfile-dev",
+          "configurations": {
+            "android": "1:656859831906:android:2ad17973a5d8d116e4fb3b"
+          }
+        },
+        "lib/firebase_options_prod.dart": {
+          "projectId": "medfile-prod",
+          "configurations": {
+            "android": "1:140540461771:android:cb518c62cd0b2d13ffd14e"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firebase/firestore.rules"
+  },
+  "storage": {
+    "rules": "firebase/storage.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8080
+    },
+    "storage": {
+      "port": 9199
+    },
+    "ui": {
+      "enabled": false
+    },
+    "singleProjectMode": true
+  }
+}

@@ -45,12 +45,14 @@ de modelo de datos, reglas de seguridad, permisos o stack.
 - Commits en español con prefijo: `feat:`, `fix:`, `docs:`, `test:`, `chore:`.
 - Flavors `dev` y `prod`, cada uno con su proyecto Firebase.
 
-## Comandos (se completarán en la fase 0)
+## Comandos
 
 ```bash
-flutter doctor                 # verificar entorno
-flutter devices                # ver el teléfono conectado
-flutter run --flavor dev       # ejecutar en el teléfono
-flutter test                   # tests de la app
-firebase emulators:start       # emuladores locales
+flutter doctor                         # verificar entorno
+flutter devices                        # ver el teléfono conectado
+flutter run --flavor dev               # ejecutar en el teléfono (prod: --flavor prod)
+flutter test                           # tests de la app
+cd firebase && npm install && npm test # tests de reglas en el emulador (proyecto demo-medfile)
 ```
+
+Las reglas viven en `firebase/firestore.rules` y `firebase/storage.rules`; sus tests en `firebase/test/`.

@@ -1,0 +1,115 @@
+rules_version = '2';
+
+// Reglas de Firestore de MedFile (ver docs/arquitectura.md §5 y §6).
+// Principios:
+//  - Todo cerrado por defecto: solo se permite lo que aparece aquí.
+//  - El acceso a la historia de una persona lo decide SOLO persons/{pid}.acl,
+//    que escribe el servidor (Cloud Functions) a partir de consents activos.
+//  - El cliente nunca escribe acl, consents, verification ni accessLog.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Utilidades ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function personAcl(pid) {
+      return get(/databases/$(database)/documents/persons/$(pid)).data.get('acl', {});
+    }
+
+    // Permiso vigente del usuario actual dentro de una acl, o null.
+    function grantIn(acl) {
+      let g = signedIn() ? acl.get(request.auth.uid, null) : null;
+      return g != null && (g.get('exp', null) == null || request.time < g.exp) ? g : null;
+    }
+
+    function hasPerm(g, perm) {
+      return g != null && perm in g.get('perms', []);
+    }
+
+    // ¿El alcance del permiso cubre esta categoría y sensibilidad?
+    function inScope(g, category, sensitivity) {
+      let cats = g.get('scope', {}).get('categories', []);
+      let hidesSensitive = g.get('scope', {}).get('excludeSensitive', true);
+      return (cats.hasAny(['all']) || cats.hasAny([category]))
+        && !(hidesSensitive && sensitivity == 'high');
+    }
+
+    // Alcance total (dueño / acudiente): necesario para registros sin categoría.
+    function fullScope(g) {
+      return g.get('scope', {}).get('categories', []).hasAny(['all']);
+    }
+
+    function changes(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(keys);
+    }
+
+    // ---------- Cuentas ----------
+
+    match /users/{uid} {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // ---------- Historia clínica ----------
+
+    match /persons/{pid} {
+      allow read: if hasPerm(grantIn(resource.data.get('acl', {})), 'read');
+
+      // Crear o borrar personas y cambiar quién accede: solo el servidor (Fase 1.2).
+      allow create, delete: if false;
+      allow update: if hasPerm(grantIn(resource.data.get('acl', {})), 'write')
+        && !changes(['acl', 'linkedUid', 'householdId', 'lifecycle']);
+
+      // Consentimientos: los ve quien administra la historia y el propio beneficiario.
+      // Los crea y modifica solo el servidor.
+      match /consents/{cid} {
+        allow read: if hasPerm(grantIn(personAcl(pid)), 'manage')
+          || (signedIn() && resource.data.grantee.id == request.auth.uid);
+        allow write: if false;
+      }
+
+      match /documents/{docId} {
+        allow read: if hasPerm(grantIn(personAcl(pid)), 'read')
+          && inScope(grantIn(personAcl(pid)), resource.data.category, resource.data.sensitivity);
+
+        allow create: if hasPerm(grantIn(personAcl(pid)), 'write')
+          && inScope(grantIn(personAcl(pid)), request.resource.data.category, request.resource.data.sensitivity)
+          && request.resource.data.createdBy == request.auth.uid
+          && !('processing' in request.resource.data && request.resource.data.processing.status != 'none');
+
+        // El estado de extracción (processing) lo escribe el servidor.
+        allow update: if hasPerm(grantIn(personAcl(pid)), 'write')
+          && inScope(grantIn(personAcl(pid)), resource.data.category, resource.data.sensitivity)
+          && inScope(grantIn(personAcl(pid)), request.resource.data.category, request.resource.data.sensitivity)
+          && !changes(['createdBy', 'createdAt', 'processing']);
+
+        // Se usa borrado suave (deletedAt); el borrado definitivo lo hace el servidor.
+        allow delete: if false;
+      }
+
+      // Registros clínicos sin categoría propia: requieren alcance total.
+      match /{collection}/{recordId} {
+        allow read: if collection in ['encounters', 'observations', 'conditions', 'procedures',
+                                      'medications', 'allergies', 'immunizations', 'symptoms',
+                                      'familyHistory']
+          && hasPerm(grantIn(personAcl(pid)), 'read')
+          && fullScope(grantIn(personAcl(pid)));
+        allow write: if collection in ['encounters', 'observations', 'conditions', 'procedures',
+                                       'medications', 'allergies', 'immunizations', 'symptoms',
+                                       'familyHistory']
+          && hasPerm(grantIn(personAcl(pid)), 'write')
+          && fullScope(grantIn(personAcl(pid)));
+      }
+    }
+
+    // ---------- Auditoría ----------
+
+    match /accessLog/{logId} {
+      allow read: if hasPerm(grantIn(personAcl(resource.data.personId)), 'manage');
+      allow write: if false;
+    }
+  }
+}

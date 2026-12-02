@@ -253,7 +253,12 @@ persons/{pid}/symptoms/{id}/audio.m4a               notas de voz (fase 2)
   Storage valida contra Firestore (`firestore.get`).
 - **`acl` es una proyección:** la calculan Cloud Functions a partir de `consents` activos. Ningún
   cliente puede escribir `acl`, `consents.status`, `accessLog` ni `verification`.
-- **Tests obligatorios de reglas** con el emulador de Firebase para cada cambio de reglas.
+- **Tests obligatorios de reglas** con el emulador de Firebase para cada cambio de reglas
+  (`firebase/test/`, se corren con `npm test` en `firebase/`).
+- **Decisiones provisionales de las reglas (Fase 0):** crear/borrar `persons` y escribir `consents`
+  solo desde el servidor; los registros clínicos sin categoría (alergias, medicamentos, etc.) exigen
+  alcance `all`; `documents` no se borra desde el cliente (borrado suave con `deletedAt`);
+  `processing` solo lo escribe el servidor; `accessLog` lo lee quien tiene permiso `manage`.
 - **App Check** (Play Integrity) en Firestore, Storage, Functions y Cloud Run.
 - **Bloqueo biométrico** al abrir la app y al volver del segundo plano.
 - **Cifrado:** TLS en tránsito; en reposo, cifrado gestionado por Google (AES-256). **No** es

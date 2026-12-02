@@ -1,0 +1,58 @@
+rules_version = '2';
+
+// Reglas de Cloud Storage de MedFile (ver docs/arquitectura.md §5.2 y §6).
+// El acceso se decide con la misma acl de Firestore (persons/{pid}.acl).
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function grantFor(pid) {
+      let acl = firestore.get(/databases/(default)/documents/persons/$(pid)).data.get('acl', {});
+      let g = signedIn() ? acl.get(request.auth.uid, null) : null;
+      return g != null && (g.get('exp', null) == null || request.time < g.exp) ? g : null;
+    }
+
+    function hasPerm(g, perm) {
+      return g != null && perm in g.get('perms', []);
+    }
+
+    function fullScope(g) {
+      return g.get('scope', {}).get('categories', []).hasAny(['all']);
+    }
+
+    function inScope(g, category, sensitivity) {
+      let cats = g.get('scope', {}).get('categories', []);
+      let hidesSensitive = g.get('scope', {}).get('excludeSensitive', true);
+      return (cats.hasAny(['all']) || cats.hasAny([category]))
+        && !(hidesSensitive && sensitivity == 'high');
+    }
+
+    // Máximo 20 MB; solo imágenes, PDF o audio.
+    function validUpload() {
+      return request.resource.size <= 20 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*|application/pdf|audio/.*');
+    }
+
+    // Archivos de un documento: el alcance depende de la categoría del documento.
+    match /persons/{pid}/documents/{docId}/{file=**} {
+      allow read: if hasPerm(grantFor(pid), 'read')
+        && inScope(grantFor(pid),
+                   firestore.get(/databases/(default)/documents/persons/$(pid)/documents/$(docId)).data.category,
+                   firestore.get(/databases/(default)/documents/persons/$(pid)/documents/$(docId)).data.sensitivity);
+      allow create, update: if hasPerm(grantFor(pid), 'write') && fullScope(grantFor(pid)) && validUpload();
+      allow delete: if false;
+    }
+
+    // Otros archivos de la persona (p. ej. notas de voz): requieren alcance total.
+    match /persons/{pid}/{section}/{rest=**} {
+      allow read: if section != 'documents'
+        && hasPerm(grantFor(pid), 'read') && fullScope(grantFor(pid));
+      allow create, update: if section != 'documents'
+        && hasPerm(grantFor(pid), 'write') && fullScope(grantFor(pid)) && validUpload();
+      allow delete: if false;
+    }
+  }
+}
