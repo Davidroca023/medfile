@@ -138,6 +138,51 @@ void main() {
       expect(container.read(appLockProvider), isFalse);
     });
 
+    group('inactividad de 20 minutos (D14)', () {
+      late DateTime now;
+      late ProviderContainer c;
+
+      setUp(() {
+        now = DateTime(2026, 12, 2, 10);
+        c = ProviderContainer(overrides: [
+          authRepositoryProvider.overrideWithValue(auth),
+          deviceAuthenticatorProvider.overrideWithValue(device),
+          clockProvider.overrideWithValue(() => now),
+        ]);
+        addTearDown(c.dispose);
+      });
+
+      test('no se bloquea antes de 20 minutos, aunque la app pase a segundo plano', () async {
+        await c.read(appLockProvider.notifier).unlock();
+        now = now.add(const Duration(minutes: 19));
+        c.read(appLockProvider.notifier).onResume();
+        expect(c.read(appLockProvider), isFalse);
+      });
+
+      test('la actividad reinicia el conteo', () async {
+        final lock = c.read(appLockProvider.notifier);
+        await lock.unlock();
+        now = now.add(const Duration(minutes: 15));
+        lock.registerActivity();
+        now = now.add(const Duration(minutes: 15));
+        lock.checkInactivity();
+        expect(c.read(appLockProvider), isFalse);
+      });
+
+      test('a los 20 minutos sin actividad se bloquea, en primer o segundo plano', () async {
+        final lock = c.read(appLockProvider.notifier);
+        await lock.unlock();
+        now = now.add(inactivityTimeout);
+        lock.checkInactivity();
+        expect(c.read(appLockProvider), isTrue);
+
+        await lock.unlock();
+        now = now.add(const Duration(minutes: 25)); // en segundo plano
+        lock.onResume();
+        expect(c.read(appLockProvider), isTrue);
+      });
+    });
+
     test('al cerrar sesión se vuelve a bloquear', () async {
       container.listen(authStateProvider, (_, _) {});
       await auth.signInWithGoogle();

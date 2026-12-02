@@ -260,7 +260,7 @@ persons/{pid}/symptoms/{id}/audio.m4a               notas de voz (fase 2)
   alcance `all`; `documents` no se borra desde el cliente (borrado suave con `deletedAt`);
   `processing` solo lo escribe el servidor; `accessLog` lo lee quien tiene permiso `manage`.
 - **App Check** (Play Integrity) en Firestore, Storage, Functions y Cloud Run.
-- **Bloqueo biométrico** al abrir la app y al volver del segundo plano.
+- **Bloqueo biométrico** al abrir la app / iniciar sesión y tras **20 minutos de inactividad** (el tiempo en segundo plano cuenta). Ver D14.
 - **Cifrado:** TLS en tránsito; en reposo, cifrado gestionado por Google (AES-256). **No** es
   cifrado de extremo a extremo: decisión consciente para permitir la IA del servidor (fases 3–4).
 - **Fotos:** se guardan en almacenamiento privado de la app, nunca en la galería.
@@ -481,6 +481,7 @@ reescribir la app; costo por familia lineal y predecible.
 | D11 | 2026-12-02 | El catálogo de tipos de documento (§8) vive dentro de la app (`lib/features/documents/domain/document_catalog.dart`), no en `catalogs/documentTypes`. | Evita escribir configuración en la nube en el MVP; los `id` de categoría son estables y pueden pasar a Firestore más adelante sin migrar datos. |
 | D12 | 2026-12-02 | Invitación al cónyuge sin correo saliente: se guarda en `households/{hid}/invitations` y se acepta sola cuando esa cuenta de Google inicia sesión (`acceptInvitations`). Los consentimientos se crean al aceptar. Una cuenta pertenece a un solo núcleo (MVP). | Sin servicio de correo ni datos de contacto en terceros; el servidor verifica el correo (`email_verified`). |
 | D13 | 2026-12-02 | Entre adultos del núcleo (p. ej. pareja) el acceso a la historia del otro es `read` + `write`, **sin `manage` ni `share`**: solo el dueño de una historia adulta da o quita accesos (`grantAccess` / `revokeConsent`). Cada beneficiario puede renunciar a su propio acceso. En los menores, todos los acudientes conservan `manage`. | Pedido del PO: un adulto invitado no debe poder modificar quién ve la historia de otro adulto. |
+| D14 | 2026-12-02 | Huella/PIN solo al abrir la app o iniciar sesión y tras 20 min sin actividad (toques o tiempo en segundo plano), en vez de cada vez que la app pasa a segundo plano. | Pedido del PO: el bloqueo era demasiado restrictivo para el uso diario. |
 
 ---
 

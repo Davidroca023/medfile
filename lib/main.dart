@@ -35,9 +35,9 @@ class _MedFileAppState extends ConsumerState<MedFileApp> {
   @override
   void initState() {
     super.initState();
-    // Al pasar a segundo plano la app se bloquea (arquitectura §6).
+    // Bloqueo por inactividad (D14): el tiempo en segundo plano cuenta como inactividad.
     _lifecycle = AppLifecycleListener(
-      onHide: () => ref.read(appLockProvider.notifier).lockOnBackground(),
+      onResume: () => ref.read(appLockProvider.notifier).onResume(),
     );
   }
 
@@ -55,6 +55,12 @@ class _MedFileAppState extends ConsumerState<MedFileApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal)),
       routerConfig: ref.watch(routerProvider),
+      // Cualquier toque o desplazamiento cuenta como actividad.
+      builder: (context, child) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => ref.read(appLockProvider.notifier).registerActivity(),
+        child: child,
+      ),
     );
   }
 }

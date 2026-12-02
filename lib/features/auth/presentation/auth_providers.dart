@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/firebase_auth_repository.dart';
@@ -15,34 +17,61 @@ final authStateProvider = StreamProvider<AuthUser?>(
   (ref) => ref.watch(authRepositoryProvider).authStateChanges(),
 );
 
-/// Bloqueo de la app: empieza bloqueada y se vuelve a bloquear al pasar a segundo plano.
+/// Reloj inyectable para poder probar la inactividad sin esperar 20 minutos.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Tiempo sin usar la app (en primer o segundo plano) tras el cual se pide de nuevo
+/// huella/PIN (decisión D14).
+const inactivityTimeout = Duration(minutes: 20);
+
+/// Bloqueo de la app (true = bloqueada). Pide verificación al abrir la app o iniciar
+/// sesión, y después de [inactivityTimeout] sin actividad.
 class AppLockController extends Notifier<bool> {
+  late DateTime _lastActivity;
+  Timer? _ticker;
+
+  DateTime _now() => ref.read(clockProvider)();
+
   @override
   bool build() {
+    _lastActivity = _now();
     // Al cerrar sesión se vuelve a bloquear, para pedir verificación en el próximo ingreso.
     ref.listen(authStateProvider, (_, next) {
       if (next.hasValue && next.value == null) lock();
     });
-    return true; // true = bloqueada
+    // Revisa la inactividad mientras la app está abierta.
+    _ticker = Timer.periodic(const Duration(seconds: 30), (_) => checkInactivity());
+    ref.onDispose(() => _ticker?.cancel());
+    return true;
   }
 
   void lock() => state = true;
 
-  int _externalActivities = 0;
-
-  /// Al pasar a segundo plano: bloquea, salvo que la propia app haya abierto la
-  /// cámara o un selector de archivos (si no, se perdería la foto recién tomada).
-  void lockOnBackground() {
-    if (_externalActivities == 0) lock();
+  /// Registra que el usuario está usando la app (toques, desplazamientos, volver a ella).
+  void registerActivity() {
+    if (!state) _lastActivity = _now();
   }
 
-  /// Ejecuta [action] (abrir cámara, galería o selector de PDF) sin bloquear la app.
+  /// Bloquea si pasaron [inactivityTimeout] desde la última actividad.
+  /// Se llama periódicamente y al volver de segundo plano.
+  void checkInactivity() {
+    if (!state && _now().difference(_lastActivity) >= inactivityTimeout) lock();
+  }
+
+  /// Al volver a la app: primero se revisa la inactividad (el tiempo en segundo plano
+  /// cuenta) y, si sigue desbloqueada, cuenta como actividad.
+  void onResume() {
+    checkInactivity();
+    registerActivity();
+  }
+
+  /// Ejecuta [action] (abrir cámara, galería o selector de PDF) y lo cuenta como actividad.
   Future<T> withoutAutoLock<T>(Future<T> Function() action) async {
-    _externalActivities++;
+    registerActivity();
     try {
       return await action();
     } finally {
-      _externalActivities--;
+      registerActivity();
     }
   }
 
@@ -50,7 +79,10 @@ class AppLockController extends Notifier<bool> {
     final ok = await ref
         .read(deviceAuthenticatorProvider)
         .authenticate(reason: 'Desbloquea MedFile para ver la historia clínica');
-    if (ok) state = false;
+    if (ok) {
+      state = false;
+      _lastActivity = _now();
+    }
     return ok;
   }
 }
