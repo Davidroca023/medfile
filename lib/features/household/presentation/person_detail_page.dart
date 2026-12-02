@@ -75,7 +75,12 @@ class PersonDetailPage extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: Text('Quién tiene acceso', style: Theme.of(context).textTheme.titleMedium),
               ),
-              if (grants.isEmpty)
+              if (access.isLoading && !access.hasValue)
+                const ListTile(
+                  leading: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                  subtitle: Text('Cargando accesos… Si tarda, revisa tu conexión a internet.'),
+                )
+              else if (grants.isEmpty)
                 const ListTile(
                   subtitle: Text('Solo quien administra esta historia puede ver la lista de accesos.'),
                 ),

@@ -66,7 +66,12 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
 
   @override
   Stream<List<AccessGrant>> watchAccess(String personId) => _orNullIfDenied(
-        _db.collection('persons/$personId/consents').snapshots().map((snap) => snap.docs.map((d) {
+        _db
+            .collection('persons/$personId/consents')
+            .snapshots(includeMetadataChanges: true)
+            // Sin conexión la caché puede estar vacía: eso no significa que nadie tenga acceso.
+            .where((snap) => !(snap.metadata.isFromCache && snap.docs.isEmpty))
+            .map((snap) => snap.docs.map((d) {
               final data = d.data();
               return AccessGrant(
                 consentId: d.id,
