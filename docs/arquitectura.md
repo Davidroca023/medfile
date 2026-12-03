@@ -83,8 +83,8 @@ foto, PDF o voz.
 |---|---|---|
 | 0 | Confianza familiar | MVP |
 | 1 | Cuenta Google verificada | MVP |
-| 2 | Documento de identidad + selfie | Al abrir a terceros (fase 5) |
-| 3 | Profesional (ReTHUS) o entidad (NIT/RUES) verificada | Fase 5 |
+| 2 | Documento de identidad + selfie, revisado a mano por el administrador (D25) | Fase 6.3; opcional hasta el lanzamiento |
+| 3 | Entidad (NIT/RUES) o proveedor de software verificado a mano (D23, D25) | Fase 6.3 |
 
 ### 2.5 Ciclo de vida: mayoría de edad (18 años)
 
@@ -198,6 +198,7 @@ households/{hid}
 
 persons/{pid}                                   ← LA HISTORIA CLÍNICA VIVE AQUÍ
   fullName, birthDate, sexAtBirth, bloodType?, eps?, linkedUid?
+  identifier?: { type: RC|TI|CC|CE|PA|PPT, number }   ← documento (D25); lo validan las reglas
   householdId
   lifecycle: dependent | transition_pending | independent
   kinship: [{ personId, relation: mother|father|child|sibling|spouse|..., biological: bool }]
@@ -234,8 +235,12 @@ persons/{pid}                                   ← LA HISTORIA CLÍNICA VIVE AQ
   ├ symptoms/{id}           descripción, severidad, inicio, audioPath?, transcript?
   └ familyHistory/{id}      antecedentes de parientes sin perfil (abuelos, tíos)
 
-professionals/{id}          name, specialty, uid?, rethusNumber?, verification
-organizations/{id}          name, nit, type: IPS|EPS|lab, verification, members[]
+professionals/{id}          (no se usa: los médicos entran por su software, D22/D25)
+organizations/{nitBase}     name, nit, type: IPS|EPS|lab, status, verification   (solo administrador, D25)
+admins/{uid}                administradores de MedFile (se crean a mano en la consola)
+identityChecks/{uid}        status: pending|approved|rejected|expired, level, reviewedAt, reviewedBy,
+                            rejectReason; mientras está pendiente: requestId, fullName, identifier
+                            (solo servidor; lo leen la propia cuenta y el administrador, D25)
 shareLinks/{tokenHash}      personId, scope, expiresAt, maxUses, uses, pinHash?, createdBy
 accessLog/{id}              actor, action, personId, resource, at   (solo servidor; visible al dueño)
 catalogs/documentTypes      catálogo configurable de categorías y subtipos
@@ -247,6 +252,8 @@ catalogs/documentTypes      catálogo configurable de categorías y subtipos
 persons/{pid}/documents/{docId}/{fileId}.{ext}      originales
 persons/{pid}/documents/{docId}/derived/text.json   texto extraído (fase 3)
 persons/{pid}/symptoms/{id}/audio.m4a               notas de voz (fase 2)
+identityChecks/{uid}/{requestId}/{front|back|selfie}.jpg   verificación (D25): la sube la cuenta,
+                                                    la ve solo el administrador; se borra al decidir
 ```
 
 ---
@@ -534,6 +541,7 @@ reescribir la app; costo por familia lineal y predecible.
 | D22 | 2026-12-03 | **Integración con software médico en vez de portal propio** (decisión del PO): los médicos ya usan su sistema de historia clínica, así que MedFile se integra por FHIR. (a) La página del enlace/QR ofrece "Descargar para mi software (FHIR)": el Bundle R4 se arma en el navegador con lo ya compartido (mismo mapeo que D21, sin URLs de archivos), sin llamadas extra al servidor. (b) Se diseña una API FHIR de solo lectura con autorización SMART on FHIR donde se verifica el **software** (proveedor), no a cada médico. El RDA nacional (Res. 1888 de 2025) hoy solo conecta prestadores habilitados. |
 | D23 | 2026-12-03 | **API FHIR R4 de solo lectura para software médico** (aprobada por el PO con las 4 recomendaciones del diseño). Autorización OAuth 2.0 Device Grant (RFC 8628) con alcances estilo SMART on FHIR: el software muestra un código/QR, la familia lo aprueba en la app (secciones, archivos no por defecto, sensibles no por defecto, 1/30/365 días) y nace un consentimiento `grantee.type = client` (no entra en la acl de usuarios). Tokens y códigos hasheados (`apiClients`, `deviceGrants`, `apiTokens`, sin acceso desde la app); cada llamada revalida consentimiento y estado del proveedor (revocar o suspender corta de inmediato); cada lectura en `accessLog` sin datos médicos. Función HTTP `fhirApi` detrás de Hosting (`/fhir/**`, `/oauth/**`, `/.well-known/smart-configuration`). Proveedores: alta manual por el PO (script que genera id, secreto y hash para la consola). La app escribe el código a mano: escanear el QR requiere un paquete nuevo (pendiente de aprobación). |
 | D24 | 2026-12-03 | **Seguridad y operación (6.4).** (a) **App Check**: Play Integrity en prod y proveedor de depuración en dev (token registrado en la consola, nunca en el repo). Las callable lo exigen con la bandera `APP_CHECK_ENFORCE` (primero en observación, luego `on`); `openShareLink` y la API FHIR no, porque las usan navegadores y software externo. Firestore y Storage se exigen desde la consola. (b) **Crashlytics** registra solo el tipo de error y la pila, nunca el mensaje ni el usuario (invariante 4). (c) **Límite de solicitudes**: ventana fija por minuto con contador en Firestore (`rateLimits`, clave hasheada, purga diaria, si falla deja pasar): OAuth 30/IP, FHIR 300/software, sin token 60/IP, enlace del médico 20/IP y códigos de software 10/usuario; responde 429 con `Retry-After`. (d) **Copias de Firestore**: programación semanal (lunes) con retención de 8 días; el PO pidió cada 3 días, pero la programación nativa solo permite diaria o semanal. |
+| D25 | 2026-12-03 | **Identidad y verificación (6.3)**, aprobada por el PO con las recomendaciones: (A) **validación manual** por el administrador, sin proveedor pagado (costo ≈US$0 y ningún tercero ve las cédulas); (B) **no bloquea**: insignia "Identidad verificada" y aviso suave al cuidador; se puede volver obligatoria en 6.5; (C) **sin cuentas de médicos** (entran por su software, D22/D23); ReTHUS y RUES no tienen API pública y se consultan a mano. Piezas: documento de la persona (`persons.identifier`, tipos RC/TI/CC/CE/PA/PPT, validado en reglas) que viaja como `Patient.identifier` en las tres salidas FHIR (código HL7 v2-0203; los de Colombia Core en 6.2). Nivel 2: la cuenta sube cédula (frente y reverso) y selfie a `identityChecks/{uid}/{requestId}/` (cámara, nunca a la galería), `submitIdentityCheck` exige documento de adulto en la ficha; el administrador (`admins/{uid}`, creado en la consola) revisa en un panel de la app y `reviewIdentityCheck` **borra las fotos y la copia de nombre/número** y deja solo nivel, fecha y quién revisó; al aprobar, los consentimientos activos de esa cuenta pasan a `verification.level = 2`. Solicitudes sin revisar vencen a los 30 días y la purga diaria borra fotos huérfanas. Nivel 3: entidades en `organizations/{nit}` (NIT con dígito de verificación) y proveedores de software, verificados o suspendidos desde el mismo panel. |
 
 ---
 

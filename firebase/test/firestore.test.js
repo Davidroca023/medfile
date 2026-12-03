@@ -226,6 +226,54 @@ describe('API para software médico (D23)', () => {
   });
 });
 
+describe('identidad y verificación (D25)', () => {
+  const ADMIN = 'uid-admin';
+  const seedAdmin = () => env.withSecurityRulesDisabled(async (ctx) => {
+    const d = ctx.firestore();
+    await setDoc(doc(d, `admins/${ADMIN}`), { note: 'administrador ficticio' });
+    await setDoc(doc(d, `identityChecks/${GUARDIAN}`), { status: 'pending', level: 1 });
+    await setDoc(doc(d, 'organizations/900123456'), { name: 'IPS Ficticia', status: 'pending' });
+    await setDoc(doc(d, 'apiClients/mf_1'), { name: 'Software ficticio', status: 'pending' });
+  });
+
+  test('el documento de identidad se valida: tipo colombiano y número de 3 a 20 caracteres', async () => {
+    const ref = doc(db(GUARDIAN), `persons/${PID}`);
+    await assertSucceeds(updateDoc(ref, { identifier: { type: 'TI', number: '1023456789' } }));
+    await assertSucceeds(updateDoc(ref, { identifier: null }));
+    await assertFails(updateDoc(ref, { identifier: { type: 'XX', number: '1023456789' } }));
+    await assertFails(updateDoc(ref, { identifier: { type: 'CC', number: '12' } }));
+    await assertFails(updateDoc(ref, { identifier: { type: 'CC', number: '123 456' } }));
+    await assertFails(updateDoc(ref, { identifier: { type: 'CC', number: '12345', verified: true } }));
+    await assertFails(updateDoc(doc(db(DOCTOR), `persons/${PID}`), { identifier: { type: 'CC', number: '12345' } }));
+  });
+
+  test('cada cuenta ve solo su solicitud y nadie la escribe desde la app', async () => {
+    await seedAdmin();
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), `identityChecks/${GUARDIAN}`)));
+    await assertFails(getDoc(doc(db(OWNER), `identityChecks/${GUARDIAN}`)));
+    await assertFails(setDoc(doc(db(GUARDIAN), `identityChecks/${GUARDIAN}`), { status: 'approved', level: 2 }));
+    await assertFails(setDoc(doc(db(ADMIN), `identityChecks/${GUARDIAN}`), { status: 'approved', level: 2 }));
+  });
+
+  test('el administrador lee solicitudes, entidades y proveedores, pero no los escribe directo', async () => {
+    await seedAdmin();
+    await assertSucceeds(getDocs(query(collection(db(ADMIN), 'identityChecks'), where('status', '==', 'pending'))));
+    await assertSucceeds(getDocs(collection(db(ADMIN), 'organizations')));
+    await assertSucceeds(getDocs(collection(db(ADMIN), 'apiClients')));
+    await assertFails(setDoc(doc(db(ADMIN), 'organizations/900123456'), { status: 'verified' }));
+    await assertFails(setDoc(doc(db(ADMIN), 'apiClients/mf_1'), { status: 'verified' }));
+    await assertFails(getDocs(collection(db(GUARDIAN), 'organizations')));
+  });
+
+  test('nadie se hace administrador desde la app; cada uno solo ve si lo es', async () => {
+    await seedAdmin();
+    await assertSucceeds(getDoc(doc(db(ADMIN), `admins/${ADMIN}`)));
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), `admins/${GUARDIAN}`))); // no existe: lo puede preguntar
+    await assertFails(getDoc(doc(db(GUARDIAN), `admins/${ADMIN}`)));
+    await assertFails(setDoc(doc(db(GUARDIAN), `admins/${GUARDIAN}`), { note: 'yo' }));
+  });
+});
+
 describe('users/{uid}', () => {
   test('cada quien solo accede a su propia cuenta', async () => {
     await assertSucceeds(setDoc(doc(db(OWNER), `users/${OWNER}`), { email: 'ana@example.com' }));

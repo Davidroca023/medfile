@@ -59,3 +59,33 @@ describe('archivos de documentos', () => {
       bytes(20 * 1024 * 1024 + 1), pdf));
   });
 });
+
+describe('fotos de verificación de identidad (D25)', () => {
+  const ADMIN = 'uid-admin';
+  const jpg = { contentType: 'image/jpeg' };
+  const base = `identityChecks/${GUARDIAN}/sol12345`;
+  const seedAdmin = () => env.withSecurityRulesDisabled(async (ctx) => {
+    const { doc, setDoc } = await import('firebase/firestore');
+    await setDoc(doc(ctx.firestore(), `admins/${ADMIN}`), { note: 'administrador ficticio' });
+  });
+
+  test('cada cuenta sube sus tres fotos, pero no las de otra ni otros archivos', async () => {
+    for (const f of ['front.jpg', 'back.jpg', 'selfie.jpg']) {
+      await assertSucceeds(uploadBytes(ref(storage(GUARDIAN), `${base}/${f}`), bytes(10), jpg));
+    }
+    await assertFails(uploadBytes(ref(storage(STRANGER), `${base}/front.jpg`), bytes(10), jpg));
+    await assertFails(uploadBytes(ref(storage(GUARDIAN), `${base}/otra.jpg`), bytes(10), jpg));
+    await assertFails(uploadBytes(ref(storage(GUARDIAN), `${base}/front.jpg`), bytes(10), pdf));
+    await assertFails(uploadBytes(ref(storage(GUARDIAN), `${base}/selfie.jpg`), bytes(10 * 1024 * 1024 + 1), jpg));
+  });
+
+  test('solo el administrador ve las fotos; ni siquiera la propia cuenta las vuelve a leer', async () => {
+    await seedAdmin();
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), `${base}/front.jpg`), bytes(10), jpg);
+    });
+    await assertSucceeds(getMetadata(ref(storage(ADMIN), `${base}/front.jpg`)));
+    await assertFails(getMetadata(ref(storage(GUARDIAN), `${base}/front.jpg`)));
+    await assertFails(getMetadata(ref(storage(STRANGER), `${base}/front.jpg`)));
+  });
+});

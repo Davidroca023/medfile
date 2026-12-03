@@ -19,7 +19,7 @@ export interface RecordDoc { id: string; [k: string]: unknown }
 
 export interface HistoryData {
   personId: string;
-  person: { fullName?: unknown; birthDate?: unknown; sexAtBirth?: unknown };
+  person: { fullName?: unknown; birthDate?: unknown; sexAtBirth?: unknown; identifier?: unknown };
   allergies: RecordDoc[];
   medications: RecordDoc[];
   conditions: RecordDoc[];
@@ -65,6 +65,26 @@ export const CATEGORY_LABELS: Record<string, string> = {
   salud_mental: 'Salud mental', nutricion: 'Nutrición', certificados: 'Certificados e incapacidades',
   consentimientos_informados: 'Consentimientos informados', respaldo_cuidado: 'Respaldo de cuidado', otro: 'Otro',
 };
+
+/** Tipos de documento colombianos → código HL7 v2-0203 y nombre (D25). Los códigos propios de
+ * HL7 Colombia Core se agregan con los perfiles del RDA (6.2). */
+export const ID_TYPES: Record<string, [string, string]> = {
+  RC: ['BCT', 'Registro civil'], TI: ['NI', 'Tarjeta de identidad'], CC: ['NI', 'Cédula de ciudadanía'],
+  CE: ['PRC', 'Cédula de extranjería'], PA: ['PPN', 'Pasaporte'], PPT: ['PRC', 'Permiso por protección temporal'],
+};
+
+/** Patient.identifier a partir de { type, number } de la persona, o null. */
+export function patientIdentifier(v: unknown): Json[] | null {
+  const r = (v ?? {}) as { type?: unknown; number?: unknown };
+  const t = typeof r.type === 'string' ? ID_TYPES[r.type] : undefined;
+  const n = typeof r.number === 'string' ? r.number.trim() : '';
+  if (!t || !n) return null;
+  return [{
+    use: 'official',
+    type: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/v2-0203', code: t[0] }], text: t[1] },
+    value: n,
+  }];
+}
 
 const bogota = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' });
 
@@ -112,6 +132,7 @@ export function buildResources(data: HistoryData, scope: FhirScope, opts: Mappin
   const subject = { reference: `Patient/${pid}`, display: fullName };
   const out: Json[] = [clean({
     resourceType: 'Patient', id: pid,
+    identifier: patientIdentifier(p.identifier),
     name: [{ text: fullName }],
     gender: ['female', 'male', 'other'].includes(String(p.sexAtBirth)) ? p.sexAtBirth : null,
     birthDate: fhirDate(p.birthDate),

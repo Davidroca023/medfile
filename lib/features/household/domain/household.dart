@@ -4,19 +4,60 @@ enum SexAtBirth { female, male, other }
 
 extension SexAtBirthLabel on SexAtBirth {
   String get label => switch (this) {
-        SexAtBirth.female => 'Femenino',
-        SexAtBirth.male => 'Masculino',
-        SexAtBirth.other => 'Otro',
-      };
+    SexAtBirth.female => 'Femenino',
+    SexAtBirth.male => 'Masculino',
+    SexAtBirth.other => 'Otro',
+  };
+}
+
+/// Tipo de documento de identidad colombiano (D25).
+// Siglas oficiales en mayúscula: se guardan tal cual en Firestore y las validan las reglas.
+// ignore: constant_identifier_names
+enum IdType { RC, TI, CC, CE, PA, PPT }
+
+extension IdTypeLabel on IdType {
+  String get label => switch (this) {
+    IdType.RC => 'Registro civil',
+    IdType.TI => 'Tarjeta de identidad',
+    IdType.CC => 'Cédula de ciudadanía',
+    IdType.CE => 'Cédula de extranjería',
+    IdType.PA => 'Pasaporte',
+    IdType.PPT => 'Permiso por protección temporal',
+  };
+
+  /// Documentos que sirven para verificar a un adulto (nivel 2).
+  bool get adult => const {IdType.CC, IdType.CE, IdType.PA, IdType.PPT}.contains(this);
+}
+
+/// Documento de identidad de una persona.
+class IdDocument {
+  const IdDocument({required this.type, required this.number});
+
+  final IdType type;
+  final String number;
+
+  /// Solo letras y números, de 3 a 20 (lo mismo que validan las reglas de Firestore).
+  static String? validate(String number) {
+    final n = number.trim();
+    if (!RegExp(r'^[A-Za-z0-9]{3,20}$').hasMatch(n)) return 'Escribe el número sin puntos ni espacios (3 a 20).';
+    return null;
+  }
+
+  static IdDocument? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final type = IdType.values.asNameMap()[raw['type']];
+    final number = raw['number'];
+    return type == null || number is! String || number.isEmpty ? null : IdDocument(type: type, number: number);
+  }
+
+  Map<String, String> toJson() => {'type': type.name, 'number': number.trim()};
+
+  String get display => ' ';
 }
 
 /// Datos para crear una Persona.
 class PersonInput {
-  const PersonInput({
-    required this.fullName,
-    required this.birthDate,
-    required this.sexAtBirth,
-  });
+  const PersonInput({required this.fullName, required this.birthDate, required this.sexAtBirth});
 
   final String fullName;
   final DateTime birthDate;
@@ -29,10 +70,10 @@ class PersonInput {
       '${birthDate.day.toString().padLeft(2, '0')}';
 
   Map<String, Object> toJson() => {
-        'fullName': fullName.trim(),
-        'birthDate': birthDateIso,
-        'sexAtBirth': sexAtBirth.name,
-      };
+    'fullName': fullName.trim(),
+    'birthDate': birthDateIso,
+    'sexAtBirth': sexAtBirth.name,
+  };
 }
 
 /// cared: adulto a cargo de un cuidador (D19).
@@ -72,6 +113,7 @@ class PersonSummary {
     this.careStatus,
     this.careReviewDueAt,
     this.careEvidenceDocId,
+    this.idDocument,
   });
 
   final String personId;
@@ -105,6 +147,9 @@ class PersonSummary {
 
   /// Documento de respaldo vigente del cuidado (categoría respaldo_cuidado).
   final String? careEvidenceDocId;
+
+  /// Documento de identidad (opcional; viaja en FHIR como Patient.identifier).
+  final IdDocument? idDocument;
 }
 
 /// Quién tiene acceso a la historia de una persona (un consentimiento).
@@ -116,6 +161,7 @@ class AccessGrant {
     required this.basis,
     required this.active,
     this.validUntil,
+    this.verificationLevel = 0,
   });
 
   final String consentId;
@@ -125,15 +171,18 @@ class AccessGrant {
   final bool active;
   final DateTime? validUntil;
 
+  /// 0 confianza familiar, 1 cuenta Google, 2 documento + selfie (D25).
+  final int verificationLevel;
+
   /// El acceso de la persona a su propia historia no se puede revocar.
   bool get revocable => active && basis != 'self';
 
   String get roleLabel => switch (role) {
-        'owner' => 'Dueño de la historia',
-        'guardian' => 'Acudiente',
-        'caregiver' => 'Cuidador',
-        _ => 'Solo lectura',
-      };
+    'owner' => 'Dueño de la historia',
+    'guardian' => 'Acudiente',
+    'caregiver' => 'Cuidador',
+    _ => 'Solo lectura',
+  };
 }
 
 /// Aviso del núcleo que genera el servidor (por ahora: mayoría de edad, D18).
@@ -186,6 +235,9 @@ abstract interface class HouseholdRepository {
   /// Da acceso a otro adulto activo del núcleo (solo quien administra la historia).
   /// [asCaregiver]: como cuidador (ver, agregar y compartir con el médico), solo para adultos (D19).
   Future<void> grantAccess({required String personId, required String granteeUid, bool asCaregiver = false});
+
+  /// Guarda o borra (null) el documento de identidad de la persona (requiere permiso de escribir).
+  Future<void> setIdDocument({required String personId, IdDocument? document});
 
   /// Crea la historia de un adulto a cargo; quien la crea queda como cuidador. Devuelve su id.
   Future<String> createCaredAdult({required String householdId, required PersonInput person, required String basis});

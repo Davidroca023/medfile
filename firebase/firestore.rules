@@ -46,6 +46,21 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasAny(keys);
     }
 
+    // Administrador de MedFile (D25): documento admins/{uid}, creado a mano en la consola.
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Documento de identidad de la persona (D25): opcional; si está, tipo colombiano y número.
+    function validIdentifier(d) {
+      return !('identifier' in d) || d.identifier == null || (
+        d.identifier is map
+        && d.identifier.keys().hasOnly(['type', 'number'])
+        && d.identifier.type in ['RC', 'TI', 'CC', 'CE', 'PA', 'PPT']
+        && d.identifier.number is string
+        && d.identifier.number.matches('^[A-Za-z0-9]{3,20}$'));
+    }
+
     // ---------- Cuentas ----------
 
     // La app solo escribe datos de identidad y preferencias; a qué persona y núcleo
@@ -85,7 +100,8 @@ service cloud.firestore {
       // Crear o borrar personas y cambiar quién accede: solo el servidor (Fase 1.2).
       allow create, delete: if false;
       allow update: if hasPerm(grantIn(resource.data.get('acl', {})), 'write')
-        && !changes(['acl', 'linkedUid', 'householdId', 'lifecycle', 'comingOfAge', 'care']);
+        && !changes(['acl', 'linkedUid', 'householdId', 'lifecycle', 'comingOfAge', 'care'])
+        && validIdentifier(request.resource.data);
 
       // Consentimientos: los ve quien administra la historia y el propio beneficiario.
       // Los crea y modifica solo el servidor.
@@ -134,6 +150,32 @@ service cloud.firestore {
           && hasPerm(grantIn(personAcl(pid)), 'write')
           && fullScope(grantIn(personAcl(pid)));
       }
+    }
+
+    // ---------- Identidad y verificación (D25) ----------
+
+    // Saber si soy administrador; nadie los crea desde la app.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Solicitud de verificación de cada cuenta: la ve la propia cuenta y el administrador.
+    // El resultado (status, level) lo escribe solo el servidor.
+    match /identityChecks/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow write: if false;
+    }
+
+    // Entidades (nivel 3) y proveedores de software (D23): solo el administrador las ve;
+    // los cambios pasan por Cloud Functions.
+    match /organizations/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /apiClients/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // ---------- Auditoría ----------

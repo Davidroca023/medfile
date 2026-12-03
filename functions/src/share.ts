@@ -189,7 +189,8 @@ export async function openShareLink(
   }
 
   return {
-    person: { fullName: person.fullName ?? '', birthDate: person.birthDate ?? null, sexAtBirth: person.sexAtBirth ?? null },
+    person: { fullName: person.fullName ?? '', birthDate: person.birthDate ?? null, sexAtBirth: person.sexAtBirth ?? null,
+      identifier: person.identifier ?? null },
     expiresAt: iso(l.expiresAt),
     documents,
     records,

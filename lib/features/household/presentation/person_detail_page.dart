@@ -7,11 +7,14 @@ import '../../ai/presentation/review_page.dart' show pendingProposalsProvider;
 import '../../auth/presentation/auth_providers.dart';
 import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/records_page.dart' show recordIcon;
+import '../../../core/router.dart' show Routes;
 import '../../export/presentation/export_pdf.dart';
+import '../../identity/presentation/verify_identity_page.dart';
 import '../domain/household.dart';
 import 'care_widgets.dart';
 import 'coming_of_age_widgets.dart';
 import 'household_providers.dart';
+import 'id_document_widgets.dart';
 
 /// Ficha de una persona: acceso a sus documentos y quién puede ver su historia.
 class PersonDetailPage extends ConsumerWidget {
@@ -41,20 +44,27 @@ class PersonDetailPage extends ConsumerWidget {
     }
   }
 
-  Future<void> _grant(BuildContext context, WidgetRef ref, List<HouseholdMember> candidates,
-      {bool adult = false}) async {
+  Future<void> _grant(
+    BuildContext context,
+    WidgetRef ref,
+    List<HouseholdMember> candidates, {
+    bool adult = false,
+  }) async {
     final chosen = await showModalBottomSheet<HouseholdMember>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const ListTile(title: Text('¿A quién quieres dar acceso?')),
-          for (final m in candidates)
-            ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: Text(m.displayName),
-              onTap: () => Navigator.pop(ctx, m),
-            ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(title: Text('¿A quién quieres dar acceso?')),
+            for (final m in candidates)
+              ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(m.displayName),
+                onTap: () => Navigator.pop(ctx, m),
+              ),
+          ],
+        ),
       ),
     );
     if (chosen == null || !context.mounted) return;
@@ -64,20 +74,23 @@ class PersonDetailPage extends ConsumerWidget {
       final kind = await showModalBottomSheet<bool>(
         context: context,
         builder: (ctx) => SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListTile(title: Text('¿Qué acceso le das a ${chosen.displayName}?')),
-            ListTile(
-              leading: const Icon(Icons.edit_note),
-              title: const Text('Ver y agregar información'),
-              onTap: () => Navigator.pop(ctx, false),
-            ),
-            ListTile(
-              leading: const Icon(Icons.volunteer_activism_outlined),
-              title: const Text('Cuidador'),
-              subtitle: const Text('Además puede compartir tu historia con el médico'),
-              onTap: () => Navigator.pop(ctx, true),
-            ),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(title: Text('¿Qué acceso le das a ${chosen.displayName}?')),
+              ListTile(
+                leading: const Icon(Icons.edit_note),
+                title: const Text('Ver y agregar información'),
+                onTap: () => Navigator.pop(ctx, false),
+              ),
+              ListTile(
+                leading: const Icon(Icons.volunteer_activism_outlined),
+                title: const Text('Cuidador'),
+                subtitle: const Text('Además puede compartir tu historia con el médico'),
+                onTap: () => Navigator.pop(ctx, true),
+              ),
+            ],
+          ),
         ),
       );
       if (kind == null) return;
@@ -100,7 +113,10 @@ class PersonDetailPage extends ConsumerWidget {
     final access = ref.watch(personAccessProvider(personId));
     final members = ref.watch(householdMembersProvider).value ?? const [];
     final myUid = ref.watch(authStateProvider).value?.uid;
-    final nameOf = {for (final m in members) if (m.uid != null) m.uid!: m.displayName};
+    final nameOf = {
+      for (final m in members)
+        if (m.uid != null) m.uid!: m.displayName,
+    };
 
     return Scaffold(
       appBar: AppBar(title: Text(person.value?.fullName ?? 'Persona')),
@@ -121,8 +137,11 @@ class PersonDetailPage extends ConsumerWidget {
           // Adultos activos del núcleo que hoy no tienen acceso (para "Dar acceso").
           final candidates = [
             for (final m in members)
-              if (m.uid != null && !m.invited && m.role != MemberRole.dependent &&
-                  m.uid != myUid && !withAccess.contains(m.uid))
+              if (m.uid != null &&
+                  !m.invited &&
+                  m.role != MemberRole.dependent &&
+                  m.uid != myUid &&
+                  !withAccess.contains(m.uid))
                 m,
           ];
           return ListView(
@@ -131,6 +150,9 @@ class PersonDetailPage extends ConsumerWidget {
                 title: Text(p.fullName, style: Theme.of(context).textTheme.titleLarge),
                 subtitle: Text('Fecha de nacimiento: ${p.birthDate}'),
               ),
+              IdDocumentTile(person: p),
+              if (p.isMe) MyIdentityTile(onOpen: () => context.push(Routes.verifyIdentity)),
+              CaregiverVerifyHint(person: p, onOpen: () => context.push(Routes.verifyIdentity)),
               ComingOfAgeCard(person: p),
               CareCard(person: p),
               CareSummaryTile(person: p),
@@ -223,27 +245,39 @@ class PersonDetailPage extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.error_outline),
                   // Solo el código técnico del error, sin datos de la persona.
-                  subtitle: Text('No se pudo cargar la lista de accesos '
-                      '(código: ${access.error is FirebaseException ? (access.error as FirebaseException).code : access.error.runtimeType}).'),
+                  subtitle: Text(
+                    'No se pudo cargar la lista de accesos '
+                    '(código: ${access.error is FirebaseException ? (access.error as FirebaseException).code : access.error.runtimeType}).',
+                  ),
                 )
               else if (grants.isEmpty)
-                const ListTile(
-                  subtitle: Text('No hay accesos activos registrados para esta persona.'),
-                ),
+                const ListTile(subtitle: Text('No hay accesos activos registrados para esta persona.')),
               for (final g in grants)
                 ListTile(
                   leading: const Icon(Icons.verified_user_outlined),
-                  title: Text(g.granteeUid == myUid ? 'Tú' : (nameOf[g.granteeUid] ?? 'Otra cuenta')),
-                  subtitle: Text([
-                    g.roleLabel,
-                    if (g.validUntil != null)
-                      'hasta ${g.validUntil!.day}/${g.validUntil!.month}/${g.validUntil!.year}',
-                  ].join(' · ')),
+                  title: Row(
+                    children: [
+                      Flexible(child: Text(g.granteeUid == myUid ? 'Tú' : (nameOf[g.granteeUid] ?? 'Otra cuenta'))),
+                      if (g.verificationLevel >= 2) ...[const SizedBox(width: 6), const VerifiedBadge()],
+                    ],
+                  ),
+                  subtitle: Text(
+                    [
+                      g.roleLabel,
+                      if (g.verificationLevel >= 2) 'identidad verificada',
+                      if (g.validUntil != null)
+                        'hasta ${g.validUntil!.day}/${g.validUntil!.month}/${g.validUntil!.year}',
+                    ].join(' · '),
+                  ),
                   // Quita accesos quien administra la historia; cualquiera puede renunciar al suyo.
                   trailing: g.revocable && (p.canManage || g.granteeUid == myUid)
                       ? TextButton(
-                          onPressed: () => _revoke(context, ref, g,
-                              g.granteeUid == myUid ? 'Tú' : (nameOf[g.granteeUid] ?? 'Esa cuenta')),
+                          onPressed: () => _revoke(
+                            context,
+                            ref,
+                            g,
+                            g.granteeUid == myUid ? 'Tú' : (nameOf[g.granteeUid] ?? 'Esa cuenta'),
+                          ),
                           child: const Text('Quitar'),
                         )
                       : null,
@@ -286,20 +320,23 @@ class _ExportTileState extends ConsumerState<_ExportTile> {
     final fhir = await showModalBottomSheet<bool>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.picture_as_pdf_outlined),
-            title: const Text('PDF (para leer)'),
-            subtitle: const Text('Resumen para guardar, imprimir o enviar a una persona.'),
-            onTap: () => Navigator.pop(ctx, false),
-          ),
-          ListTile(
-            leading: const Icon(Icons.data_object),
-            title: const Text('FHIR (para sistemas de salud)'),
-            subtitle: const Text('Archivo estándar que una clínica o un software médico puede importar.'),
-            onTap: () => Navigator.pop(ctx, true),
-          ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined),
+              title: const Text('PDF (para leer)'),
+              subtitle: const Text('Resumen para guardar, imprimir o enviar a una persona.'),
+              onTap: () => Navigator.pop(ctx, false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.data_object),
+              title: const Text('FHIR (para sistemas de salud)'),
+              subtitle: const Text('Archivo estándar que una clínica o un software médico puede importar.'),
+              onTap: () => Navigator.pop(ctx, true),
+            ),
+          ],
+        ),
       ),
     );
     if (fhir == null || !mounted) return;
@@ -310,8 +347,9 @@ class _ExportTileState extends ConsumerState<_ExportTile> {
       // Solo el tipo de error, nunca datos médicos (invariante 4).
       debugPrint('Exportar historia falló: ${e.runtimeType}');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('No se pudo generar el archivo (${e.runtimeType}). Inténtalo de nuevo.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo generar el archivo (${e.runtimeType}). Inténtalo de nuevo.')),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -320,12 +358,12 @@ class _ExportTileState extends ConsumerState<_ExportTile> {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        leading: const Icon(Icons.ios_share),
-        title: const Text('Exportar historia'),
-        subtitle: const Text('PDF para leer o FHIR para sistemas de salud. No incluye documentos sensibles.'),
-        trailing: _busy
-            ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.chevron_right),
-        onTap: _busy ? null : _export,
-      );
+    leading: const Icon(Icons.ios_share),
+    title: const Text('Exportar historia'),
+    subtitle: const Text('PDF para leer o FHIR para sistemas de salud. No incluye documentos sensibles.'),
+    trailing: _busy
+        ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+        : const Icon(Icons.chevron_right),
+    onTap: _busy ? null : _export,
+  );
 }

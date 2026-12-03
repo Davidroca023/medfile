@@ -16,6 +16,16 @@ typedef Json = Map<String, Object?>;
 const _loinc = 'http://loinc.org';
 const _icd10 = 'http://hl7.org/fhir/sid/icd-10';
 
+/// Tipo de documento → código HL7 v2-0203 (D25). Los de HL7 Colombia Core llegan con 6.2.
+const idTypeV2 = {
+  IdType.RC: 'BCT',
+  IdType.TI: 'NI',
+  IdType.CC: 'NI',
+  IdType.CE: 'PRC',
+  IdType.PA: 'PPN',
+  IdType.PPT: 'PRC',
+};
+
 /// LOINC y unidad UCUM de cada indicador de crecimiento.
 const growthLoinc = {
   GrowthIndicator.weight: ('29463-7', 'Peso corporal', 'kg'),
@@ -64,7 +74,10 @@ Json buildFhirBundle({
   final entries = <Json>[];
   Json add(Json resource) {
     final rid = id();
-    entries.add({'fullUrl': 'urn:uuid:$rid', 'resource': {'resourceType': resource['resourceType'], 'id': rid, ...resource}});
+    entries.add({
+      'fullUrl': 'urn:uuid:$rid',
+      'resource': {'resourceType': resource['resourceType'], 'id': rid, ...resource},
+    });
     return resource;
   }
 
@@ -75,9 +88,12 @@ Json buildFhirBundle({
 
   String? date(Object? v) => v is DateTime ? fhirDate(v) : null;
   Json concept(String text, {String? icd10}) => {
-        if (str(icd10) case final code?) 'coding': [{'system': _icd10, 'code': code}],
-        'text': text,
-      };
+    if (str(icd10) case final code?)
+      'coding': [
+        {'system': _icd10, 'code': code},
+      ],
+    'text': text,
+  };
 
   // Paciente.
   final patientId = id();
@@ -86,7 +102,22 @@ Json buildFhirBundle({
     'resource': {
       'resourceType': 'Patient',
       'id': patientId,
-      'name': [{'text': person.fullName}],
+      if (person.idDocument case final d?)
+        'identifier': [
+          {
+            'use': 'official',
+            'type': {
+              'coding': [
+                {'system': 'http://terminology.hl7.org/CodeSystem/v2-0203', 'code': idTypeV2[d.type]},
+              ],
+              'text': d.type.label,
+            },
+            'value': d.number,
+          },
+        ],
+      'name': [
+        {'text': person.fullName},
+      ],
       if (const {'female', 'male', 'other'}.contains(person.sexAtBirth)) 'gender': person.sexAtBirth,
       if (DateTime.tryParse(person.birthDate) case final b?) 'birthDate': fhirDate(b),
     },
@@ -104,11 +135,16 @@ Json buildFhirBundle({
       if (reaction != null || severity != null)
         'reaction': [
           {
-            'manifestation': [{'text': reaction ?? 'No especificada'}],
+            'manifestation': [
+              {'text': reaction ?? 'No especificada'},
+            ],
             if (const {'mild', 'moderate', 'severe'}.contains(severity)) 'severity': severity,
-          }
+          },
         ],
-      if (str(r.values['notes']) case final n?) 'note': [{'text': n}],
+      if (str(r.values['notes']) case final n?)
+        'note': [
+          {'text': n},
+        ],
     });
   }
 
@@ -121,10 +157,15 @@ Json buildFhirBundle({
       'status': active ? 'active' : (end != null ? 'completed' : 'unknown'),
       'medicationCodeableConcept': {'text': str(r.values['name']) ?? 'Sin nombre'},
       'subject': patient,
-      if (start != null || end != null)
-        'effectivePeriod': {'start': ?start, if (!active) 'end': ?end},
-      if (dosage.isNotEmpty) 'dosage': [{'text': dosage}],
-      if (str(r.values['notes']) case final n?) 'note': [{'text': n}],
+      if (start != null || end != null) 'effectivePeriod': {'start': ?start, if (!active) 'end': ?end},
+      if (dosage.isNotEmpty)
+        'dosage': [
+          {'text': dosage},
+        ],
+      if (str(r.values['notes']) case final n?)
+        'note': [
+          {'text': n},
+        ],
     });
   }
 
@@ -134,12 +175,17 @@ Json buildFhirBundle({
       'resourceType': 'Condition',
       if (const {'active', 'resolved'}.contains(status))
         'clinicalStatus': {
-          'coding': [{'system': 'http://terminology.hl7.org/CodeSystem/condition-clinical', 'code': status}],
+          'coding': [
+            {'system': 'http://terminology.hl7.org/CodeSystem/condition-clinical', 'code': status},
+          ],
         },
       'code': concept(str(r.values['name']) ?? 'Sin nombre', icd10: r.values['icd10'] as String?),
       'subject': patient,
       'onsetDateTime': ?date(r.values['onsetDate']),
-      if (str(r.values['notes']) case final n?) 'note': [{'text': n}],
+      if (str(r.values['notes']) case final n?)
+        'note': [
+          {'text': n},
+        ],
     });
   }
 
@@ -152,8 +198,14 @@ Json buildFhirBundle({
       'patient': patient,
       if (d != null) 'occurrenceDateTime': d else 'occurrenceString': 'Fecha desconocida',
       'lotNumber': ?str(r.values['lot']),
-      if (str(r.values['doseNumber']) case final dose?) 'protocolApplied': [{'doseNumberString': dose}],
-      if (str(r.values['notes']) case final n?) 'note': [{'text': n}],
+      if (str(r.values['doseNumber']) case final dose?)
+        'protocolApplied': [
+          {'doseNumberString': dose},
+        ],
+      if (str(r.values['notes']) case final n?)
+        'note': [
+          {'text': n},
+        ],
     });
   }
 
@@ -173,7 +225,7 @@ Json buildFhirBundle({
         {
           'code': concept(str(r.values['condition']) ?? 'Sin nombre', icd10: r.values['icd10'] as String?),
           'onsetString': ?str(r.values['ageAtOnset']),
-        }
+        },
       ],
     });
   }
@@ -184,10 +236,20 @@ Json buildFhirBundle({
       'resourceType': 'Observation',
       'status': 'final',
       'category': [_category('vital-signs')],
-      'code': {'coding': [{'system': _loinc, 'code': code, 'display': display}], 'text': display},
+      'code': {
+        'coding': [
+          {'system': _loinc, 'code': code, 'display': display},
+        ],
+        'text': display,
+      },
       'subject': patient,
       'effectiveDateTime': fhirDate(m.date),
-      'valueQuantity': {'value': double.parse(m.value.toStringAsFixed(2)), 'unit': unit, 'system': 'http://unitsofmeasure.org', 'code': unit},
+      'valueQuantity': {
+        'value': double.parse(m.value.toStringAsFixed(2)),
+        'unit': unit,
+        'system': 'http://unitsofmeasure.org',
+        'code': unit,
+      },
     });
   }
 
@@ -208,10 +270,10 @@ Json buildFhirBundle({
           'interpretation': [
             {
               'coding': [
-                {'system': 'http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation', 'code': code}
+                {'system': 'http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation', 'code': code},
               ],
               'text': l.flag.label,
-            }
+            },
           ],
         if (l.refLow != null || l.refHigh != null || str(l.refText) != null)
           'referenceRange': [
@@ -219,7 +281,7 @@ Json buildFhirBundle({
               if (l.refLow != null) 'low': qty(l.refLow!),
               if (l.refHigh != null) 'high': qty(l.refHigh!),
               'text': ?str(l.refText),
-            }
+            },
           ],
       });
     }
@@ -232,11 +294,16 @@ Json buildFhirBundle({
       'type': {'text': d.subtype ?? d.categoryInfo.label},
       'subject': patient,
       'date': DateTime.utc(d.examDate.year, d.examDate.month, d.examDate.day, 12).toIso8601String(),
-      if (str(d.institution) case final inst?) 'author': [{'display': inst}],
+      if (str(d.institution) case final inst?)
+        'author': [
+          {'display': inst},
+        ],
       'description': d.title,
       // Solo la ficha: el archivo no sale del teléfono en esta exportación.
       'content': [
-        {'attachment': {'title': d.title, if (d.files.isNotEmpty) 'contentType': d.files.first.mimeType}}
+        {
+          'attachment': {'title': d.title, if (d.files.isNotEmpty) 'contentType': d.files.first.mimeType},
+        },
       ],
     });
   }
@@ -252,7 +319,7 @@ Json buildFhirBundle({
 }
 
 Json _category(String code) => {
-      'coding': [
-        {'system': 'http://terminology.hl7.org/CodeSystem/observation-category', 'code': code}
-      ],
-    };
+  'coding': [
+    {'system': 'http://terminology.hl7.org/CodeSystem/observation-category', 'code': code},
+  ],
+};

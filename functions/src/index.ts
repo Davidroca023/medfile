@@ -15,6 +15,7 @@ import * as invitations from './invitations.js';
 import * as lifecycle from './lifecycle.js';
 import * as care from './care.js';
 import * as notify from './notify.js';
+import * as identity from './identity.js';
 import * as apiAuth from './api/auth.js';
 import { handleApi } from './api/server.js';
 import { enforce, LIMITS, purgeRateLimits } from './ratelimit.js';
@@ -86,6 +87,7 @@ export const purgeTrash = onSchedule({ schedule: 'every day 03:00', timeZone: 'A
   });
   logger.info('purgeTrash', { purged }); // solo un conteo, sin datos médicos
   logger.info('purgeRateLimits', { removed: await purgeRateLimits(db()) });
+  logger.info('purgeIdentityUploads', { removed: await identity.purgeIdentityUploads(db(), identityFiles()) });
 });
 /** Al eliminar un síntoma, se borra su nota de voz (la app no puede borrar en Storage). */
 export const onSymptomDeleted = onDocumentDeleted('persons/{pid}/symptoms/{sid}', async (event) => {
@@ -258,3 +260,39 @@ export const revokeClientAccess = onCall(CALLABLE, (req) =>
 
 export const listAccessLog = onCall(CALLABLE, (req) =>
   run(() => apiAuth.listAccessLog(db(), requireUid(req), req.data ?? {})));
+// ---------- Identidad y verificación (Fase 6.3, D25) ----------
+
+const identityFiles = (): identity.IdentityFiles => {
+  const bucket = getStorage().bucket();
+  return {
+    exists: async (path) => (await bucket.file(path).exists())[0],
+    deletePrefix: async (prefix) => { await bucket.deleteFiles({ prefix, force: true }); },
+    list: async (prefix) => (await bucket.getFiles({ prefix }))[0]
+      .map((f) => ({ path: f.name, created: new Date(String(f.metadata.timeCreated)) })),
+  };
+};
+
+export const submitIdentityCheck = onCall(CALLABLE, (req) =>
+  run(async () => {
+    const uid = requireUid(req);
+    await enforce(db(), `identity:${uid}`, LIMITS.codePerUser);
+    const r = await identity.submitIdentityCheck(db(), identityFiles(), uid, req.data ?? {});
+    logger.info('submitIdentityCheck', { status: r.status }); // sin nombres ni números de documento
+    return r;
+  }));
+
+export const reviewIdentityCheck = onCall(CALLABLE, (req) =>
+  run(async () => {
+    const r = await identity.reviewIdentityCheck(db(), identityFiles(), requireUid(req), req.data ?? {});
+    logger.info('reviewIdentityCheck', r);
+    return r;
+  }));
+
+export const upsertOrganization = onCall(CALLABLE, (req) =>
+  run(() => identity.upsertOrganization(db(), requireUid(req), req.data ?? {})));
+
+export const setOrganizationStatus = onCall(CALLABLE, (req) =>
+  run(() => identity.setOrganizationStatus(db(), requireUid(req), req.data ?? {})));
+
+export const setApiClientStatus = onCall(CALLABLE, (req) =>
+  run(() => identity.setApiClientStatus(db(), requireUid(req), req.data ?? {})));

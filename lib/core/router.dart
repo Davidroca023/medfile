@@ -27,6 +27,8 @@ import '../features/household/presentation/family_page.dart';
 import '../features/household/presentation/household_providers.dart';
 import '../features/household/presentation/invite_spouse_page.dart';
 import '../features/household/presentation/person_detail_page.dart';
+import '../features/identity/presentation/admin_page.dart';
+import '../features/identity/presentation/verify_identity_page.dart';
 
 abstract final class Routes {
   static const signIn = '/login';
@@ -37,6 +39,8 @@ abstract final class Routes {
   static const addPerson = '/agregar-persona';
   static const inviteSpouse = '/invitar';
   static const addCaredAdult = '/agregar-adulto-a-cargo';
+  static const verifyIdentity = '/verificar-identidad';
+  static const admin = '/administracion';
   static String person(String personId) => '/persona/$personId';
 }
 
@@ -91,6 +95,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.addPerson, builder: (_, _) => const AddPersonPage()),
       GoRoute(path: Routes.inviteSpouse, builder: (_, _) => const InviteSpousePage()),
       GoRoute(path: Routes.addCaredAdult, builder: (_, _) => const AddCaredAdultPage()),
+      GoRoute(path: Routes.verifyIdentity, builder: (_, _) => const VerifyIdentityPage()),
+      GoRoute(path: Routes.admin, builder: (_, _) => const AdminPage()),
       GoRoute(
         path: '/persona/:pid',
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['pid']!),
@@ -125,10 +131,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: ':labKey',
-                builder: (_, state) => LabTrendPage(
-                  personId: state.pathParameters['pid']!,
-                  labKey: state.pathParameters['labKey']!,
-                ),
+                builder: (_, state) =>
+                    LabTrendPage(personId: state.pathParameters['pid']!, labKey: state.pathParameters['labKey']!),
               ),
             ],
           ),

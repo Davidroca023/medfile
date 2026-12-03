@@ -33,9 +33,11 @@ decisión o acción del PO antes de empezar.
 
 ## 6.3 Identidad y verificación
 
-- [ ] Nivel 2: documento de identidad y selfie para cuidadores y para quien cumple 18 años.
-- [ ] Nivel 3: verificación de profesionales (ReTHUS) y entidades (RUES), con panel de administrador.
-- [ ] Guardar el documento de identidad de cada persona (lo pide también 6.2).
+- [x] Nivel 2: documento de identidad y selfie, revisión manual por el administrador (D25). Opcional;
+      decidir en 6.5 si se vuelve obligatorio para cuidadores.
+- [x] Nivel 3: entidades (NIT/RUES) y proveedores de software en el panel de administrador (D25).
+      Sin cuentas de médicos (entran por su software).
+- [x] Guardar el documento de identidad de cada persona; va en FHIR como Patient.identifier (D25).
 
 ## 6.4 Seguridad y operación (obligatorio antes de datos reales)
 

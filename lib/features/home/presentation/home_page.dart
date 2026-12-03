@@ -10,6 +10,7 @@ import '../../household/domain/household.dart';
 import '../../household/presentation/care_widgets.dart';
 import '../../household/presentation/coming_of_age_widgets.dart';
 import '../../household/presentation/household_providers.dart';
+import '../../identity/presentation/identity_providers.dart';
 import '../../notifications/push_service.dart';
 
 /// Inicio: personas del núcleo familiar.
@@ -21,6 +22,7 @@ class HomePage extends ConsumerWidget {
     final info = ref.watch(appInfoProvider);
     final members = ref.watch(householdMembersProvider);
     ref.watch(aiEnabledProvider); // mantiene actualizado el menú de opciones
+    final isAdmin = ref.watch(isAdminProvider).value ?? false;
     ref.watch(pushRegistrationProvider); // registra este teléfono para avisos (D20)
 
     return Scaffold(
@@ -31,6 +33,8 @@ class HomePage extends ConsumerWidget {
             tooltip: 'Opciones',
             onSelected: (v) {
               if (v == 'ai') toggleAi(context, ref, !(ref.read(aiEnabledProvider).value ?? false));
+              if (v == 'identity') context.push(Routes.verifyIdentity);
+              if (v == 'admin') context.push(Routes.admin);
             },
             itemBuilder: (_) => [
               CheckedPopupMenuItem(
@@ -38,6 +42,8 @@ class HomePage extends ConsumerWidget {
                 checked: ref.read(aiEnabledProvider).value ?? false,
                 child: const Text('Lectura de documentos con IA'),
               ),
+              const PopupMenuItem(value: 'identity', child: Text('Verificar mi identidad')),
+              if (isAdmin) const PopupMenuItem(value: 'admin', child: Text('Administración')),
             ],
           ),
           IconButton(
@@ -55,34 +61,37 @@ class HomePage extends ConsumerWidget {
         onPressed: () => showModalBottomSheet<void>(
           context: context,
           builder: (ctx) => SafeArea(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              ListTile(
-                leading: const Icon(Icons.child_care),
-                title: const Text('Agregar un menor'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  context.push(Routes.addPerson);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.elderly),
-                title: const Text('Agregar un adulto a cargo'),
-                subtitle: const Text('Por ejemplo, un abuelo que acompañas con su salud'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  context.push(Routes.addCaredAdult);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.favorite_outline),
-                title: const Text('Invitar a otro adulto acudiente'),
-                subtitle: const Text('Por ejemplo, tu pareja'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  context.push(Routes.inviteSpouse);
-                },
-              ),
-            ]),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.child_care),
+                  title: const Text('Agregar un menor'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    context.push(Routes.addPerson);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.elderly),
+                  title: const Text('Agregar un adulto a cargo'),
+                  subtitle: const Text('Por ejemplo, un abuelo que acompañas con su salud'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    context.push(Routes.addCaredAdult);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.favorite_outline),
+                  title: const Text('Invitar a otro adulto acudiente'),
+                  subtitle: const Text('Por ejemplo, tu pareja'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    context.push(Routes.inviteSpouse);
+                  },
+                ),
+              ],
+            ),
           ),
         ),
         icon: const Icon(Icons.person_add_alt_1),
@@ -104,21 +113,25 @@ class HomePage extends ConsumerWidget {
               ListTile(
                 leading: CircleAvatar(child: Text(m.displayName.isEmpty ? '?' : m.displayName[0])),
                 title: Text(m.displayName),
-                subtitle: Text(m.invited
-                    ? 'Invitación pendiente'
-                    : switch (m.role) {
-                        MemberRole.guardian => 'Acudiente',
-                        MemberRole.adult => 'Adulto',
-                        MemberRole.dependent => 'Menor a cargo',
-                        MemberRole.cared => 'Adulto a cargo',
-                      }),
+                subtitle: Text(
+                  m.invited
+                      ? 'Invitación pendiente'
+                      : switch (m.role) {
+                          MemberRole.guardian => 'Acudiente',
+                          MemberRole.adult => 'Adulto',
+                          MemberRole.dependent => 'Menor a cargo',
+                          MemberRole.cared => 'Adulto a cargo',
+                        },
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(Routes.person(m.personId)),
               ),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text('Ambiente: ${info.flavor.name} · Firebase: ${info.firebaseProjectId}',
-                  style: Theme.of(context).textTheme.bodySmall),
+              child: Text(
+                'Ambiente: ${info.flavor.name} · Firebase: ${info.firebaseProjectId}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
           ],
         ),

@@ -27,7 +27,7 @@ export async function loadHistory(db: Firestore, personId: string, scope: FhirSc
   const data = person.data()!;
   return {
     personId,
-    person: { fullName: data.fullName, birthDate: data.birthDate, sexAtBirth: data.sexAtBirth },
+    person: { fullName: data.fullName, birthDate: data.birthDate, sexAtBirth: data.sexAtBirth, identifier: data.identifier },
     allergies, medications, conditions, immunizations, familyHistory, observations, documents,
   };
 }

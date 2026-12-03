@@ -5,6 +5,11 @@
 'use strict';
 
 const FHIR_ICD10 = 'http://hl7.org/fhir/sid/icd-10';
+// Tipo de documento → código HL7 v2-0203 y nombre (D25).
+const FHIR_ID_TYPES = {
+  RC: ['BCT', 'Registro civil'], TI: ['NI', 'Tarjeta de identidad'], CC: ['NI', 'Cédula de ciudadanía'],
+  CE: ['PRC', 'Cédula de extranjería'], PA: ['PPN', 'Pasaporte'], PPT: ['PRC', 'Permiso por protección temporal'],
+};
 
 // eslint-disable-next-line no-unused-vars
 function buildFhirBundle(data, categoryLabels) {
@@ -24,11 +29,18 @@ function buildFhirBundle(data, categoryLabels) {
   });
 
   const p = data.person;
+  const idType = p.identifier && FHIR_ID_TYPES[p.identifier.type];
+  const idNumber = p.identifier && txt(p.identifier.number);
   const patientId = uuid();
   entries.push({
     fullUrl: `urn:uuid:${patientId}`,
     resource: clean({
       resourceType: 'Patient', id: patientId,
+      identifier: idType && idNumber ? [{
+        use: 'official',
+        type: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/v2-0203', code: idType[0] }], text: idType[1] },
+        value: idNumber,
+      }] : null,
       name: [{ text: p.fullName }],
       gender: ['female', 'male', 'other'].includes(p.sexAtBirth) ? p.sexAtBirth : null,
       birthDate: day(p.birthDate),

@@ -71,7 +71,8 @@ const join = (...parts) => parts.filter((p) => p && String(p).trim()).join(' · 
 function render(data) {
   const p = data.person;
   $('person-name').textContent = p.fullName;
-  $('person-meta').textContent = join(p.birthDate && `Nació el ${fmtDate(p.birthDate)} (${ageFrom(p.birthDate)})`, SEX[p.sexAtBirth]);
+  $('person-meta').textContent = join(p.birthDate && `Nació el ${fmtDate(p.birthDate)} (${ageFrom(p.birthDate)})`, SEX[p.sexAtBirth],
+    p.identifier && p.identifier.number && `${p.identifier.type} ${p.identifier.number}`);
   $('expires').textContent = `Este enlace vence el ${new Date(data.expiresAt).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' })}`;
 
   const r = data.records || {};
