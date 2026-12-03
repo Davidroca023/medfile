@@ -244,10 +244,12 @@ class _ExportTileState extends ConsumerState<_ExportTile> {
     setState(() => _busy = true);
     try {
       await exportAndShareHistory(ref, widget.person);
-    } catch (_) {
+    } catch (e) {
+      // Solo el tipo de error, nunca datos médicos (invariante 4).
+      debugPrint('Exportar PDF falló: ${e.runtimeType}');
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('No se pudo generar el PDF. Inténtalo de nuevo.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('No se pudo generar el PDF (${e.runtimeType}). Inténtalo de nuevo.')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

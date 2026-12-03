@@ -13,24 +13,26 @@ import '../../clinical/presentation/clinical_providers.dart';
 import '../../documents/presentation/documents_providers.dart';
 import '../../growth/presentation/growth_providers.dart';
 import '../../household/domain/household.dart';
+import '../../labs/domain/lab.dart';
 import '../../labs/presentation/lab_providers.dart';
 import '../domain/history_report.dart';
 
-/// Reúne los datos de la persona y arma el resumen.
+/// Reúne los datos de la persona (lectura única de cada colección) y arma el resumen.
+/// Lee de los repositorios y no de los providers autoDispose, que se descartan si nadie los escucha.
 Future<HistoryReport> loadHistoryReport(WidgetRef ref, PersonSummary person) async {
   final pid = person.personId;
+  final clinical = ref.read(clinicalRepositoryProvider);
   final records = {
-    for (final t in RecordType.values) t: await ref.read(clinicalRecordsProvider((pid, t)).future),
+    for (final t in RecordType.values) t: await clinical.watch(pid, t).first,
   };
   return buildHistoryReport(
     person: person,
     records: records,
-    measurements: await ref.read(measurementsProvider(pid).future),
-    labs: await ref.read(labSeriesProvider(pid).future),
-    documents: await ref.read(documentsProvider(pid).future),
+    measurements: await ref.read(growthRepositoryProvider).watch(pid).first,
+    labs: groupLabResults(await ref.read(labRepositoryProvider).watch(pid).first),
+    documents: await ref.read(documentRepositoryProvider).watchDocuments(pid).first,
   );
 }
-
 /// Dibuja el resumen como PDF (A4/carta, fuentes estándar).
 Future<Uint8List> renderHistoryPdf(HistoryReport report) {
   final doc = pw.Document(title: 'Historia clínica - MedFile', creator: 'MedFile');
