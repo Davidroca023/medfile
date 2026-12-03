@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -10,28 +11,39 @@ import 'package:share_plus/share_plus.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/clinical_providers.dart';
+import '../../documents/domain/medical_document.dart';
 import '../../documents/presentation/documents_providers.dart';
+import '../../growth/domain/growth.dart';
 import '../../growth/presentation/growth_providers.dart';
 import '../../household/domain/household.dart';
 import '../../labs/domain/lab.dart';
 import '../../labs/presentation/lab_providers.dart';
+import '../domain/fhir_bundle.dart';
 import '../domain/history_report.dart';
 
-/// Reúne los datos de la persona (lectura única de cada colección) y arma el resumen.
+/// Datos de la persona leídos una vez (lectura única de cada colección).
 /// Lee de los repositorios y no de los providers autoDispose, que se descartan si nadie los escucha.
-Future<HistoryReport> loadHistoryReport(WidgetRef ref, PersonSummary person) async {
-  final pid = person.personId;
+typedef _HistoryData = (
+  Map<RecordType, List<ClinicalRecord>>,
+  List<Measurement>,
+  List<LabSeries>,
+  List<MedicalDocument>,
+);
+
+Future<_HistoryData> _loadData(WidgetRef ref, String pid) async {
   final clinical = ref.read(clinicalRepositoryProvider);
-  final records = {
-    for (final t in RecordType.values) t: await clinical.watch(pid, t).first,
-  };
-  return buildHistoryReport(
-    person: person,
-    records: records,
-    measurements: await ref.read(growthRepositoryProvider).watch(pid).first,
-    labs: groupLabResults(await ref.read(labRepositoryProvider).watch(pid).first),
-    documents: await ref.read(documentRepositoryProvider).watchDocuments(pid).first,
+  return (
+    {for (final t in RecordType.values) t: await clinical.watch(pid, t).first},
+    await ref.read(growthRepositoryProvider).watch(pid).first,
+    groupLabResults(await ref.read(labRepositoryProvider).watch(pid).first),
+    await ref.read(documentRepositoryProvider).watchDocuments(pid).first,
   );
+}
+
+Future<HistoryReport> loadHistoryReport(WidgetRef ref, PersonSummary person) async {
+  final (records, measurements, labs, documents) = await _loadData(ref, person.personId);
+  return buildHistoryReport(
+      person: person, records: records, measurements: measurements, labs: labs, documents: documents);
 }
 /// Dibuja el resumen como PDF (A4/carta, fuentes estándar).
 Future<Uint8List> renderHistoryPdf(HistoryReport report) {
@@ -95,15 +107,32 @@ Future<Uint8List> renderHistoryPdf(HistoryReport report) {
 Future<void> exportAndShareHistory(WidgetRef ref, PersonSummary person) async {
   final report = await loadHistoryReport(ref, person);
   final bytes = await renderHistoryPdf(report);
-  final now = report.generatedAt;
-  final stamp = '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}';
+  await _shareTemp(ref, 'MedFile_historia_${_stamp(report.generatedAt)}.pdf', bytes, 'application/pdf',
+      'Resumen de historia clínica');
+}
+
+/// Exporta la historia en FHIR R4 (D21): archivo .json para sistemas de salud.
+Future<void> exportAndShareFhir(WidgetRef ref, PersonSummary person) async {
+  final (records, measurements, labs, documents) = await _loadData(ref, person.personId);
+  final now = DateTime.now();
+  final bundle = buildFhirBundle(
+      person: person, records: records, measurements: measurements, labs: labs, documents: documents, now: now);
+  final bytes = utf8.encode(const JsonEncoder.withIndent('  ').convert(bundle));
+  await _shareTemp(ref, 'MedFile_historia_FHIR_${_stamp(now)}.json', bytes, 'application/fhir+json',
+      'Historia clínica (FHIR)');
+}
+
+String _stamp(DateTime d) =>
+    '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
+
+Future<void> _shareTemp(WidgetRef ref, String name, List<int> bytes, String mime, String subject) async {
   final dir = await getTemporaryDirectory();
-  final file = File('${dir.path}/MedFile_historia_$stamp.pdf');
+  final file = File('${dir.path}/$name');
   await file.writeAsBytes(bytes, flush: true);
   try {
     await ref.read(appLockProvider.notifier).withoutAutoLock(() => SharePlus.instance.share(ShareParams(
-          files: [XFile(file.path, mimeType: 'application/pdf')],
-          subject: 'Resumen de historia clínica',
+          files: [XFile(file.path, mimeType: mime)],
+          subject: subject,
         )));
   } finally {
     if (await file.exists()) await file.delete();

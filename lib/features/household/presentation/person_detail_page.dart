@@ -275,15 +275,35 @@ class _ExportTileState extends ConsumerState<_ExportTile> {
   bool _busy = false;
 
   Future<void> _export() async {
+    final fhir = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Icon(Icons.picture_as_pdf_outlined),
+            title: const Text('PDF (para leer)'),
+            subtitle: const Text('Resumen para guardar, imprimir o enviar a una persona.'),
+            onTap: () => Navigator.pop(ctx, false),
+          ),
+          ListTile(
+            leading: const Icon(Icons.data_object),
+            title: const Text('FHIR (para sistemas de salud)'),
+            subtitle: const Text('Archivo estándar que una clínica o un software médico puede importar.'),
+            onTap: () => Navigator.pop(ctx, true),
+          ),
+        ]),
+      ),
+    );
+    if (fhir == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      await exportAndShareHistory(ref, widget.person);
+      await (fhir ? exportAndShareFhir(ref, widget.person) : exportAndShareHistory(ref, widget.person));
     } catch (e) {
       // Solo el tipo de error, nunca datos médicos (invariante 4).
-      debugPrint('Exportar PDF falló: ${e.runtimeType}');
+      debugPrint('Exportar historia falló: ${e.runtimeType}');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('No se pudo generar el PDF (${e.runtimeType}). Inténtalo de nuevo.')));
+            content: Text('No se pudo generar el archivo (${e.runtimeType}). Inténtalo de nuevo.')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -292,12 +312,12 @@ class _ExportTileState extends ConsumerState<_ExportTile> {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        leading: const Icon(Icons.picture_as_pdf_outlined),
-        title: const Text('Exportar historia (PDF)'),
-        subtitle: const Text('Resumen para guardar o enviar. No incluye documentos sensibles.'),
+        leading: const Icon(Icons.ios_share),
+        title: const Text('Exportar historia'),
+        subtitle: const Text('PDF para leer o FHIR para sistemas de salud. No incluye documentos sensibles.'),
         trailing: _busy
             ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.ios_share),
+            : const Icon(Icons.chevron_right),
         onTap: _busy ? null : _export,
       );
 }
