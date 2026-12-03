@@ -90,11 +90,16 @@ foto, PDF o voz.
 
 No es un proceso especial: es un **consentimiento de acudiente que vence**.
 
-1. Una tarea programada diaria detecta cumpleaños próximos y avisa a los acudientes 60 días antes.
+1. Una tarea programada diaria (`comingOfAge`, 07:00 Bogotá) avisa a los acudientes a los **90, 60, 30,
+   15 y 5 días y el día** del cumpleaños (`households/{hid}/notices`, un documento por hito).
 2. La persona pasa a `lifecycle: transition_pending`.
-3. El acudiente envía una invitación al correo de la hija → ella inicia sesión con su Google →
-   se vincula (`linkedUid`) y pasa a `owner`.
-4. Ella decide si mantiene el acceso de sus padres (nuevo consentimiento `explicit_consent`) o lo revoca.
+3. Desde 90 días antes, un acudiente la invita (`inviteToOwnHistory`, invitación `relation: 'self'`) →
+   ella inicia sesión con su Google → se vincula (`linkedUid`), pasa a `owner` y su membresía a `adult`.
+4. Ella decide si mantiene el acceso de sus padres (`setParentsAccess`: nuevo consentimiento
+   `explicit_consent` con ver y editar, D13) o lo revoca. La patria potestad sigue hasta los 18.
+5. Si cumple 18 sin haber entrado, los acudientes conservan **solo lectura por 90 días**
+   (consentimiento `custody_transition`, rol `viewer`); después la historia queda guardada sin acceso
+   hasta que ella entre (un acudiente del núcleo puede seguir invitándola). Decisión D18.
 5. Su historia **no se copia**: solo cambian los consentimientos. El parentesco biológico se conserva
    para el análisis hereditario; el acceso a la historia de los padres requiere consentimiento de ellos.
 
@@ -481,7 +486,7 @@ reescribir la app; costo por familia lineal y predecible.
 ### Estado de la Fase 5 (adelantada, partes sin IA)
 
 - [x] 5.1 Exportar la historia en PDF (D17)
-- [ ] 5.2 Mayoría de edad
+- [x] 5.2 Mayoría de edad (D18; pendiente probar en teléfono)
 - [ ] 5.3 Cuidadores de adultos
 
 ### Criterios de aceptación del MVP (fase 1)
@@ -517,6 +522,7 @@ reescribir la app; costo por familia lineal y predecible.
 | D15 | 2026-12-02 | Enlaces para el médico en `persons/{pid}/shareLinks` (no top-level), sin consentimiento `viewer` asociado: el propio enlace (hash, alcance, vigencia, usos, PIN) es el registro del permiso; página web estática en Firebase Hosting con CSP estricta, `noindex` y `no-store`. | Las reglas pueden listar los enlaces por persona; la `acl` no cambia porque el médico no tiene cuenta. |
 | D16 | 2026-12-02 | La extracción con IA corre en **Cloud Functions (Node, us-east1)** con el SDK oficial de Anthropic y salidas estructuradas (zod), no en Cloud Run (Python). OCR de fotos en el teléfono (ML Kit) y texto de PDF con `unpdf`. IA opcional por núcleo, texto seudonimizado, sin sensibles por defecto, propuestas en `persons/{pid}/aiProposals` hasta revisión humana. Proveedor y modelo intercambiables (`functions/src/ai/providers.ts` + documento `config/ai`); por defecto **Claude Haiku 5.5** (decisión del PO, 2026-12-02); se confirma con el banco de pruebas en 3.5. | Menos infraestructura con la misma seguridad; Cloud Run solo si se necesita OCR pesado en servidor. Ver `docs/cumplimiento-ia-y-datos.md`. |
 | D17 | 2026-12-02 | **Exportar la historia en PDF** se genera en el teléfono (paquete `pdf`, fuentes estándar), se guarda solo en la caché privada, se entrega con el menú "Compartir" de Android y se borra al terminar. Lo puede hacer quien tiene el permiso `share` sobre la persona. Excluye documentos de sensibilidad alta y los de la papelera (solo se listan títulos, nunca archivos). La Fase 5 se adelanta en sus partes sin IA mientras la Fase 3 espera la cuenta de Anthropic (decisión del PO). | Sin costo de nube ni datos nuevos en el servidor; mismo criterio de permisos que el enlace para el médico (D15) e invariante 7. |
+| D18 | 2026-12-02 | **Mayoría de edad (opción A del PO):** avisos a los 90, 60, 30, 15 y 5 días y el día (tarea diaria + `households/{hid}/notices`, solo lectura para miembros); invitación a su propia historia desde 90 días antes; al aceptar es `owner` de la misma historia y decide si sus acudientes conservan ver y editar; si cumple 18 sin entrar, los acudientes tienen solo lectura 90 días (`custody_transition`). El cliente no puede escribir `lifecycle` ni `comingOfAge`. Los avisos son dentro de la app; notificaciones push quedan para cuando se apruebe `firebase_messaging`. | Respeta que ya es adulta sin que la familia pierda la historia por no invitarla a tiempo; reutiliza invitaciones y consentimientos (D3, D12, D13). |
 
 ---
 

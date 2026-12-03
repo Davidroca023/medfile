@@ -70,6 +70,9 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
                 (exp == null || exp.isAfter(DateTime.now())),
             canShare: ((mine?['perms'] as List?) ?? const []).contains('share') &&
                 (exp == null || exp.isAfter(DateTime.now())),
+            lifecycle: (data['lifecycle'] as String?) ?? 'independent',
+            isMe: data['linkedUid'] != null && data['linkedUid'] == _auth.currentUser?.uid,
+            parentsDecision: (data['comingOfAge'] as Map?)?['parentsDecision'] as String?,
           );
         }),
       );
@@ -131,4 +134,32 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
   @override
   Future<void> revokeAccess({required String personId, required String consentId}) =>
       _call('revokeConsent', {'personId': personId, 'consentId': consentId});
+
+  @override
+  Future<void> inviteToOwnHistory({required String personId, required String email}) =>
+      _call('inviteToOwnHistory', {'personId': personId, 'email': email.trim()});
+
+  @override
+  Future<String?> setParentsAccess({required String personId, required bool keep}) async {
+    final data = await _call('setParentsAccess', {'personId': personId, 'keep': keep});
+    return data is Map ? data['minorUntil'] as String? : null;
+  }
+
+  @override
+  Stream<List<HouseholdNotice>> watchNotices(String householdId) =>
+      _db.collection('households/$householdId/notices').snapshots().map((s) {
+        final latest = <String, HouseholdNotice>{};
+        for (final d in s.docs) {
+          final data = d.data();
+          final pid = data['personId'] as String?;
+          final at = (data['adultAt'] as Timestamp?)?.toDate();
+          final milestone = (data['milestone'] as num?)?.toInt();
+          if (data['type'] != 'coming_of_age' || pid == null || at == null || milestone == null) continue;
+          final prev = latest[pid];
+          if (prev == null || milestone < prev.milestone) {
+            latest[pid] = HouseholdNotice(personId: pid, milestone: milestone, adultAt: at);
+          }
+        }
+        return latest.values.toList();
+      });
 }

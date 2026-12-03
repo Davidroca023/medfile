@@ -38,3 +38,11 @@ final householdMembersProvider = StreamProvider<List<HouseholdMember>>((ref) {
   if (hid == null) return Stream.value(const []);
   return ref.watch(householdRepositoryProvider).watchMembers(hid);
 });
+
+/// Avisos de mayoría de edad del núcleo (D18).
+final householdNoticesProvider = StreamProvider.autoDispose<List<HouseholdNotice>>((ref) {
+  ref.watch(currentUidProvider);
+  final hid = ref.watch(householdIdProvider).value;
+  if (hid == null) return Stream.value(const []);
+  return ref.watch(householdRepositoryProvider).watchNotices(hid);
+});

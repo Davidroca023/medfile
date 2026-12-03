@@ -73,6 +73,11 @@ describe('persons/{pid}', () => {
     }));
   });
 
+  test('el ciclo de vida (mayoría de edad) solo lo cambia el servidor', async () => {
+    await assertFails(updateDoc(doc(db(GUARDIAN), `persons/${PID}`), { lifecycle: 'independent' }));
+    await assertFails(updateDoc(doc(db(GUARDIAN), `persons/${PID}`), { 'comingOfAge.parentsDecision': 'keep' }));
+  });
+
   test('crear o borrar personas desde la app está bloqueado', async () => {
     await assertFails(setDoc(doc(db(OWNER), 'persons/nueva'), {
       fullName: 'X', acl: { [OWNER]: ACL[OWNER] },
@@ -231,6 +236,12 @@ describe('households/{hid}', () => {
     await assertSucceeds(getDoc(doc(db(GUARDIAN), `households/hogar-1/memberships/${PID}`)));
     await assertFails(getDoc(doc(db(STRANGER), 'households/hogar-1')));
     await assertFails(getDoc(doc(db(STRANGER), `households/hogar-1/memberships/${PID}`)));
+  });
+
+  test('los avisos del núcleo (mayoría de edad, D18) los ven sus miembros y los escribe solo el servidor', async () => {
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), 'households/hogar-1/notices/coa_x_90')));
+    await assertFails(getDoc(doc(db(STRANGER), 'households/hogar-1/notices/coa_x_90')));
+    await assertFails(setDoc(doc(db(GUARDIAN), 'households/hogar-1/notices/falso'), { type: 'coming_of_age' }));
   });
 
   test('nadie lo crea ni modifica desde la app', async () => {

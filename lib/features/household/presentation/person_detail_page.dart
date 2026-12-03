@@ -9,6 +9,7 @@ import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/records_page.dart' show recordIcon;
 import '../../export/presentation/export_pdf.dart';
 import '../domain/household.dart';
+import 'coming_of_age_widgets.dart';
 import 'household_providers.dart';
 
 /// Ficha de una persona: acceso a sus documentos y quién puede ver su historia.
@@ -101,6 +102,8 @@ class PersonDetailPage extends ConsumerWidget {
                 title: Text(p.fullName, style: Theme.of(context).textTheme.titleLarge),
                 subtitle: Text('Fecha de nacimiento: ${p.birthDate}'),
               ),
+              ComingOfAgeCard(person: p),
+              if (p.isMe && p.parentsDecision == 'pending') ParentsDecisionCard(person: p),
               if ((ref.watch(pendingProposalsProvider(personId)).value ?? const []).isNotEmpty)
                 ListTile(
                   leading: const Icon(Icons.auto_awesome),

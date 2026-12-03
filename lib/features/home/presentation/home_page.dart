@@ -7,6 +7,7 @@ import '../../../core/router.dart';
 import '../../ai/presentation/ai_providers.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../household/domain/household.dart';
+import '../../household/presentation/coming_of_age_widgets.dart';
 import '../../household/presentation/household_providers.dart';
 
 /// Inicio: personas del núcleo familiar.
@@ -77,6 +78,7 @@ class HomePage extends ConsumerWidget {
         data: (list) => ListView(
           padding: const EdgeInsets.only(bottom: 96),
           children: [
+            const ComingOfAgeNotices(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Text('Tu núcleo familiar', style: Theme.of(context).textTheme.titleLarge),

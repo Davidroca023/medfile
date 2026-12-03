@@ -117,6 +117,21 @@ export async function acceptInvitations(
 
   // La persona invitada es dueña de su historia.
   consent(inv.personId, uid, 'owner', 'self', null, uid);
+  if (inv.relation === 'self') {
+    // Mayoría de edad (D18): toma el control de su historia existente. No se vuelve acudiente
+    // de nadie; luego decide si sus acudientes conservan acceso (setParentsAccess).
+    batch.update(db.doc(`persons/${inv.personId}`), {
+      linkedUid: uid, lifecycle: 'independent', 'comingOfAge.parentsDecision': 'pending',
+    });
+    batch.update(db.doc(`households/${householdId}/memberships/${inv.personId}`), { status: 'active', uid, role: 'adult' });
+    batch.update(invDoc.ref, { status: 'accepted', acceptedAt: ts, acceptedBy: uid });
+    batch.set(db.doc(`users/${uid}`), {
+      personId: inv.personId, householdIds: FieldValue.arrayUnion(householdId),
+    }, { merge: true });
+    await batch.commit();
+    await recomputeAcl(db, inv.personId, now);
+    return { accepted: 1 };
+  }
   if (inviter) {
     // Adultos acudientes entre sí: activo por defecto y revocable (D8). Sin 'manage':
     // solo el dueño de cada historia decide quién más accede (D13).
@@ -214,7 +229,7 @@ export async function grantAccess(
   }
 
   const ts = Timestamp.fromDate(now);
-  const isMinor = p.lifecycle === 'dependent';
+  const isMinor = p.lifecycle === 'dependent' || p.lifecycle === 'transition_pending';
   let validUntil: Timestamp | null = null;
   if (isMinor && typeof p.birthDate === 'string') {
     validUntil = Timestamp.fromDate(eighteenthBirthday(new Date(`${p.birthDate}T00:00:00Z`)));

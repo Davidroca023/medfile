@@ -64,6 +64,9 @@ class PersonSummary {
     this.sexAtBirth = '',
     this.canManage = false,
     this.canShare = false,
+    this.lifecycle = 'independent',
+    this.isMe = false,
+    this.parentsDecision,
   });
 
   final String personId;
@@ -78,6 +81,15 @@ class PersonSummary {
 
   /// Puede crear enlaces temporales para el médico (permiso 'share').
   final bool canShare;
+
+  /// 'dependent' | 'transition_pending' | 'independent' (lo escribe el servidor).
+  final String lifecycle;
+
+  /// Esta historia es la del usuario actual (linkedUid).
+  final bool isMe;
+
+  /// Mayoría de edad: 'pending' | 'keep' | 'revoke' (null si no aplica).
+  final String? parentsDecision;
 }
 
 /// Quién tiene acceso a la historia de una persona (un consentimiento).
@@ -109,11 +121,25 @@ class AccessGrant {
       };
 }
 
+/// Aviso del núcleo que genera el servidor (por ahora: mayoría de edad, D18).
+class HouseholdNotice {
+  const HouseholdNotice({required this.personId, required this.milestone, required this.adultAt});
+
+  final String personId;
+
+  /// Hito de aviso: 90, 60, 30, 15, 5 o 0 días antes de los 18.
+  final int milestone;
+  final DateTime adultAt;
+}
+
 abstract interface class HouseholdRepository {
   /// Núcleo del usuario (null = todavía no tiene).
   Stream<String?> watchHouseholdId(String uid);
 
   Stream<List<HouseholdMember>> watchMembers(String householdId);
+
+  /// Avisos de mayoría de edad del núcleo; uno por persona (el hito más reciente).
+  Stream<List<HouseholdNotice>> watchNotices(String householdId);
 
   Future<void> createHousehold({required String name, required PersonInput self});
 
@@ -135,6 +161,13 @@ abstract interface class HouseholdRepository {
 
   /// Da acceso a otro adulto activo del núcleo (solo quien administra la historia).
   Future<void> grantAccess({required String personId, required String granteeUid});
+
+  /// Mayoría de edad: invita a la persona a tomar el control de su propia historia.
+  Future<void> inviteToOwnHistory({required String personId, required String email});
+
+  /// Mayoría de edad: la persona decide si sus acudientes conservan acceso.
+  /// Devuelve la fecha (AAAA-MM-DD) hasta la que sigue la patria potestad, si aún es menor.
+  Future<String?> setParentsAccess({required String personId, required bool keep});
 }
 
 /// Error con mensaje para mostrar al usuario.

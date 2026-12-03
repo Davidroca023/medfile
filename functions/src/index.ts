@@ -11,6 +11,7 @@ import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/
 
 import * as household from './household.js';
 import * as invitations from './invitations.js';
+import * as lifecycle from './lifecycle.js';
 import { purgeTrashedDocuments } from './purge.js';
 import * as share from './share.js';
 import * as text from './text.js';
@@ -145,3 +146,14 @@ export const extractDocument = onCall(
     });
     return res;
   }));
+/** Mayoría de edad (D18): avisos a los 90, 60, 30, 15 y 5 días y el día; solo lectura 90 días después. */
+export const comingOfAge = onSchedule({ schedule: 'every day 07:00', timeZone: 'America/Bogota' }, async () => {
+  const r = await lifecycle.runComingOfAge(db());
+  logger.info('comingOfAge', r); // solo conteos
+});
+
+export const inviteToOwnHistory = onCall(CALLABLE, (req) =>
+  run(() => lifecycle.inviteToOwnHistory(db(), requireUid(req), req.auth?.token.email, req.data ?? {})));
+
+export const setParentsAccess = onCall(CALLABLE, (req) =>
+  run(() => lifecycle.setParentsAccess(db(), requireUid(req), req.data ?? {})));
