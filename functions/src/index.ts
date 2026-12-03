@@ -8,13 +8,15 @@ import { logger } from 'firebase-functions';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { onDocumentCreated, onDocumentDeleted, onDocumentWritten } from 'firebase-functions/v2/firestore';
-import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
+import { HttpsError, onCall, onRequest, type CallableRequest } from 'firebase-functions/v2/https';
 
 import * as household from './household.js';
 import * as invitations from './invitations.js';
 import * as lifecycle from './lifecycle.js';
 import * as care from './care.js';
 import * as notify from './notify.js';
+import * as apiAuth from './api/auth.js';
+import { handleApi } from './api/server.js';
 import { purgeTrashedDocuments } from './purge.js';
 import * as share from './share.js';
 import * as text from './text.js';
@@ -191,3 +193,52 @@ export const onNoticeCreated = onDocumentCreated('households/{hid}/notices/{nid}
   const r = await notify.notifyNotice(db(), sendPush, notice);
   logger.info('onNoticeCreated', { type: notice.type, ...r }); // solo tipo y conteos
 });
+// ---------- API FHIR para software médico (D23, docs/diseno-api-fhir.md) ----------
+
+const signFile = async (path: string) => {
+  const [url] = await getStorage().bucket().file(path).getSignedUrl({
+    version: 'v4', action: 'read', expires: Date.now() + 15 * 60 * 1000,
+  });
+  return url;
+};
+
+/** /fhir/**, /oauth/** y /.well-known/smart-configuration (vía Hosting). La seguridad es OAuth. */
+export const fhirApi = onRequest({ invoker: 'public', maxInstances: 3, cors: false }, async (req, res) => {
+  const host = req.get('x-forwarded-host') ?? req.get('host') ?? '';
+  const headers: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(req.headers)) headers[k.toLowerCase()] = Array.isArray(v) ? v[0] : v;
+  const query: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(req.query)) query[k] = typeof v === 'string' ? v : undefined;
+  try {
+    const r = await handleApi(db(), signFile, {
+      method: req.method, path: req.path, query, headers,
+      body: req.body && typeof req.body === 'object' ? req.body : {},
+      baseUrl: `https://${host}`,
+    });
+    res.status(r.status).set(r.headers);
+    if (r.body === null) res.end(); else res.send(JSON.stringify(r.body));
+  } catch (e) {
+    logger.error('fhirApi', { error: (e as Error).name }); // sin datos médicos
+    res.status(500).set({ 'Content-Type': 'application/fhir+json' }).send(JSON.stringify({
+      resourceType: 'OperationOutcome', issue: [{ severity: 'error', code: 'exception', diagnostics: 'Error interno.' }],
+    }));
+  }
+});
+
+export const lookupDeviceGrant = onCall(CALLABLE, (req) =>
+  run(() => { requireUid(req); return apiAuth.lookupDeviceGrant(db(), req.data ?? {}); }));
+
+export const approveDeviceGrant = onCall(CALLABLE, (req) =>
+  run(() => apiAuth.approveDeviceGrant(db(), requireUid(req), req.data ?? {})));
+
+export const denyDeviceGrant = onCall(CALLABLE, (req) =>
+  run(() => { requireUid(req); return apiAuth.denyDeviceGrant(db(), req.data ?? {}); }));
+
+export const listClientAccess = onCall(CALLABLE, (req) =>
+  run(() => apiAuth.listClientAccess(db(), requireUid(req), req.data ?? {})));
+
+export const revokeClientAccess = onCall(CALLABLE, (req) =>
+  run(() => apiAuth.revokeClientAccess(db(), requireUid(req), req.data ?? {})));
+
+export const listAccessLog = onCall(CALLABLE, (req) =>
+  run(() => apiAuth.listAccessLog(db(), requireUid(req), req.data ?? {})));

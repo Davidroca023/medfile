@@ -217,6 +217,15 @@ describe('registros clínicos, consentimientos y auditoría', () => {
   });
 });
 
+describe('API para software médico (D23)', () => {
+  test('nadie lee ni escribe proveedores, códigos ni tokens desde la app', async () => {
+    for (const path of ['apiClients/mf_1', 'deviceGrants/g1', 'apiTokens/t1']) {
+      await assertFails(getDoc(doc(db(OWNER), path)));
+      await assertFails(setDoc(doc(db(OWNER), path), { status: 'verified' }));
+    }
+  });
+});
+
 describe('users/{uid}', () => {
   test('cada quien solo accede a su propia cuenta', async () => {
     await assertSucceeds(setDoc(doc(db(OWNER), `users/${OWNER}`), { email: 'ana@example.com' }));

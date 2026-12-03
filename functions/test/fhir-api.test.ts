@@ -1,0 +1,235 @@
+// API FHIR para software médico (D23) contra el emulador de Firestore (demo-medfile). Solo datos ficticios.
+import { afterAll, beforeEach, describe, expect, test } from 'vitest';
+import { deleteApp, initializeApp } from 'firebase-admin/app';
+import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+
+import {
+  approveDeviceGrant, createApiClient, denyDeviceGrant, listAccessLog, listClientAccess, lookupDeviceGrant,
+  normalizeUserCode, revokeClientAccess,
+} from '../src/api/auth.js';
+import { handleApi, type ApiRequest } from '../src/api/server.js';
+import { buildResources, fhirDate } from '../src/fhir/mapping.js';
+import { createHousehold } from '../src/household.js';
+
+const app = initializeApp({ projectId: 'demo-medfile' }, 'tests-fhir-api');
+const db = getFirestore(app);
+const BASE = 'https://medfile-dev.web.app';
+const now = new Date('2026-12-03T15:00:00Z');
+const later = (s: number) => new Date(now.getTime() + s * 1000);
+const signer = async (path: string) => `https://storage.example/${path}?firma`;
+
+async function clear() {
+  await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/demo-medfile/databases/(default)/documents`,
+    { method: 'DELETE' });
+}
+
+const call = (r: Partial<ApiRequest>, at = now) => handleApi(db, signer, {
+  method: 'GET', path: '/', query: {}, headers: {}, body: {}, baseUrl: BASE, ...r,
+}, at);
+
+const bogotaMidnight = (y: number, m: number, d: number) => Timestamp.fromDate(new Date(Date.UTC(y, m - 1, d, 5)));
+
+async function setup() {
+  const { personId } = await createHousehold(db, 'uid-mama', {
+    name: 'Familia Prueba', self: { fullName: 'Mamá Prueba', birthDate: '1990-02-01', sexAtBirth: 'female' },
+  }, now);
+  const p = `persons/${personId}`;
+  await db.collection(`${p}/allergies`).doc('al1').set({ substance: 'Maní', severity: 'severe', notedAt: bogotaMidnight(2020, 1, 2) });
+  await db.collection(`${p}/conditions`).doc('co1').set({ name: 'Asma', icd10: 'J45.9', status: 'active' });
+  await db.collection(`${p}/observations`).doc('ob1').set({ category: 'growth', code: 'weight', value: 60, unit: 'kg', date: bogotaMidnight(2026, 6, 1) });
+  await db.collection(`${p}/observations`).doc('ob2').set({ category: 'growth', code: 'height', value: 165, unit: 'cm', date: bogotaMidnight(2026, 6, 1) });
+  await db.collection(`${p}/observations`).doc('lab1').set({ category: 'lab', name: 'Glucosa', value: 108, unit: 'mg/dL', refLow: 70, refHigh: 100, date: bogotaMidnight(2026, 10, 3) });
+  await db.collection(`${p}/documents`).doc('doc1').set({ title: 'Hemograma', category: 'laboratorio', sensitivity: 'normal', status: 'ready', examDate: bogotaMidnight(2026, 5, 1), files: [{ storagePath: `${p}/documents/doc1/a.pdf`, mimeType: 'application/pdf' }] });
+  await db.collection(`${p}/documents`).doc('doc2').set({ title: 'Biopsia', category: 'patologia_genetica', sensitivity: 'high', status: 'ready', examDate: bogotaMidnight(2026, 5, 2), files: [{ storagePath: `${p}/documents/doc2/b.pdf`, mimeType: 'application/pdf' }] });
+  const { clientId, clientSecret } = await createApiClient(db, { name: 'Software Clínico Ficticio', nit: '900000000-1', verified: true }, now);
+  const basic = `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`;
+  return { personId, clientId, clientSecret, basic };
+}
+
+/** Flujo completo: el software pide código, la familia aprueba, el software obtiene el token. */
+async function connect(s: Awaited<ReturnType<typeof setup>>, approval: Record<string, unknown> = {}) {
+  const start = await call({ method: 'POST', path: '/oauth/device_authorization', headers: { authorization: s.basic } });
+  expect(start.status).toBe(200);
+  const { device_code, user_code, verification_uri_complete } = start.body as Record<string, string>;
+  const approved = await approveDeviceGrant(db, 'uid-mama', {
+    userCode: verification_uri_complete, personId: s.personId, sections: ['clinical', 'growth', 'labs', 'documents'], days: 30, ...approval,
+  }, later(10));
+  const tok = await call({
+    method: 'POST', path: '/oauth/token', headers: { authorization: s.basic },
+    body: { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code },
+  }, later(20));
+  expect(tok.status).toBe(200);
+  const body = tok.body as Record<string, string>;
+  return { ...body, user_code, consentId: approved.consentId, bearer: `Bearer ${body.access_token}` };
+}
+
+beforeEach(clear);
+afterAll(async () => { await deleteApp(app); });
+
+describe('mapeo FHIR', () => {
+  test('fechas en hora de Colombia', () => {
+    expect(fhirDate(bogotaMidnight(2017, 3, 10))).toBe('2017-03-10');
+    expect(fhirDate('2016-03-10')).toBe('2016-03-10');
+    expect(fhirDate(null)).toBeNull();
+  });
+
+  test('respeta el alcance: secciones, sensibles y archivos', () => {
+    const data = {
+      personId: 'p1', person: { fullName: 'Ana Ficticia', birthDate: '2016-03-10', sexAtBirth: 'female' },
+      allergies: [{ id: 'a', substance: 'Maní' }], medications: [], conditions: [], immunizations: [], familyHistory: [],
+      observations: [{ id: 'g', category: 'growth', code: 'weight', value: 30, date: '2026-06-01' }],
+      documents: [
+        { id: 'd1', title: 'Hemograma', category: 'laboratorio', sensitivity: 'normal', files: [{ mimeType: 'application/pdf' }] },
+        { id: 'd2', title: 'Biopsia', category: 'patologia_genetica', sensitivity: 'high', files: [] },
+      ],
+    };
+    const only = buildResources(data, { sections: ['clinical'], excludeSensitive: true, files: false });
+    expect(only.map((r) => r.resourceType)).toEqual(['Patient', 'AllergyIntolerance']);
+    const docs = buildResources(data, { sections: ['documents'], excludeSensitive: true, files: true },
+      { fileUrl: (id, i) => `${BASE}/fhir/Binary/${id}.${i}` });
+    expect(docs.map((r) => r.id)).toEqual(['p1', 'd1']);
+    expect(JSON.stringify(docs[1])).toContain('/fhir/Binary/d1.0');
+  });
+});
+
+describe('autorización por código (RFC 8628)', () => {
+  test('acepta el código solo, con guion o la URL del QR', () => {
+    expect(normalizeUserCode('bcdf-ghjk')).toBe('BCDFGHJK');
+    expect(normalizeUserCode('https://x/autorizar?code=BCDF-GHJK')).toBe('BCDFGHJK');
+    expect(normalizeUserCode('AEIO-1234')).toBeNull();
+  });
+
+  test('flujo completo: pendiente → aprobado → token con la persona', async () => {
+    const s = await setup();
+    const start = await call({ method: 'POST', path: '/oauth/device_authorization', headers: { authorization: s.basic } });
+    const { device_code, user_code } = start.body as Record<string, string>;
+    const poll = () => call({
+      method: 'POST', path: '/oauth/token', headers: { authorization: s.basic },
+      body: { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code },
+    }, later(30));
+    expect((await poll()).body).toMatchObject({ error: 'authorization_pending' });
+    expect((await lookupDeviceGrant(db, { userCode: user_code }, later(5))).clientName).toBe('Software Clínico Ficticio');
+
+    await approveDeviceGrant(db, 'uid-mama', { userCode: user_code, personId: s.personId, sections: ['clinical'], days: 30 }, later(10));
+    const tok = await call({
+      method: 'POST', path: '/oauth/token', headers: { authorization: s.basic },
+      body: { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code },
+    }, later(60));
+    expect(tok.status).toBe(200);
+    expect(tok.body).toMatchObject({ token_type: 'Bearer', patient: s.personId });
+    // El código no se puede usar dos veces.
+    const again = await call({
+      method: 'POST', path: '/oauth/token', headers: { authorization: s.basic },
+      body: { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code },
+    }, later(70));
+    expect(again.body).toMatchObject({ error: 'invalid_grant' });
+  });
+
+  test('rechaza software sin verificar, secreto incorrecto, códigos vencidos y denegados', async () => {
+    const s = await setup();
+    const pending = await createApiClient(db, { name: 'Sin verificar' }, now);
+    const r1 = await call({ method: 'POST', path: '/oauth/device_authorization', body: { client_id: pending.clientId, client_secret: pending.clientSecret } });
+    expect(r1.body).toMatchObject({ error: 'unauthorized_client' });
+    const r2 = await call({ method: 'POST', path: '/oauth/device_authorization', body: { client_id: s.clientId, client_secret: 'mal' } });
+    expect(r2.status).toBe(401);
+
+    const start = await call({ method: 'POST', path: '/oauth/device_authorization', headers: { authorization: s.basic } });
+    const { user_code, device_code } = start.body as Record<string, string>;
+    await expect(approveDeviceGrant(db, 'uid-mama', { userCode: user_code, personId: s.personId, sections: ['clinical'] }, later(11 * 60)))
+      .rejects.toThrow(/venció/);
+    await denyDeviceGrant(db, { userCode: user_code }, later(5));
+    const tok = await call({
+      method: 'POST', path: '/oauth/token', headers: { authorization: s.basic },
+      body: { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code },
+    }, later(20));
+    expect(tok.body).toMatchObject({ error: 'access_denied' });
+  });
+
+  test('solo quien puede compartir la historia aprueba', async () => {
+    const s = await setup();
+    const start = await call({ method: 'POST', path: '/oauth/device_authorization', headers: { authorization: s.basic } });
+    await expect(approveDeviceGrant(db, 'uid-extraño', {
+      userCode: (start.body as Record<string, string>).user_code, personId: s.personId, sections: ['clinical'],
+    }, later(5))).rejects.toThrow(/permiso/);
+  });
+});
+
+describe('lectura FHIR', () => {
+  test('$everything trae lo autorizado, sin sensibles, y queda en el registro de accesos', async () => {
+    const s = await setup();
+    const t = await connect(s);
+    const r = await call({ path: `/fhir/Patient/${s.personId}/$everything`, headers: { authorization: t.bearer } }, later(30));
+    expect(r.status).toBe(200);
+    const bundle = r.body as { type: string; entry: { fullUrl: string; resource: Record<string, unknown> }[] };
+    expect(bundle.type).toBe('searchset');
+    const types = bundle.entry.map((e) => e.resource.resourceType);
+    expect(types).toEqual(expect.arrayContaining(['Patient', 'AllergyIntolerance', 'Condition', 'Observation', 'DocumentReference']));
+    expect(bundle.entry.map((e) => e.resource.id)).not.toContain('doc2'); // sensible excluido
+    expect(bundle.entry.map((e) => e.resource.id)).toContain(`bmi-2026-06-01`); // IMC calculado
+    expect(bundle.entry[0].fullUrl).toBe(`${BASE}/fhir/Patient/${s.personId}`);
+    // Sin archivos autorizados, el documento no trae URL.
+    expect(JSON.stringify(bundle)).not.toContain('/Binary/');
+
+    const log = await listAccessLog(db, 'uid-mama', { personId: s.personId }, later(40));
+    expect(log.entries[0]).toMatchObject({ who: 'Software Clínico Ficticio', kind: 'client' });
+  });
+
+  test('búsquedas por tipo y categoría; nunca otra persona', async () => {
+    const s = await setup();
+    const t = await connect(s);
+    const labs = await call({ path: '/fhir/Observation', query: { patient: s.personId, category: 'laboratory' }, headers: { authorization: t.bearer } }, later(30));
+    const entries = (labs.body as { entry: { resource: Record<string, unknown> }[] }).entry;
+    expect(entries.map((e) => e.resource.id)).toEqual(['lab1']);
+    const other = await call({ path: '/fhir/Patient/otra-persona', headers: { authorization: t.bearer } }, later(30));
+    expect(other.status).toBe(404);
+    const noPatient = await call({ path: '/fhir/Condition', headers: { authorization: t.bearer } }, later(30));
+    expect(noPatient.status).toBe(400);
+    const write = await call({ method: 'POST', path: '/fhir/Condition', headers: { authorization: t.bearer } }, later(30));
+    expect(write.status).toBe(405);
+  });
+
+  test('archivos solo si la familia los autorizó (URL firmada)', async () => {
+    const s = await setup();
+    const t = await connect(s, { files: true });
+    const ok = await call({ path: '/fhir/Binary/doc1.0', headers: { authorization: t.bearer } }, later(30));
+    expect(ok.status).toBe(302);
+    expect(ok.headers.Location).toContain('doc1/a.pdf');
+    const sensitive = await call({ path: '/fhir/Binary/doc2.0', headers: { authorization: t.bearer } }, later(30));
+    expect(sensitive.status).toBe(404);
+  });
+
+  test('revocar o vencer corta el acceso de inmediato; el refresco también', async () => {
+    const s = await setup();
+    const t = await connect(s, { days: 1 });
+    const read = (at: Date, bearer = t.bearer) => call({ path: `/fhir/Patient/${s.personId}`, headers: { authorization: bearer } }, at);
+    expect((await read(later(30))).status).toBe(200);
+    // El token de acceso dura 1 hora; el de refresco da uno nuevo mientras el consentimiento siga vigente.
+    expect((await read(later(2 * 3600))).status).toBe(401);
+    const refreshed = await call({
+      method: 'POST', path: '/oauth/token', headers: { authorization: s.basic },
+      body: { grant_type: 'refresh_token', refresh_token: t.refresh_token },
+    }, later(2 * 3600));
+    expect(refreshed.status).toBe(200);
+    const bearer2 = `Bearer ${(refreshed.body as Record<string, string>).access_token}`;
+    expect((await read(later(2 * 3600 + 10), bearer2)).status).toBe(200);
+
+    expect((await listClientAccess(db, 'uid-mama', { personId: s.personId }, later(3 * 3600))).accesses).toHaveLength(1);
+    await revokeClientAccess(db, 'uid-mama', { personId: s.personId, consentId: t.consentId }, later(3 * 3600));
+    expect((await read(later(3 * 3600 + 5), bearer2)).status).toBe(401);
+    const afterRevoke = await call({
+      method: 'POST', path: '/oauth/token', headers: { authorization: s.basic },
+      body: { grant_type: 'refresh_token', refresh_token: t.refresh_token },
+    }, later(3 * 3600 + 10));
+    expect(afterRevoke.body).toMatchObject({ error: 'invalid_grant' });
+    expect((await listClientAccess(db, 'uid-mama', { personId: s.personId }, later(3 * 3600 + 20))).accesses).toHaveLength(0);
+  });
+
+  test('descubrimiento público: metadata y smart-configuration', async () => {
+    const meta = await call({ path: '/fhir/metadata' });
+    expect(meta.body).toMatchObject({ resourceType: 'CapabilityStatement', fhirVersion: '4.0.1' });
+    const smart = await call({ path: '/.well-known/smart-configuration' });
+    expect(smart.body).toMatchObject({ device_authorization_endpoint: `${BASE}/oauth/device_authorization` });
+    const noToken = await call({ path: '/fhir/Patient/x' });
+    expect(noToken.status).toBe(401);
+  });
+});

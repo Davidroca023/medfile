@@ -12,6 +12,7 @@ import '../features/clinical/presentation/records_page.dart';
 import '../features/documents/presentation/document_viewer_page.dart';
 import '../features/growth/presentation/growth_page.dart';
 import '../features/labs/presentation/labs_page.dart';
+import '../features/integrations/presentation/software_page.dart';
 import '../features/share/presentation/share_page.dart';
 import '../features/symptoms/presentation/symptoms_page.dart';
 import '../features/timeline/presentation/timeline_page.dart';
@@ -101,6 +102,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'compartir',
             builder: (_, state) => SharePage(personId: state.pathParameters['pid']!),
+          ),
+          GoRoute(
+            path: 'software',
+            builder: (_, state) => SoftwarePage(personId: state.pathParameters['pid']!),
           ),
           GoRoute(
             path: 'familia',

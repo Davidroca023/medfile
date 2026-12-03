@@ -90,6 +90,27 @@
           "functionId": "openShareLink",
           "region": "us-east1"
         }
+      },
+      {
+        "source": "/fhir/**",
+        "function": {
+          "functionId": "fhirApi",
+          "region": "us-east1"
+        }
+      },
+      {
+        "source": "/oauth/**",
+        "function": {
+          "functionId": "fhirApi",
+          "region": "us-east1"
+        }
+      },
+      {
+        "source": "/.well-known/smart-configuration",
+        "function": {
+          "functionId": "fhirApi",
+          "region": "us-east1"
+        }
       }
     ],
     "headers": [

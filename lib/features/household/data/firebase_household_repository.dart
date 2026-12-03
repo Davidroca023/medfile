@@ -90,7 +90,8 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
             .snapshots(includeMetadataChanges: true)
             // Sin conexión la caché puede estar vacía: eso no significa que nadie tenga acceso.
             .where((snap) => !(snap.metadata.isFromCache && snap.docs.isEmpty))
-            .map((snap) => snap.docs.map((d) {
+            // Los accesos de software (D23) se muestran aparte, en "Software conectado".
+            .map((snap) => snap.docs.where((d) => (d.data()['grantee'] as Map?)?['type'] != 'client').map((d) {
               final data = d.data();
               return AccessGrant(
                 consentId: d.id,

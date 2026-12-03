@@ -151,6 +151,14 @@ class PersonDetailPage extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/persona/$personId/compartir'),
                 ),
+              if (p.canShare)
+                ListTile(
+                  leading: const Icon(Icons.computer),
+                  title: const Text('Software del consultorio'),
+                  subtitle: const Text('Conectar su sistema, accesos y quién vio la historia'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/persona/$personId/software'),
+                ),
               if (p.canShare) _ExportTile(person: p),
               ListTile(
                 leading: const Icon(Icons.timeline),
