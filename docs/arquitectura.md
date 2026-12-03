@@ -446,6 +446,7 @@ reescribir la app; costo por familia lineal y predecible.
 | **3 · Extracción inteligente** | Pipeline open source + LLM, revisión humana, tendencias de laboratorio, **crear registros (alergias, diagnósticos, medicamentos, vacunas, medidas) desde la foto del resultado** con formulario pre-llenado (§9 paso 5) | Bajo |
 | **4 · Asistente** | Preguntas sobre historial, nutrición (OMS/RIEN/GABA), riesgos hereditarios, guardrails | Alto |
 | **5 · Ciclo de vida y apertura** | Mayoría de edad, profesionales y entidades con cuenta, verificación de identidad, cuidadores de adultos, exportar historia (PDF/FHIR), iOS, apertura a otras familias | — |
+| **6 · Todo lo pendiente** | Por pedido del PO (2026-12-03), todo lo que falta: publicar lo construido, IA (fases 3–4), integración con software médico, identidad, seguridad/operación, lanzamiento a producción, iOS y etapa 2. Detalle y orden en `docs/fase-6.md` | Alto |
 
 ### Estado de la Fase 0 (2026-12-02)
 

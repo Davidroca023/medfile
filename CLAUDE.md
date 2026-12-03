@@ -1,4 +1,4 @@
-﻿# MedFile — Guía para Claude
+# MedFile — Guía para Claude
 
 MedFile es una app Android (Flutter + Firebase) para que un núcleo familiar centralice su
 historia clínica (documentos, exámenes, diagnósticos, síntomas) y, en fases futuras, consulte
@@ -9,7 +9,7 @@ de modelo de datos, reglas de seguridad, permisos o stack.
 
 ## Estado actual
 
-- **Fase:** 3 · Extracción inteligente en pausa (falta la cuenta de Anthropic). Se adelanta la Fase 5 sin IA: 5.1 PDF hecho; siguen 5.2 mayoría de edad y 5.3 cuidadores (ver `docs/arquitectura.md` §13).
+- **Fase:** 5 casi completa (5.1–5.6 hechas; la API FHIR para software médico falta publicarla). Siguiente: **Fase 6, todo lo pendiente** (`docs/fase-6.md`). La IA (fases 3–4) sigue en pausa hasta tener la cuenta de Anthropic.
 - **Entorno del desarrollador:** Windows + Android Studio + teléfono Android físico.
 
 ## Sobre el usuario y cómo trabajamos
