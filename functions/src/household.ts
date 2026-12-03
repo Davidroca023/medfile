@@ -5,7 +5,8 @@ import { Firestore, Timestamp, type DocumentData } from 'firebase-admin/firestor
 import { computeAcl, eighteenthBirthday, type ConsentData, type Permission } from './acl.js';
 
 export class DomainError extends Error {
-  constructor(readonly code: 'invalid-argument' | 'failed-precondition' | 'permission-denied' | 'not-found',
+  constructor(readonly code: 'invalid-argument' | 'failed-precondition' | 'permission-denied' | 'not-found'
+    | 'resource-exhausted',
               message: string) {
     super(message);
   }

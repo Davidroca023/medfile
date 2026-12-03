@@ -17,6 +17,7 @@ import * as care from './care.js';
 import * as notify from './notify.js';
 import * as apiAuth from './api/auth.js';
 import { handleApi } from './api/server.js';
+import { enforce, LIMITS, purgeRateLimits } from './ratelimit.js';
 import { purgeTrashedDocuments } from './purge.js';
 import * as share from './share.js';
 import * as text from './text.js';
@@ -28,6 +29,10 @@ initializeApp();
 setGlobalOptions({ region: 'us-east1', maxInstances: 5 });
 
 const db = () => getFirestore();
+
+/** IP del cliente detrás de Hosting (primer valor de x-forwarded-for). Solo se usa hasheada. */
+const clientIp = (raw: { headers: Record<string, unknown> }) =>
+  String(raw.headers['x-forwarded-for'] ?? '').split(',')[0].trim() || 'desconocida';
 
 // Las callable deben poder invocarse desde la app; la seguridad la aplica cada función
 // (sesión obligatoria y permisos sobre la historia). Declararlo hace que cada publicación
@@ -78,6 +83,7 @@ export const purgeTrash = onSchedule({ schedule: 'every day 03:00', timeZone: 'A
     await bucket.file(path).delete({ ignoreNotFound: true });
   });
   logger.info('purgeTrash', { purged }); // solo un conteo, sin datos médicos
+  logger.info('purgeRateLimits', { removed: await purgeRateLimits(db()) });
 });
 /** Al eliminar un síntoma, se borra su nota de voz (la app no puede borrar en Storage). */
 export const onSymptomDeleted = onDocumentDeleted('persons/{pid}/symptoms/{sid}', async (event) => {
@@ -97,13 +103,15 @@ export const revokeShareLink = onCall(CALLABLE, (req) =>
   run(() => share.revokeShareLink(db(), requireUid(req), req.data ?? {})));
 
 /** Lo llama la página web del médico (sin cuenta). La seguridad es el token + PIN. */
-export const openShareLink = onCall({ ...CALLABLE, maxInstances: 3 }, (req) =>
-  run(() => share.openShareLink(db(), async (path) => {
+export const openShareLink = onCall({ ...CALLABLE, maxInstances: 3 }, async (req) => {
+  await run(() => enforce(db(), `share:${clientIp(req.rawRequest)}`, LIMITS.shareLinkPerIp));
+  return run(() => share.openShareLink(db(), async (path) => {
     const [url] = await getStorage().bucket().file(path).getSignedUrl({
       version: 'v4', action: 'read', expires: Date.now() + 15 * 60 * 1000,
     });
     return url;
-  }, req.data ?? {})));
+  }, req.data ?? {}));
+});
 // ---------- Texto de documentos (Fase 3.1) ----------
 
 const textStorage: text.TextStorage = {
@@ -213,7 +221,7 @@ export const fhirApi = onRequest({ invoker: 'public', maxInstances: 3, cors: fal
     const r = await handleApi(db(), signFile, {
       method: req.method, path: req.path, query, headers,
       body: req.body && typeof req.body === 'object' ? req.body : {},
-      baseUrl: `https://${host}`,
+      baseUrl: `https://${host}`, ip: clientIp(req),
     });
     res.status(r.status).set(r.headers);
     if (r.body === null) res.end(); else res.send(JSON.stringify(r.body));
@@ -226,10 +234,16 @@ export const fhirApi = onRequest({ invoker: 'public', maxInstances: 3, cors: fal
 });
 
 export const lookupDeviceGrant = onCall(CALLABLE, (req) =>
-  run(() => { requireUid(req); return apiAuth.lookupDeviceGrant(db(), req.data ?? {}); }));
+  run(async () => {
+    await enforce(db(), `code:${requireUid(req)}`, LIMITS.codePerUser);
+    return apiAuth.lookupDeviceGrant(db(), req.data ?? {});
+  }));
 
 export const approveDeviceGrant = onCall(CALLABLE, (req) =>
-  run(() => apiAuth.approveDeviceGrant(db(), requireUid(req), req.data ?? {})));
+  run(async () => {
+    await enforce(db(), `code:${requireUid(req)}`, LIMITS.codePerUser);
+    return apiAuth.approveDeviceGrant(db(), requireUid(req), req.data ?? {});
+  }));
 
 export const denyDeviceGrant = onCall(CALLABLE, (req) =>
   run(() => { requireUid(req); return apiAuth.denyDeviceGrant(db(), req.data ?? {}); }));

@@ -7,6 +7,7 @@ import { Timestamp, type Firestore } from 'firebase-admin/firestore';
 
 import { buildResources, searchsetBundle, type FhirScope, type Json } from '../fhir/mapping.js';
 import { loadHistory } from '../fhir/load.js';
+import { allow, LIMITS } from '../ratelimit.js';
 import {
   authenticateBearer, authenticateClient, exchangeToken, OAuthError, revokeToken, startDeviceAuthorization,
   SUPPORTED_SCOPES,
@@ -19,6 +20,7 @@ export interface ApiRequest {
   headers: Record<string, string | undefined>; // en minúsculas
   body: Record<string, unknown>; // formulario ya decodificado
   baseUrl: string; // https://medfile-dev.web.app
+  ip?: string; // para el límite de solicitudes
 }
 
 export interface ApiResponse {
@@ -92,6 +94,17 @@ async function logRead(db: Firestore, clientId: string, personId: string, types:
 
 export async function handleApi(db: Firestore, sign: FileSigner, req: ApiRequest, now = new Date()): Promise<ApiResponse> {
   const path = req.path.replace(/\/+$/, '') || '/';
+  const ip = req.ip ?? 'desconocida';
+  const tooMany = (): ApiResponse => ({
+    status: 429, headers: { ...JSON_H, 'Retry-After': '60' },
+    body: path.startsWith('/oauth/') ? { error: 'slow_down', error_description: 'Demasiadas solicitudes. Espera un minuto.' }
+      : { resourceType: 'OperationOutcome', issue: [{ severity: 'error', code: 'throttled', diagnostics: 'Demasiadas solicitudes. Espera un minuto.' }] },
+  });
+  if (path.startsWith('/oauth/')) {
+    if (!(await allow(db, `oauth:${ip}`, LIMITS.oauthPerIp, now))) return tooMany();
+  } else if (!req.headers.authorization?.startsWith('Bearer ')) {
+    if (!(await allow(db, `anon:${ip}`, LIMITS.fhirAnonPerIp, now))) return tooMany();
+  }
   const fhirBase = `${req.baseUrl}/fhir`;
 
   // ---- Descubrimiento (público) ----
@@ -134,6 +147,7 @@ export async function handleApi(db: Firestore, sign: FileSigner, req: ApiRequest
     r.headers = { ...r.headers, 'WWW-Authenticate': 'Bearer' };
     return r;
   }
+  if (!(await allow(db, `fhir:${auth.clientId}`, LIMITS.fhirPerClient, now))) return tooMany();
   const scope = auth.scope as FhirScope;
   const parts = path.slice('/fhir/'.length).split('/').map(decodeURIComponent);
   const [type, id, op] = parts;
