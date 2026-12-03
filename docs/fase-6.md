@@ -39,11 +39,11 @@ decisión o acción del PO antes de empezar.
 
 ## 6.4 Seguridad y operación (obligatorio antes de datos reales)
 
-- [ ] **App Check** (Play Integrity) en Firestore, Storage y Functions: está en la arquitectura y aún no
-      se ha implementado.
-- [ ] Reporte de errores (Crashlytics) sin datos médicos.
-- [ ] Límite de solicitudes en la API pública y en los enlaces del médico.
-- [ ] Copias de seguridad de Firestore (exportación programada o recuperación a un punto en el tiempo). ⚠️ costo bajo.
+- [x] **App Check** (Play Integrity) en Firestore, Storage y Functions (D24). En dev usa el token de
+      depuración; revocarlo y crear uno nuevo al cerrar la fase.
+- [x] Reporte de errores (Crashlytics) sin datos médicos (D24).
+- [x] Límite de solicitudes en la API pública y en los enlaces del médico (D24).
+- [x] Copias de seguridad de Firestore: semanal (lunes), retención 8 días (D24).
 - [ ] Migrar los avisos push al registro nuevo de firebase_messaging (FID) cuando firebase-admin lo soporte.
 - [ ] Prueba de penetración externa antes de crecer. ⚠️ costo.
 
