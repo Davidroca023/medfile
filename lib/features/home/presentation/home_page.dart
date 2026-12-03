@@ -7,6 +7,7 @@ import '../../../core/router.dart';
 import '../../ai/presentation/ai_providers.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../household/domain/household.dart';
+import '../../household/presentation/care_widgets.dart';
 import '../../household/presentation/coming_of_age_widgets.dart';
 import '../../household/presentation/household_providers.dart';
 
@@ -58,6 +59,15 @@ class HomePage extends ConsumerWidget {
                 },
               ),
               ListTile(
+                leading: const Icon(Icons.elderly),
+                title: const Text('Agregar un adulto a cargo'),
+                subtitle: const Text('Por ejemplo, un abuelo que acompañas con su salud'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.push(Routes.addCaredAdult);
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.favorite_outline),
                 title: const Text('Invitar a otro adulto acudiente'),
                 subtitle: const Text('Por ejemplo, tu pareja'),
@@ -79,6 +89,7 @@ class HomePage extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 96),
           children: [
             const ComingOfAgeNotices(),
+            const CareNotices(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Text('Tu núcleo familiar', style: Theme.of(context).textTheme.titleLarge),
@@ -93,6 +104,7 @@ class HomePage extends ConsumerWidget {
                         MemberRole.guardian => 'Acudiente',
                         MemberRole.adult => 'Adulto',
                         MemberRole.dependent => 'Menor a cargo',
+                        MemberRole.cared => 'Adulto a cargo',
                       }),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(Routes.person(m.personId)),

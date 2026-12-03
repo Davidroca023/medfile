@@ -85,7 +85,7 @@ service cloud.firestore {
       // Crear o borrar personas y cambiar quién accede: solo el servidor (Fase 1.2).
       allow create, delete: if false;
       allow update: if hasPerm(grantIn(resource.data.get('acl', {})), 'write')
-        && !changes(['acl', 'linkedUid', 'householdId', 'lifecycle', 'comingOfAge']);
+        && !changes(['acl', 'linkedUid', 'householdId', 'lifecycle', 'comingOfAge', 'care']);
 
       // Consentimientos: los ve quien administra la historia y el propio beneficiario.
       // Los crea y modifica solo el servidor.

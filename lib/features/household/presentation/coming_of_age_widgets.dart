@@ -186,7 +186,7 @@ class ComingOfAgeNotices extends ConsumerWidget {
     final members = ref.watch(householdMembersProvider).value ?? const [];
     final today = DateTime.now();
     final items = [
-      for (final n in notices)
+      for (final n in notices.where((n) => n.type == 'coming_of_age'))
         if (members.where((m) => m.personId == n.personId).firstOrNull case final m?
             when m.role == MemberRole.dependent)
           (n, m),

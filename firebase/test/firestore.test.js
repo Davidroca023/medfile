@@ -76,6 +76,8 @@ describe('persons/{pid}', () => {
   test('el ciclo de vida (mayoría de edad) solo lo cambia el servidor', async () => {
     await assertFails(updateDoc(doc(db(GUARDIAN), `persons/${PID}`), { lifecycle: 'independent' }));
     await assertFails(updateDoc(doc(db(GUARDIAN), `persons/${PID}`), { 'comingOfAge.parentsDecision': 'keep' }));
+    // Cuidado de adultos (D19): estado y revisión anual solo los cambia el servidor.
+    await assertFails(updateDoc(doc(db(GUARDIAN), `persons/${PID}`), { 'care.status': 'active' }));
   });
 
   test('crear o borrar personas desde la app está bloqueado', async () => {

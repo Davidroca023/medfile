@@ -200,8 +200,10 @@ export async function revokeConsent(
  * adulta, o los acudientes de un menor) puede hacerlo.
  */
 export async function grantAccess(
-  db: Firestore, uid: string, raw: { personId?: unknown; granteeUid?: unknown }, now = new Date(),
+  db: Firestore, uid: string, raw: { personId?: unknown; granteeUid?: unknown; role?: unknown }, now = new Date(),
 ): Promise<void> {
+  // D19: el dueño adulto puede nombrar a un cuidador (ver, agregar y compartir con el médico).
+  const asCaregiver = raw?.role === 'caregiver';
   const personId = typeof raw?.personId === 'string' ? raw.personId : '';
   const granteeUid = typeof raw?.granteeUid === 'string' ? raw.granteeUid : '';
   if (!personId || !granteeUid) throw new DomainError('invalid-argument', 'Faltan datos para dar el acceso.');
@@ -234,10 +236,13 @@ export async function grantAccess(
   if (isMinor && typeof p.birthDate === 'string') {
     validUntil = Timestamp.fromDate(eighteenthBirthday(new Date(`${p.birthDate}T00:00:00Z`)));
   }
+  if (asCaregiver && isMinor) {
+    throw new DomainError('failed-precondition', 'Los menores tienen acudientes, no cuidadores.');
+  }
   await db.collection(`persons/${personId}/consents`).add({
     grantee: { type: 'user', id: granteeUid },
-    role: 'guardian',
-    permissions: isMinor ? ALL_PERMS : PEER_PERMS,
+    role: asCaregiver ? 'caregiver' : 'guardian',
+    permissions: isMinor ? ALL_PERMS : asCaregiver ? ['read', 'share', 'write'] : PEER_PERMS,
     scope: FULL_SCOPE,
     basis: isMinor ? 'parental_authority' : 'explicit_consent',
     evidence: { acceptedAt: ts, method: 'granted_in_app' },

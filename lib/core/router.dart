@@ -20,6 +20,7 @@ import '../features/documents/presentation/file_source.dart';
 import '../features/documents/presentation/upload_document_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/household/presentation/add_person_page.dart';
+import '../features/household/presentation/care_widgets.dart';
 import '../features/household/presentation/create_household_page.dart';
 import '../features/household/presentation/family_page.dart';
 import '../features/household/presentation/household_providers.dart';
@@ -34,6 +35,7 @@ abstract final class Routes {
   static const createHousehold = '/crear-nucleo';
   static const addPerson = '/agregar-persona';
   static const inviteSpouse = '/invitar';
+  static const addCaredAdult = '/agregar-adulto-a-cargo';
   static String person(String personId) => '/persona/$personId';
 }
 
@@ -87,6 +89,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.createHousehold, builder: (_, _) => const CreateHouseholdPage()),
       GoRoute(path: Routes.addPerson, builder: (_, _) => const AddPersonPage()),
       GoRoute(path: Routes.inviteSpouse, builder: (_, _) => const InviteSpousePage()),
+      GoRoute(path: Routes.addCaredAdult, builder: (_, _) => const AddCaredAdultPage()),
       GoRoute(
         path: '/persona/:pid',
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['pid']!),

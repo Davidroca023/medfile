@@ -73,6 +73,9 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
             lifecycle: (data['lifecycle'] as String?) ?? 'independent',
             isMe: data['linkedUid'] != null && data['linkedUid'] == _auth.currentUser?.uid,
             parentsDecision: (data['comingOfAge'] as Map?)?['parentsDecision'] as String?,
+            isCaregiver: mine?['role'] == 'caregiver',
+            careStatus: (data['care'] as Map?)?['status'] as String?,
+            careReviewDueAt: ((data['care'] as Map?)?['reviewDueAt'] as Timestamp?)?.toDate(),
           );
         }),
       );
@@ -128,8 +131,24 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
   }
 
   @override
-  Future<void> grantAccess({required String personId, required String granteeUid}) =>
-      _call('grantAccess', {'personId': personId, 'granteeUid': granteeUid});
+  Future<void> grantAccess({required String personId, required String granteeUid, bool asCaregiver = false}) =>
+      _call('grantAccess', {'personId': personId, 'granteeUid': granteeUid, if (asCaregiver) 'role': 'caregiver'});
+
+  @override
+  Future<String> createCaredAdult({required String householdId, required PersonInput person, required String basis}) async {
+    final data = await _call('createCaredAdult', {'householdId': householdId, 'person': person.toJson(), 'basis': basis});
+    return (data as Map)['personId'] as String;
+  }
+
+  @override
+  Future<void> confirmCareEvidence({required String personId, required String documentId}) =>
+      _call('confirmCareEvidence', {'personId': personId, 'documentId': documentId});
+
+  @override
+  Future<String?> confirmCareReview({required String personId}) async {
+    final data = await _call('confirmCareReview', {'personId': personId});
+    return data is Map ? data['reviewDueAt'] as String? : null;
+  }
 
   @override
   Future<void> revokeAccess({required String personId, required String consentId}) =>
@@ -152,12 +171,17 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
         for (final d in s.docs) {
           final data = d.data();
           final pid = data['personId'] as String?;
-          final at = (data['adultAt'] as Timestamp?)?.toDate();
+          final type = data['type'] as String?;
+          final at = ((data['adultAt'] ?? data['reviewDueAt']) as Timestamp?)?.toDate();
           final milestone = (data['milestone'] as num?)?.toInt();
-          if (data['type'] != 'coming_of_age' || pid == null || at == null || milestone == null) continue;
-          final prev = latest[pid];
-          if (prev == null || milestone < prev.milestone) {
-            latest[pid] = HouseholdNotice(personId: pid, milestone: milestone, adultAt: at);
+          if (!{'coming_of_age', 'care_review'}.contains(type) || pid == null || at == null || milestone == null) {
+            continue;
+          }
+          final key = '$type/$pid';
+          final prev = latest[key];
+          // El aviso más reciente: el de menor hito, y para la revisión, la fecha más nueva.
+          if (prev == null || at.isAfter(prev.adultAt) || (at == prev.adultAt && milestone < prev.milestone)) {
+            latest[key] = HouseholdNotice(type: type!, personId: pid, milestone: milestone, adultAt: at);
           }
         }
         return latest.values.toList();

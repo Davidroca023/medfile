@@ -9,6 +9,7 @@ import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/records_page.dart' show recordIcon;
 import '../../export/presentation/export_pdf.dart';
 import '../domain/household.dart';
+import 'care_widgets.dart';
 import 'coming_of_age_widgets.dart';
 import 'household_providers.dart';
 
@@ -40,7 +41,8 @@ class PersonDetailPage extends ConsumerWidget {
     }
   }
 
-  Future<void> _grant(BuildContext context, WidgetRef ref, List<HouseholdMember> candidates) async {
+  Future<void> _grant(BuildContext context, WidgetRef ref, List<HouseholdMember> candidates,
+      {bool adult = false}) async {
     final chosen = await showModalBottomSheet<HouseholdMember>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -55,9 +57,36 @@ class PersonDetailPage extends ConsumerWidget {
         ]),
       ),
     );
-    if (chosen == null) return;
+    if (chosen == null || !context.mounted) return;
+    // Para un adulto: acceso de par (ver y editar) o como cuidador, que además comparte con el médico (D19).
+    var asCaregiver = false;
+    if (adult) {
+      final kind = await showModalBottomSheet<bool>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ListTile(title: Text('¿Qué acceso le das a ${chosen.displayName}?')),
+            ListTile(
+              leading: const Icon(Icons.edit_note),
+              title: const Text('Ver y agregar información'),
+              onTap: () => Navigator.pop(ctx, false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.volunteer_activism_outlined),
+              title: const Text('Cuidador'),
+              subtitle: const Text('Además puede compartir tu historia con el médico'),
+              onTap: () => Navigator.pop(ctx, true),
+            ),
+          ]),
+        ),
+      );
+      if (kind == null) return;
+      asCaregiver = kind;
+    }
     try {
-      await ref.read(householdRepositoryProvider).grantAccess(personId: personId, granteeUid: chosen.uid!);
+      await ref
+          .read(householdRepositoryProvider)
+          .grantAccess(personId: personId, granteeUid: chosen.uid!, asCaregiver: asCaregiver);
     } on HouseholdException catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
@@ -103,6 +132,7 @@ class PersonDetailPage extends ConsumerWidget {
                 subtitle: Text('Fecha de nacimiento: ${p.birthDate}'),
               ),
               ComingOfAgeCard(person: p),
+              CareCard(person: p),
               if (p.isMe && p.parentsDecision == 'pending') ParentsDecisionCard(person: p),
               if ((ref.watch(pendingProposalsProvider(personId)).value ?? const []).isNotEmpty)
                 ListTile(
@@ -213,7 +243,7 @@ class PersonDetailPage extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: OutlinedButton.icon(
-                    onPressed: () => _grant(context, ref, candidates),
+                    onPressed: () => _grant(context, ref, candidates, adult: p.lifecycle == 'independent'),
                     icon: const Icon(Icons.person_add_alt),
                     label: const Text('Dar acceso a otro adulto del núcleo'),
                   ),

@@ -44,6 +44,9 @@ const documentCatalog = <DocumentCategory>[
   DocumentCategory('certificados', 'Certificados e incapacidades',
       ['Incapacidad', 'Certificado médico', 'Discapacidad']),
   DocumentCategory('consentimientos_informados', 'Consentimientos informados', ['Consentimiento informado']),
+  // Respaldo de un cuidador de adulto (D19): consentimiento firmado o acuerdo de apoyo (Ley 1996).
+  DocumentCategory('respaldo_cuidado', 'Respaldo de cuidado', ['Consentimiento firmado', 'Acuerdo de apoyo'],
+      sensitivity: Sensitivity.high),
   DocumentCategory('otro', 'Otro', []),
 ];
 

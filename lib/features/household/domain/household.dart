@@ -35,7 +35,8 @@ class PersonInput {
       };
 }
 
-enum MemberRole { guardian, adult, dependent }
+/// cared: adulto a cargo de un cuidador (D19).
+enum MemberRole { guardian, adult, dependent, cared }
 
 class HouseholdMember {
   const HouseholdMember({
@@ -67,6 +68,9 @@ class PersonSummary {
     this.lifecycle = 'independent',
     this.isMe = false,
     this.parentsDecision,
+    this.isCaregiver = false,
+    this.careStatus,
+    this.careReviewDueAt,
   });
 
   final String personId;
@@ -90,6 +94,13 @@ class PersonSummary {
 
   /// Mayoría de edad: 'pending' | 'keep' | 'revoke' (null si no aplica).
   final String? parentsDecision;
+
+  /// El usuario actual es cuidador de esta persona (D19).
+  final bool isCaregiver;
+
+  /// Adulto a cargo: 'evidence_pending' | 'active' | 'review_overdue' (null si no aplica).
+  final String? careStatus;
+  final DateTime? careReviewDueAt;
 }
 
 /// Quién tiene acceso a la historia de una persona (un consentimiento).
@@ -123,12 +134,21 @@ class AccessGrant {
 
 /// Aviso del núcleo que genera el servidor (por ahora: mayoría de edad, D18).
 class HouseholdNotice {
-  const HouseholdNotice({required this.personId, required this.milestone, required this.adultAt});
+  const HouseholdNotice({
+    required this.personId,
+    required this.milestone,
+    required this.adultAt,
+    this.type = 'coming_of_age',
+  });
 
+  /// 'coming_of_age' | 'care_review'.
+  final String type;
   final String personId;
 
   /// Hito de aviso: 90, 60, 30, 15, 5 o 0 días antes de los 18.
   final int milestone;
+
+  /// Fecha del evento: cumpleaños 18 (coming_of_age) o vencimiento de la revisión (care_review).
   final DateTime adultAt;
 }
 
@@ -160,7 +180,17 @@ abstract interface class HouseholdRepository {
   Future<void> revokeAccess({required String personId, required String consentId});
 
   /// Da acceso a otro adulto activo del núcleo (solo quien administra la historia).
-  Future<void> grantAccess({required String personId, required String granteeUid});
+  /// [asCaregiver]: como cuidador (ver, agregar y compartir con el médico), solo para adultos (D19).
+  Future<void> grantAccess({required String personId, required String granteeUid, bool asCaregiver = false});
+
+  /// Crea la historia de un adulto a cargo; quien la crea queda como cuidador. Devuelve su id.
+  Future<String> createCaredAdult({required String householdId, required PersonInput person, required String basis});
+
+  /// Adjunta el documento de respaldo del cuidado (ya subido).
+  Future<void> confirmCareEvidence({required String personId, required String documentId});
+
+  /// Revisión anual del cuidado. Devuelve la próxima fecha (AAAA-MM-DD).
+  Future<String?> confirmCareReview({required String personId});
 
   /// Mayoría de edad: invita a la persona a tomar el control de su propia historia.
   Future<void> inviteToOwnHistory({required String personId, required String email});

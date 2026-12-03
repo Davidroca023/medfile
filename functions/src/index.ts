@@ -12,6 +12,7 @@ import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/
 import * as household from './household.js';
 import * as invitations from './invitations.js';
 import * as lifecycle from './lifecycle.js';
+import * as care from './care.js';
 import { purgeTrashedDocuments } from './purge.js';
 import * as share from './share.js';
 import * as text from './text.js';
@@ -154,6 +155,9 @@ export const extractDocument = !anthropicKey ? undefined : onCall(
 export const comingOfAge = onSchedule({ schedule: 'every day 07:00', timeZone: 'America/Bogota' }, async () => {
   const r = await lifecycle.runComingOfAge(db());
   logger.info('comingOfAge', r); // solo conteos
+  // Revisión anual de cuidadores (D19): misma tarea diaria, para no sumar otro job programado.
+  const c = await care.runCareReviews(db());
+  logger.info('careReviews', c);
 });
 
 export const inviteToOwnHistory = onCall(CALLABLE, (req) =>
@@ -161,3 +165,12 @@ export const inviteToOwnHistory = onCall(CALLABLE, (req) =>
 
 export const setParentsAccess = onCall(CALLABLE, (req) =>
   run(() => lifecycle.setParentsAccess(db(), requireUid(req), req.data ?? {})));
+/** Cuidadores de adultos (D19). */
+export const createCaredAdult = onCall(CALLABLE, (req) =>
+  run(() => care.createCaredAdult(db(), requireUid(req), req.data ?? {})));
+
+export const confirmCareEvidence = onCall(CALLABLE, (req) =>
+  run(() => care.confirmCareEvidence(db(), requireUid(req), req.data ?? {})));
+
+export const confirmCareReview = onCall(CALLABLE, (req) =>
+  run(() => care.confirmCareReview(db(), requireUid(req), req.data ?? {})));
