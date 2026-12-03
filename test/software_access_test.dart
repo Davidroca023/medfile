@@ -10,6 +10,16 @@ void main() {
     expect(normalizeSoftwareCode('BCD'), isNull);
   });
 
+  test('muestra la entidad beneficiaria: nombre solo si está verificada (D26)', () {
+    final verified = SoftwareOrganization.fromJson({'nit': '800197268-4', 'name': 'Clínica Ficticia', 'verified': true});
+    final unknown = SoftwareOrganization.fromJson({'nit': '860002183-9', 'name': null, 'verified': false});
+    expect(SoftwareOrganization.fromJson(null), isNull);
+    expect(SoftwareAccess(consentId: 'c', clientName: 'Software Y', sections: const [], files: false, organization: verified).title,
+        'Clínica Ficticia (verificada), con el software Software Y');
+    expect(unknown!.label, 'Entidad con NIT 860002183-9 (sin verificar)');
+    expect(const SoftwareAccess(consentId: 'c', clientName: 'Software Y', sections: [], files: false).title, 'Software Y');
+  });
+
   test('describe en lenguaje sencillo qué se consultó', () {
     final e = AccessLogEntry(
         who: 'Software', kind: 'client', at: DateTime(2026, 12, 3), what: const ['Patient', 'Condition', 'Observation']);

@@ -56,6 +56,8 @@ enum RecordType {
           ],
         RecordType.medication => const [
             FieldSpec('name', 'Medicamento', FieldKind.text, required: true),
+            // D26: código ATC de la OMS, para que otros sistemas reconozcan el principio activo.
+            FieldSpec('atc', 'Código ATC (opcional)', FieldKind.text, hint: 'p. ej. R03AC02'),
             FieldSpec('dose', 'Dosis', FieldKind.text, hint: 'p. ej. 5 ml, 500 mg'),
             FieldSpec('frequency', 'Frecuencia', FieldKind.text, hint: 'p. ej. cada 8 horas'),
             FieldSpec('startDate', 'Desde', FieldKind.date),

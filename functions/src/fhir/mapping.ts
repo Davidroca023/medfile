@@ -25,11 +25,13 @@ export interface HistoryData {
   conditions: RecordDoc[];
   immunizations: RecordDoc[];
   familyHistory: RecordDoc[];
+  symptoms?: RecordDoc[]; // D26: síntomas (y su nota de voz si se autorizaron archivos)
   observations: RecordDoc[]; // category 'growth' | 'lab'
   documents: RecordDoc[];
 }
 
 const ICD10 = 'http://hl7.org/fhir/sid/icd-10';
+const ATC = 'http://www.whocc.no/atc'; // D26: código ATC opcional del medicamento
 const LOINC = 'http://loinc.org';
 const UCUM = 'http://unitsofmeasure.org';
 
@@ -115,6 +117,24 @@ const category = (code: string) => [{
   coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code }],
 }];
 
+export const SEVERITY_LABELS: Record<string, string> = { mild: 'Leve', moderate: 'Moderada', severe: 'Fuerte' };
+
+/** Síntoma reportado por la familia → Observation (categoría survey). D26. */
+export function symptomObservation(s: RecordDoc, subject: Json, voiceRef: string | null): Json {
+  const start = fhirDate(s.onset);
+  const end = fhirDate(s.endDate);
+  return {
+    resourceType: 'Observation', id: s.id, status: 'final',
+    category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code: 'survey' }],
+      text: 'Síntoma reportado por la familia' }],
+    code: { text: txt(s.description) ?? 'Síntoma (nota de voz)' },
+    subject,
+    effectivePeriod: start ? clean({ start, end }) : null,
+    valueString: SEVERITY_LABELS[String(s.severity)] ? `Intensidad: ${SEVERITY_LABELS[String(s.severity)]}` : null,
+    derivedFrom: voiceRef ? [{ reference: voiceRef, display: 'Nota de voz' }] : null,
+  };
+}
+
 export function isSensitiveDocument(d: RecordDoc): boolean {
   return d.sensitivity === 'high'; // la app lo guarda según el catálogo al subir el documento
 }
@@ -122,6 +142,8 @@ export function isSensitiveDocument(d: RecordDoc): boolean {
 export interface MappingOptions {
   /** URL absoluta de un archivo para DocumentReference (solo si se autorizaron archivos). */
   fileUrl?: (docId: string, index: number) => string;
+  /** URL absoluta de la nota de voz de un síntoma (solo si se autorizaron archivos). */
+  audioUrl?: (symptomId: string) => string;
 }
 
 /** Recursos FHIR de lo que el alcance permite. El primero siempre es la persona (Patient). */
@@ -159,7 +181,10 @@ export function buildResources(data: HistoryData, scope: FhirScope, opts: Mappin
       out.push(clean({
         resourceType: 'MedicationStatement', id: m.id,
         status: active ? 'active' : (fhirDate(m.endDate) ? 'completed' : 'unknown'),
-        medicationCodeableConcept: { text: txt(m.name) ?? 'Sin nombre' },
+        medicationCodeableConcept: clean({
+          coding: txt(m.atc) ? [{ system: ATC, code: txt(m.atc)!.toUpperCase() }] : null,
+          text: txt(m.name) ?? 'Sin nombre',
+        }),
         subject,
         effectivePeriod: start || end ? clean({ start, end }) : null,
         dosage: dosage ? [{ text: dosage }] : null,
@@ -200,6 +225,17 @@ export function buildResources(data: HistoryData, scope: FhirScope, opts: Mappin
         },
         condition: [clean({ code: concept(txt(f.condition), f.icd10), onsetString: txt(f.ageAtOnset) })],
       }));
+    }
+    for (const s of data.symptoms ?? []) {
+      const voice = scope.files && opts.audioUrl && txt(s.audioPath) ? opts.audioUrl(s.id) : null;
+      if (voice) {
+        out.push({
+          resourceType: 'DocumentReference', id: `sym-${s.id}`, status: 'current',
+          type: { text: 'Nota de voz de un síntoma' }, subject,
+          content: [{ attachment: clean({ contentType: 'audio/mp4', url: voice, title: 'Nota de voz' }) }],
+        });
+      }
+      out.push(clean(symptomObservation(s, subject, voice ? `DocumentReference/sym-${s.id}` : null)));
     }
   }
 

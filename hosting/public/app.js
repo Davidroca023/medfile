@@ -15,6 +15,7 @@ const CATEGORY = {
 };
 const SEVERITY = { mild: 'Leve', moderate: 'Moderada', severe: 'Grave' };
 const STATUS = { active: 'Activo', resolved: 'Resuelto' };
+const SYMPTOM_SEVERITY = { mild: 'Leve', moderate: 'Moderada', severe: 'Fuerte' };
 const SEX = { female: 'Femenino', male: 'Masculino', other: 'Otro' };
 
 const $ = (id) => document.getElementById(id);
@@ -82,6 +83,8 @@ function render(data) {
       join(m.dose, m.frequency, m.active ? 'en curso' : '', m.startDate && `desde ${fmtDate(m.startDate)}`, m.endDate && `hasta ${fmtDate(m.endDate)}`)]),
     recordSection('Diagnósticos', r.conditions, (c) => [c.name, join(c.icd10, STATUS[c.status], fmtDate(c.onsetDate), c.notes)]),
     recordSection('Vacunas', r.immunizations, (v) => [v.vaccine, join(v.doseNumber, fmtDate(v.date), v.lot && `lote ${v.lot}`)]),
+    recordSection('Síntomas', r.symptoms, (s) => [s.description || 'Síntoma (con nota de voz en la app)',
+      join(SYMPTOM_SEVERITY[s.severity], s.onset && `desde ${fmtDate(s.onset)}`, s.endDate ? `hasta ${fmtDate(s.endDate)}` : 'en curso')]),
   ].filter(Boolean);
   $('records').replaceChildren(...sections);
 

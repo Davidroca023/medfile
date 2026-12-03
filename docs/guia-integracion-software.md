@@ -20,6 +20,9 @@ app instalada en el equipo del médico.
 1. `POST /oauth/device_authorization` (autenticación `client_secret_basic` o `client_secret_post`).
    Respuesta: `device_code`, `user_code` (p. ej. `BCDF-GHJK`), `verification_uri_complete`,
    `expires_in` (600 s) e `interval` (5 s).
+   Opcional: envíe `organization_nit` (NIT con dígito de verificación, p. ej. `800197268-4`) con la
+   entidad que usa el software. Si MedFile la verificó, la familia verá su nombre; si no, solo el NIT
+   "sin verificar". Un NIT inválido responde `invalid_request`; una entidad suspendida, `unauthorized_client`.
 2. Muestre al médico/paciente el `user_code` y un QR con `verification_uri_complete`. La familia lo
    aprueba desde la app MedFile y elige qué compartir y por cuánto tiempo (1 día, 30 días o 1 año).
 3. Consulte `POST /oauth/token` con

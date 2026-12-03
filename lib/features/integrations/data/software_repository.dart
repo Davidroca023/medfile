@@ -25,6 +25,7 @@ class SoftwareRepository {
       clientName: d['clientName'] as String? ?? 'Software',
       nit: d['nit'] as String?,
       verified: d['verified'] == true,
+      organization: SoftwareOrganization.fromJson(d['organization']),
     );
   }
 
@@ -58,6 +59,7 @@ class SoftwareRepository {
           clientName: a['clientName'] as String? ?? 'Software',
           sections: (a['sections'] as List? ?? const []).cast<String>(),
           files: a['files'] == true,
+          organization: SoftwareOrganization.fromJson(a['organization']),
           validUntil: DateTime.tryParse(a['validUntil'] as String? ?? '')?.toLocal(),
         ),
     ];

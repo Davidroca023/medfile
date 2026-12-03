@@ -200,7 +200,7 @@ class _NewLinkSheetState extends State<_NewLinkSheet> {
               ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Incluir alergias, medicamentos, diagnósticos y vacunas'),
+              title: const Text('Incluir alergias, medicamentos, diagnósticos, vacunas y síntomas'),
               value: _records,
               onChanged: (v) => setState(() => _records = v),
             ),

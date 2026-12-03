@@ -18,6 +18,7 @@ import '../../growth/presentation/growth_providers.dart';
 import '../../household/domain/household.dart';
 import '../../labs/domain/lab.dart';
 import '../../labs/presentation/lab_providers.dart';
+import '../../symptoms/presentation/symptoms_page.dart' show symptomRepositoryProvider;
 import '../domain/fhir_bundle.dart';
 import '../domain/history_report.dart';
 
@@ -115,8 +116,10 @@ Future<void> exportAndShareHistory(WidgetRef ref, PersonSummary person) async {
 Future<void> exportAndShareFhir(WidgetRef ref, PersonSummary person) async {
   final (records, measurements, labs, documents) = await _loadData(ref, person.personId);
   final now = DateTime.now();
+  final symptoms = await ref.read(symptomRepositoryProvider).watch(person.personId).first; // D26
   final bundle = buildFhirBundle(
-      person: person, records: records, measurements: measurements, labs: labs, documents: documents, now: now);
+      person: person, records: records, measurements: measurements, labs: labs, documents: documents,
+      symptoms: symptoms, now: now);
   final bytes = utf8.encode(const JsonEncoder.withIndent('  ').convert(bundle));
   await _shareTemp(ref, 'MedFile_historia_FHIR_${_stamp(now)}.json', bytes, 'application/fhir+json',
       'Historia clínica (FHIR)');

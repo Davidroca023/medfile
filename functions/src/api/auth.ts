@@ -8,6 +8,7 @@ import { Timestamp, type Firestore } from 'firebase-admin/firestore';
 
 import { DomainError } from '../household.js';
 import { SECTIONS, type FhirScope, type Section } from '../fhir/mapping.js';
+import { parseNit } from '../identity.js';
 
 export const DEVICE_CODE_MINUTES = 10;
 export const POLL_INTERVAL_SECONDS = 5;
@@ -83,9 +84,26 @@ export async function authenticateClient(
 
 // ---------- Flujo de dispositivo ----------
 
+/** Entidad (IPS, consultorio) a nombre de la cual pide el software (D26). La envía el software como NIT. */
+export interface GrantOrganization { nit: string; name: string | null; verified: boolean }
+
+async function requestedOrganization(db: Firestore, raw: unknown): Promise<GrantOrganization | null> {
+  if (raw === undefined || raw === null || raw === '') return null;
+  const nit = parseNit(raw);
+  if (!nit) throw new OAuthError('invalid_request', 'organization_nit no es un NIT válido (con dígito de verificación).');
+  const org = (await db.doc(`organizations/${nit.base}`).get()).data();
+  if (org?.status === 'suspended') {
+    throw new OAuthError('unauthorized_client', 'Esta entidad está suspendida en MedFile.', 401);
+  }
+  const verified = org?.status === 'verified';
+  // El nombre solo se muestra si MedFile verificó la entidad; si no, solo el NIT que declaró el software.
+  return { nit: `${nit.base}-${nit.dv}`, name: verified ? String(org!.name) : null, verified };
+}
+
 export async function startDeviceAuthorization(
-  db: Firestore, client: ApiClient, baseUrl: string, now = new Date(),
+  db: Firestore, client: ApiClient, baseUrl: string, now = new Date(), body: Record<string, unknown> = {},
 ): Promise<Record<string, unknown>> {
+  const organization = await requestedOrganization(db, body.organization_nit);
   const deviceCode = randomToken();
   let userCode = '';
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -95,7 +113,7 @@ export async function startDeviceAuthorization(
     if (clash.empty) break;
   }
   await db.doc(`deviceGrants/${sha256(deviceCode)}`).set({
-    clientId: client.id, clientName: client.name, userCode, status: 'pending',
+    clientId: client.id, clientName: client.name, organization, userCode, status: 'pending',
     createdAt: Timestamp.fromDate(now),
     expiresAt: Timestamp.fromMillis(now.getTime() + DEVICE_CODE_MINUTES * 60_000),
     lastPollAt: null,
@@ -234,7 +252,10 @@ async function pendingGrant(db: Firestore, rawCode: unknown, now: Date) {
 export async function lookupDeviceGrant(db: Firestore, raw: { userCode?: unknown }, now = new Date()) {
   const g = (await pendingGrant(db, raw?.userCode, now)).data();
   const client = (await db.doc(`apiClients/${g.clientId}`).get()).data();
-  return { clientName: g.clientName as string, nit: (client?.nit as string | null) ?? null, verified: client?.status === 'verified' };
+  return {
+    clientName: g.clientName as string, nit: (client?.nit as string | null) ?? null, verified: client?.status === 'verified',
+    organization: (g.organization as GrantOrganization | null) ?? null,
+  };
 }
 
 export async function approveDeviceGrant(
@@ -263,7 +284,8 @@ export async function approveDeviceGrant(
   const consentRef = db.collection(`persons/${personId}/consents`).doc();
   const batch = db.batch();
   batch.set(consentRef, {
-    grantee: { type: 'client', id: g.clientId, name: g.clientName },
+    // Beneficiario: el software y, si lo declaró, la entidad que lo usa (D26).
+    grantee: { type: 'client', id: g.clientId, name: g.clientName, organization: g.organization ?? null },
     role: 'viewer', permissions: ['read'],
     scope: {
       categories: ['all'], excludeSensitive: raw?.includeSensitive !== true,
@@ -298,7 +320,8 @@ export async function listClientAccess(db: Firestore, uid: string, raw: { person
     const until = (c.validUntil as Timestamp | null)?.toDate() ?? null;
     if (c.status !== 'active' || (until && until <= now)) continue;
     out.push({
-      consentId: d.id, clientName: c.grantee.name ?? 'Software', sections: c.scope?.sections ?? [],
+      consentId: d.id, clientName: c.grantee.name ?? 'Software', organization: c.grantee.organization ?? null,
+      sections: c.scope?.sections ?? [],
       files: c.scope?.files === true, validUntil: until?.toISOString() ?? null,
     });
   }

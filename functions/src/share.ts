@@ -11,7 +11,8 @@ import { DomainError } from './household.js';
 export const MAX_HOURS = 24 * 7;
 export const MAX_USES = 30;
 export const MAX_PIN_ATTEMPTS = 5;
-const RECORD_COLLECTIONS = ['allergies', 'medications', 'conditions', 'immunizations'] as const;
+// Síntomas desde D26 (sin la nota de voz: audioPath no sale del servidor).
+const RECORD_COLLECTIONS = ['allergies', 'medications', 'conditions', 'immunizations', 'symptoms'] as const;
 
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -180,7 +181,7 @@ export async function openShareLink(
         const x = d.data();
         const out: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(x)) {
-          if (['createdBy', 'createdAt', 'updatedAt', 'verified', 'sourceDocId'].includes(k)) continue;
+          if (['createdBy', 'createdAt', 'updatedAt', 'verified', 'sourceDocId', 'audioPath', 'audioSeconds'].includes(k)) continue;
           out[k] = v instanceof Timestamp ? v.toDate().toISOString() : v;
         }
         return out;

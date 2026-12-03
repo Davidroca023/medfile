@@ -10,11 +10,15 @@ import '../../documents/domain/medical_document.dart';
 import '../../growth/domain/growth.dart';
 import '../../household/domain/household.dart';
 import '../../labs/domain/lab.dart';
+import '../../symptoms/domain/symptom.dart';
 
 typedef Json = Map<String, Object?>;
 
 const _loinc = 'http://loinc.org';
 const _icd10 = 'http://hl7.org/fhir/sid/icd-10';
+
+/// Sistema ATC de la OMS (terminología oficial de HL7 FHIR).
+const atcSystem = 'http://www.whocc.no/atc';
 
 /// Tipo de documento → código HL7 v2-0203 (D25). Los de HL7 Colombia Core llegan con 6.2.
 const idTypeV2 = {
@@ -67,6 +71,7 @@ Json buildFhirBundle({
   required List<Measurement> measurements,
   required List<LabSeries> labs,
   required List<MedicalDocument> documents,
+  List<Symptom> symptoms = const [],
   DateTime? now,
   String Function()? newId,
 }) {
@@ -155,7 +160,13 @@ Json buildFhirBundle({
     add({
       'resourceType': 'MedicationStatement',
       'status': active ? 'active' : (end != null ? 'completed' : 'unknown'),
-      'medicationCodeableConcept': {'text': str(r.values['name']) ?? 'Sin nombre'},
+      'medicationCodeableConcept': {
+        if (str(r.values['atc']) case final atc?)
+          'coding': [
+            {'system': atcSystem, 'code': atc.toUpperCase()},
+          ],
+        'text': str(r.values['name']) ?? 'Sin nombre',
+      },
       'subject': patient,
       if (start != null || end != null) 'effectivePeriod': {'start': ?start, if (!active) 'end': ?end},
       if (dosage.isNotEmpty)
@@ -305,6 +316,21 @@ Json buildFhirBundle({
           'attachment': {'title': d.title, if (d.files.isNotEmpty) 'contentType': d.files.first.mimeType},
         },
       ],
+    });
+  }
+
+  // Síntomas reportados por la familia (D26). La nota de voz no sale en este archivo.
+  for (final s in symptoms) {
+    add({
+      'resourceType': 'Observation',
+      'status': 'final',
+      'category': [
+        {..._category('survey'), 'text': 'Síntoma reportado por la familia'},
+      ],
+      'code': {'text': str(s.description) ?? 'Síntoma (nota de voz)'},
+      'subject': patient,
+      'effectivePeriod': {'start': fhirDate(s.onset), if (s.endDate case final e?) 'end': fhirDate(e)},
+      'valueString': 'Intensidad: ${s.severity.label}',
     });
   }
 

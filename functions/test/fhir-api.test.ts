@@ -41,6 +41,7 @@ async function setup() {
   await db.collection(`${p}/observations`).doc('lab1').set({ category: 'lab', name: 'Glucosa', value: 108, unit: 'mg/dL', refLow: 70, refHigh: 100, date: bogotaMidnight(2026, 10, 3) });
   await db.collection(`${p}/documents`).doc('doc1').set({ title: 'Hemograma', category: 'laboratorio', sensitivity: 'normal', status: 'ready', examDate: bogotaMidnight(2026, 5, 1), files: [{ storagePath: `${p}/documents/doc1/a.pdf`, mimeType: 'application/pdf' }] });
   await db.collection(`${p}/documents`).doc('doc2').set({ title: 'Biopsia', category: 'patologia_genetica', sensitivity: 'high', status: 'ready', examDate: bogotaMidnight(2026, 5, 2), files: [{ storagePath: `${p}/documents/doc2/b.pdf`, mimeType: 'application/pdf' }] });
+  await db.collection(`${p}/symptoms`).doc('sy1').set({ description: 'Tos seca', severity: 'moderate', onset: bogotaMidnight(2026, 11, 20), audioPath: `${p}/symptoms/sy1/audio.m4a` });
   const { clientId, clientSecret } = await createApiClient(db, { name: 'Software Clínico Ficticio', nit: '900000000-1', verified: true }, now);
   const basic = `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`;
   return { personId, clientId, clientSecret, basic };
@@ -89,6 +90,19 @@ describe('mapeo FHIR', () => {
       { fileUrl: (id, i) => `${BASE}/fhir/Binary/${id}.${i}` });
     expect(docs.map((r) => r.id)).toEqual(['p1', 'd1']);
     expect(JSON.stringify(docs[1])).toContain('/fhir/Binary/d1.0');
+  });
+});
+
+describe('código ATC (D26)', () => {
+  test('el medicamento lleva su código ATC si la familia lo registró', () => {
+    const data = {
+      personId: 'p1', person: { fullName: 'Ana Ficticia', birthDate: '2016-03-10' },
+      allergies: [], conditions: [], immunizations: [], familyHistory: [], observations: [], documents: [],
+      medications: [{ id: 'm1', name: 'Salbutamol', atc: 'r03ac02', active: true }, { id: 'm2', name: 'Acetaminofén' }],
+    };
+    const [, m1, m2] = buildResources(data, { sections: ['clinical'], excludeSensitive: true, files: false });
+    expect(m1.medicationCodeableConcept).toEqual({ coding: [{ system: 'http://www.whocc.no/atc', code: 'R03AC02' }], text: 'Salbutamol' });
+    expect(m2.medicationCodeableConcept).toEqual({ text: 'Acetaminofén' });
   });
 });
 
@@ -145,6 +159,38 @@ describe('autorización por código (RFC 8628)', () => {
     expect(tok.body).toMatchObject({ error: 'access_denied' });
   });
 
+  test('la entidad que usa el software queda como beneficiaria; su nombre solo si está verificada (D26)', async () => {
+    const s = await setup();
+    await db.doc('organizations/800197268').set({ name: 'Clínica Ficticia', nit: '800197268-4', status: 'verified' });
+    await db.doc('organizations/900373913').set({ name: 'IPS Suspendida', nit: '900373913-4', status: 'suspended' });
+    const start = (nit: unknown) => call({
+      method: 'POST', path: '/oauth/device_authorization', headers: { authorization: s.basic }, body: { organization_nit: nit },
+    });
+
+    expect((await start('800197268-5')).body).toMatchObject({ error: 'invalid_request' });
+    expect((await start('900373913-4')).status).toBe(401);
+
+    const ok = await start('800.197.268-4');
+    const code = (ok.body as Record<string, string>).user_code;
+    expect((await lookupDeviceGrant(db, { userCode: code }, later(5))).organization)
+      .toEqual({ nit: '800197268-4', name: 'Clínica Ficticia', verified: true });
+    const { consentId } = await approveDeviceGrant(db, 'uid-mama',
+      { userCode: code, personId: s.personId, sections: ['clinical'], days: 30 }, later(10));
+    const consent = (await db.doc(`persons/${s.personId}/consents/${consentId}`).get()).data()!;
+    expect(consent.grantee.organization).toEqual({ nit: '800197268-4', name: 'Clínica Ficticia', verified: true });
+    const list = await listClientAccess(db, 'uid-mama', { personId: s.personId }, later(20));
+    expect(list.accesses[0].organization).toMatchObject({ name: 'Clínica Ficticia' });
+
+    // Entidad no registrada: se guarda el NIT declarado, sin nombre ni verificación.
+    const unknown = await start('860002183-9');
+    expect(unknown.status).toBe(200);
+    expect((await lookupDeviceGrant(db, { userCode: (unknown.body as Record<string, string>).user_code }, later(5))).organization)
+      .toEqual({ nit: '860002183-9', name: null, verified: false });
+    // Sin NIT: como antes.
+    const plain = await start(undefined);
+    expect((await lookupDeviceGrant(db, { userCode: (plain.body as Record<string, string>).user_code }, later(5))).organization).toBeNull();
+  });
+
   test('solo quien puede compartir la historia aprueba', async () => {
     const s = await setup();
     const start = await call({ method: 'POST', path: '/oauth/device_authorization', headers: { authorization: s.basic } });
@@ -196,6 +242,24 @@ describe('lectura FHIR', () => {
     expect(ok.headers.Location).toContain('doc1/a.pdf');
     const sensitive = await call({ path: '/fhir/Binary/doc2.0', headers: { authorization: t.bearer } }, later(30));
     expect(sensitive.status).toBe(404);
+  });
+
+  test('síntomas como Observation (survey) y su nota de voz solo con archivos autorizados (D26)', async () => {
+    const s = await setup();
+    const t = await connect(s);
+    const r = await call({ path: '/fhir/Observation', query: { patient: s.personId, category: 'survey' }, headers: { authorization: t.bearer } }, later(30));
+    const obs = (r.body as { entry: { resource: Record<string, unknown> }[] }).entry.map((e) => e.resource);
+    expect(obs).toHaveLength(1);
+    expect(obs[0]).toMatchObject({ id: 'sy1', code: { text: 'Tos seca' }, valueString: 'Intensidad: Moderada', effectivePeriod: { start: '2026-11-20' } });
+    expect(obs[0].derivedFrom).toBeUndefined();
+    expect((await call({ path: '/fhir/Binary/sym-sy1', headers: { authorization: t.bearer } }, later(30))).status).toBe(404);
+
+    const withFiles = await connect(s, { files: true });
+    const audio = await call({ path: '/fhir/Binary/sym-sy1', headers: { authorization: withFiles.bearer } }, later(40));
+    expect(audio.status).toBe(302);
+    expect(audio.headers.Location).toContain('symptoms/sy1/audio.m4a');
+    const doc = await call({ path: '/fhir/DocumentReference/sym-sy1', headers: { authorization: withFiles.bearer } }, later(40));
+    expect(doc.status).toBe(200);
   });
 
   test('revocar o vencer corta el acceso de inmediato; el refresco también', async () => {

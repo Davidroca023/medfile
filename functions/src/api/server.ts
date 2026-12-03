@@ -121,7 +121,7 @@ export async function handleApi(db: Firestore, sign: FileSigner, req: ApiRequest
     try {
       const client = await authenticateClient(db, req.headers, req.body);
       if (path === '/oauth/device_authorization') {
-        return { status: 200, headers: JSON_H, body: await startDeviceAuthorization(db, client, req.baseUrl, now) };
+        return { status: 200, headers: JSON_H, body: await startDeviceAuthorization(db, client, req.baseUrl, now, req.body) };
       }
       if (path === '/oauth/token') return { status: 200, headers: JSON_H, body: await exchangeToken(db, client, req.body, now) };
       if (path === '/oauth/revoke') {
@@ -152,6 +152,21 @@ export async function handleApi(db: Firestore, sign: FileSigner, req: ApiRequest
   const parts = path.slice('/fhir/'.length).split('/').map(decodeURIComponent);
   const [type, id, op] = parts;
 
+  // Nota de voz de un síntoma (D26): requiere sección clínica y archivos autorizados.
+  if (type === 'Binary' && id && !op && id.startsWith('sym-')) {
+    const sid = id.slice(4);
+    if (!/^[A-Za-z0-9]+$/.test(sid) || !scope.files || !scope.sections.includes('clinical')) {
+      return outcome(404, 'not-found', 'No encontrado.');
+    }
+    const path = (await db.doc(`persons/${auth.personId}/symptoms/${sid}`).get()).data()?.audioPath;
+    // Solo dentro de la carpeta del propio síntoma.
+    if (typeof path !== 'string' || !path.startsWith(`persons/${auth.personId}/symptoms/${sid}/`)) {
+      return outcome(404, 'not-found', 'No encontrado.');
+    }
+    await logRead(db, auth.clientId, auth.personId, ['Binary'], now);
+    return { status: 302, headers: { Location: await sign(path), 'Cache-Control': 'no-store' }, body: null };
+  }
+
   // Archivo de un documento: redirige a una URL firmada de 15 minutos.
   if (type === 'Binary' && id && !op) {
     const m = /^([A-Za-z0-9]+)\.(\d{1,2})$/.exec(id);
@@ -169,6 +184,7 @@ export async function handleApi(db: Firestore, sign: FileSigner, req: ApiRequest
   if (!data) return outcome(404, 'not-found', 'No encontrado.');
   const resources = buildResources(data, scope, {
     fileUrl: (docId, i) => `${fhirBase}/Binary/${docId}.${i}`,
+    audioUrl: (sid) => `${fhirBase}/Binary/sym-${sid}`,
   });
   const patientRef = (v: string | undefined) => v === auth.personId || v === `Patient/${auth.personId}`;
 

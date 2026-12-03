@@ -10,6 +10,7 @@ import '../../clinical/presentation/records_page.dart' show recordIcon;
 import '../../../core/router.dart' show Routes;
 import '../../export/presentation/export_pdf.dart';
 import '../../identity/presentation/verify_identity_page.dart';
+import '../../integrations/presentation/fhir_import_tile.dart';
 import '../domain/household.dart';
 import 'care_widgets.dart';
 import 'coming_of_age_widgets.dart';
@@ -161,7 +162,7 @@ class PersonDetailPage extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.auto_awesome),
                   title: Text('Por revisar (${ref.watch(pendingProposalsProvider(personId)).value!.length})'),
-                  subtitle: const Text('Datos que propuso la IA y esperan tu confirmación'),
+                  subtitle: const Text('Datos de la IA o de un archivo importado que esperan tu confirmación'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/persona/$personId/por-revisar'),
                 ),
@@ -182,6 +183,7 @@ class PersonDetailPage extends ConsumerWidget {
                   onTap: () => context.push('/persona/$personId/software'),
                 ),
               if (p.canShare) _ExportTile(person: p),
+              if (p.canManage || p.isCaregiver) FhirImportTile(person: p),
               ListTile(
                 leading: const Icon(Icons.timeline),
                 title: const Text('Línea de tiempo'),

@@ -67,7 +67,10 @@ function buildFhirBundle(data, categoryLabels) {
     add(clean({
       resourceType: 'MedicationStatement',
       status: m.active ? 'active' : (end ? 'completed' : 'unknown'),
-      medicationCodeableConcept: { text: txt(m.name) || 'Sin nombre' },
+      medicationCodeableConcept: clean({
+        coding: txt(m.atc) ? [{ system: 'http://www.whocc.no/atc', code: txt(m.atc).toUpperCase() }] : null,
+        text: txt(m.name) || 'Sin nombre',
+      }),
       subject: patient,
       effectivePeriod: start || (end && !m.active) ? clean({ start, end: m.active ? null : end }) : null,
       dosage: dosage ? [{ text: dosage }] : null,
@@ -96,6 +99,20 @@ function buildFhirBundle(data, categoryLabels) {
       lotNumber: txt(v.lot),
       protocolApplied: txt(v.doseNumber) ? [{ doseNumberString: txt(v.doseNumber) }] : null,
       note: note(v.notes),
+    }));
+  }
+  // Síntomas reportados por la familia (D26). Sin nota de voz: esta página no la entrega.
+  const severity = { mild: 'Leve', moderate: 'Moderada', severe: 'Fuerte' };
+  for (const s of r.symptoms || []) {
+    const start = day(s.onset);
+    add(clean({
+      resourceType: 'Observation', status: 'final',
+      category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code: 'survey' }],
+        text: 'Síntoma reportado por la familia' }],
+      code: { text: txt(s.description) || 'Síntoma (nota de voz)' },
+      subject: patient,
+      effectivePeriod: start ? clean({ start, end: day(s.endDate) }) : null,
+      valueString: severity[s.severity] ? `Intensidad: ${severity[s.severity]}` : null,
     }));
   }
   for (const d of data.documents || []) {

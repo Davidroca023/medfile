@@ -11,11 +11,28 @@ const softwareSections = {
 /// Vigencias permitidas (días) y su texto.
 const softwareDurations = {1: '1 día', 30: '30 días', 365: '1 año'};
 
+/// Entidad (IPS, consultorio) que usa el software (D26). El nombre solo llega si MedFile la verificó.
+class SoftwareOrganization {
+  const SoftwareOrganization({required this.nit, this.name, required this.verified});
+  final String nit;
+  final String? name;
+  final bool verified;
+
+  static SoftwareOrganization? fromJson(Object? raw) {
+    if (raw is! Map || raw['nit'] is! String) return null;
+    return SoftwareOrganization(nit: raw['nit'] as String, name: raw['name'] as String?, verified: raw['verified'] == true);
+  }
+
+  /// "Clínica X (verificada)" o "Entidad con NIT 123-4 (sin verificar)".
+  String get label => verified && name != null ? '$name (verificada)' : 'Entidad con NIT $nit (sin verificar)';
+}
+
 class SoftwareRequest {
-  const SoftwareRequest({required this.clientName, this.nit, required this.verified});
+  const SoftwareRequest({required this.clientName, this.nit, required this.verified, this.organization});
   final String clientName;
   final String? nit;
   final bool verified;
+  final SoftwareOrganization? organization;
 }
 
 class SoftwareAccess {
@@ -25,10 +42,15 @@ class SoftwareAccess {
     required this.sections,
     required this.files,
     this.validUntil,
+    this.organization,
   });
 
   final String consentId;
   final String clientName;
+  final SoftwareOrganization? organization;
+
+  /// "Clínica X (verificada), con el software Y" o solo el software.
+  String get title => organization == null ? clientName : '${organization!.label}, con el software $clientName';
   final List<String> sections;
   final bool files;
   final DateTime? validUntil;

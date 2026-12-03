@@ -22,12 +22,13 @@ decisión o acción del PO antes de empezar.
 
 ## 6.2 Integración con software médico (continúa D22/D23)
 
-- [ ] Escanear el QR del consultorio desde la app. ⚠️ Necesita un paquete nuevo (lector de QR).
-- [ ] Entidades (IPS, EPS, laboratorios) como beneficiarias de acceso, verificadas por NIT/RUES.
-- [ ] Perfiles **HL7 Colombia Core / RDA**: exigen guardar el tipo y número de documento de la persona.
-- [ ] Códigos estándar: SNOMED CT para diagnósticos y ATC para medicamentos, además del texto.
-- [ ] Incluir síntomas y notas de voz en las exportaciones y en la API.
-- [ ] Importar a MedFile un archivo FHIR que entregue una clínica u otro sistema.
+- [x] Escanear el QR del consultorio desde la app (`mobile_scanner`, aprobado; D26).
+- [x] Entidades (IPS, EPS, laboratorios) como beneficiarias de acceso, verificadas por NIT/RUES (D26).
+- [ ] Perfiles **HL7 Colombia Core / RDA**: el documento de identidad ya se guarda (D25). Falta declarar los
+      perfiles del RDA (`minsalud.fhir.co.rda`): sus páginas no se pudieron leer; se hará con el paquete oficial.
+- [x] Código ATC opcional en medicamentos (D26). SNOMED CT queda para después.
+- [x] Incluir síntomas y notas de voz en las exportaciones y en la API (D26).
+- [x] Importar a MedFile un archivo FHIR que entregue una clínica u otro sistema, con revisión (D26).
 - [ ] (Más adelante) que el software del médico pueda escribir en la historia (notas, órdenes),
       y conexión con el RDA nacional cuando el Ministerio lo permita a apps de pacientes.
 

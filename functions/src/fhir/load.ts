@@ -15,7 +15,7 @@ export async function loadHistory(db: Firestore, personId: string, scope: FhirSc
   const has = (s: string) => scope.sections.includes(s as never);
   const p = `persons/${personId}`;
   const clinical = has('clinical');
-  const [allergies, medications, conditions, immunizations, familyHistory, observations, documents] = await Promise.all([
+  const [allergies, medications, conditions, immunizations, familyHistory, observations, documents, symptoms] = await Promise.all([
     clinical ? all(db, `${p}/allergies`) : [],
     clinical ? all(db, `${p}/medications`) : [],
     clinical ? all(db, `${p}/conditions`) : [],
@@ -23,11 +23,12 @@ export async function loadHistory(db: Firestore, personId: string, scope: FhirSc
     clinical ? all(db, `${p}/familyHistory`) : [],
     has('growth') || has('labs') ? all(db, `${p}/observations`) : [],
     has('documents') ? all(db, `${p}/documents`) : [],
+    clinical ? all(db, `${p}/symptoms`) : [],
   ]);
   const data = person.data()!;
   return {
     personId,
     person: { fullName: data.fullName, birthDate: data.birthDate, sexAtBirth: data.sexAtBirth, identifier: data.identifier },
-    allergies, medications, conditions, immunizations, familyHistory, observations, documents,
+    allergies, medications, conditions, immunizations, familyHistory, observations, documents, symptoms,
   };
 }

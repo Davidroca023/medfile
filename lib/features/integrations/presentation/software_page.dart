@@ -5,6 +5,7 @@ import '../../export/domain/history_report.dart' show fmtDate;
 import '../../household/presentation/household_providers.dart';
 import '../data/software_repository.dart';
 import '../domain/software_access.dart';
+import 'qr_scan_page.dart';
 
 final softwareRepositoryProvider = Provider<SoftwareRepository>((ref) => SoftwareRepository());
 
@@ -43,7 +44,7 @@ class SoftwarePage extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Text(
               'Si el médico usa un sistema de historia clínica compatible con MedFile, ese sistema te mostrará un '
-              'código. Escríbelo aquí para que pueda leer la historia, solo lo que tú elijas y por el tiempo que '
+              'código y un QR. Escanéalo o escribe el código para que pueda leer la historia, solo lo que tú elijas y por el tiempo que '
               'elijas. Puedes revocarlo cuando quieras.',
               style: text.bodyMedium,
             ),
@@ -58,7 +59,7 @@ class SoftwarePage extends ConsumerWidget {
                     for (final a in list)
                       ListTile(
                         leading: const Icon(Icons.computer),
-                        title: Text(a.clientName),
+                        title: Text(a.title),
                         subtitle: Text([
                           a.sectionsLabel,
                           if (a.validUntil != null) 'hasta ${fmtDate(a.validUntil)}',
@@ -172,6 +173,15 @@ class _CodeDialogState extends State<_CodeDialog> {
           ),
         ),
         actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.qr_code_scanner),
+            label: const Text('Escanear QR'),
+            onPressed: () async {
+              final scanned = await Navigator.of(context)
+                  .push<String>(MaterialPageRoute(builder: (_) => const QrScanPage()));
+              if (scanned != null && context.mounted) Navigator.pop(context, scanned);
+            },
+          ),
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
           FilledButton(
             onPressed: () {
@@ -244,15 +254,31 @@ class _ApprovalSheetState extends ConsumerState<_ApprovalSheet> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${r.clientName} quiere leer la historia de ${widget.name}', style: text.titleLarge),
+            Text('${r.organization?.verified == true ? r.organization!.name : r.clientName} quiere leer la historia '
+                'de ${widget.name}', style: text.titleLarge),
             const SizedBox(height: 4),
+            if (r.organization case final org?) ...[
+              Row(children: [
+                Icon(org.verified ? Icons.verified : Icons.warning_amber,
+                    size: 18, color: org.verified ? Colors.green : Colors.orange),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(org.verified
+                      ? '${org.name}: entidad verificada por MedFile · NIT ${org.nit}'
+                      : 'Dice ser la entidad con NIT ${org.nit}, que MedFile no ha verificado. '
+                          'Aprueba solo si estás en ese consultorio.'),
+                ),
+              ]),
+              const SizedBox(height: 4),
+            ],
             Row(children: [
               Icon(r.verified ? Icons.verified : Icons.warning_amber,
                   size: 18, color: r.verified ? Colors.green : Colors.orange),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(r.verified
-                    ? 'Software verificado por MedFile${r.nit == null ? '' : ' · NIT ${r.nit}'}'
+                    ? '${r.organization == null ? '' : 'Con el software ${r.clientName}. '}'
+                        'Software verificado por MedFile${r.nit == null ? '' : ' · NIT ${r.nit}'}'
                     : 'Software sin verificar'),
               ),
             ]),

@@ -37,6 +37,8 @@ class AiProposal {
     required this.values,
     required this.documentId,
     required this.model,
+    this.source = 'ai',
+    this.sourceLabel,
   });
 
   final String id;
@@ -44,6 +46,14 @@ class AiProposal {
   final Map<String, Object?> values;
   final String documentId;
   final String model;
+
+  /// 'ai' (lectura de un documento) o 'fhir_import' (archivo FHIR importado, D26).
+  final String source;
+
+  /// Nombre del archivo importado (solo importaciones).
+  final String? sourceLabel;
+
+  bool get isImport => source == 'fhir_import';
 
   String get title => switch (type) {
         ProposalType.labResult => (values['name'] as String?) ?? '',

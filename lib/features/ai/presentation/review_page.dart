@@ -36,7 +36,7 @@ class ReviewPage extends ConsumerWidget {
     await context.push('/persona/$personId/registros/${p.type.recordType!.name}/nuevo', extra: {
       'prefill': p.toFormValues(),
       'proposalId': p.id,
-      'sourceDocId': p.documentId,
+      'sourceDocId': p.isImport ? null : p.documentId,
     });
   }
 
@@ -64,18 +64,25 @@ class ReviewPage extends ConsumerWidget {
             children: [
               const Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('La IA propuso estos datos leyendo tus documentos. Puede equivocarse: '
-                    'compáralos con el documento y confirma solo lo correcto.'),
+                child: Text('Estos datos vienen de la lectura con IA de tus documentos o de un archivo FHIR que '
+                    'importaste. Pueden tener errores: confirma solo lo correcto.'),
               ),
               for (final e in byDoc.entries) ...[
-                ListTile(
-                  leading: const Icon(Icons.description_outlined),
-                  title: Text(titleOf[e.key] ?? 'Documento'),
-                  trailing: TextButton(
-                    onPressed: () => context.push('/persona/$personId/documentos/${e.key}'),
-                    child: const Text('Ver documento'),
+                if (e.value.first.isImport)
+                  ListTile(
+                    leading: const Icon(Icons.file_download_outlined),
+                    title: Text(e.value.first.sourceLabel ?? 'Archivo FHIR'),
+                    subtitle: const Text('Archivo FHIR importado'),
+                  )
+                else
+                  ListTile(
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(titleOf[e.key] ?? 'Documento'),
+                    trailing: TextButton(
+                      onPressed: () => context.push('/persona/$personId/documentos/${e.key}'),
+                      child: const Text('Ver documento'),
+                    ),
                   ),
-                ),
                 for (final p in e.value)
                   Card(
                     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -85,9 +92,9 @@ class ReviewPage extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
-                            const Icon(Icons.auto_awesome_outlined, size: 16),
+                            Icon(p.isImport ? Icons.file_download_outlined : Icons.auto_awesome_outlined, size: 16),
                             const SizedBox(width: 6),
-                            Text('${p.type.label} · propuesto por IA', style: Theme.of(context).textTheme.labelMedium),
+                            Text('${p.type.label} · ${p.isImport ? 'importado' : 'propuesto por IA'}', style: Theme.of(context).textTheme.labelMedium),
                           ]),
                           const SizedBox(height: 6),
                           Text(p.title, style: Theme.of(context).textTheme.titleMedium),

@@ -4,7 +4,7 @@
 //
 // Uso:
 //   set MEDFILE_CLIENT_ID=mf_...  &  set MEDFILE_CLIENT_SECRET=...
-//   node functions/scripts/software-de-prueba.mjs https://medfile-dev.web.app
+//   node functions/scripts/software-de-prueba.mjs https://medfile-dev.web.app [NIT de la entidad, p. ej. 800197268-4]
 const base = (process.argv[2] ?? 'https://medfile-dev.web.app').replace(/\/$/, '');
 const id = process.env.MEDFILE_CLIENT_ID;
 const secret = process.env.MEDFILE_CLIENT_SECRET;
@@ -21,7 +21,8 @@ const post = async (path, body = {}) => {
   return { status: r.status, body: await r.json() };
 };
 
-const start = await post('/oauth/device_authorization');
+const nit = process.argv[3];
+const start = await post('/oauth/device_authorization', nit ? { organization_nit: nit } : {});
 if (start.status !== 200) {
   console.error('No se pudo iniciar:', start.body);
   process.exit(1);
