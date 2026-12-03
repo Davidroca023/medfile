@@ -35,7 +35,13 @@ let wait = interval;
 let token;
 for (;;) {
   await new Promise((r) => setTimeout(r, wait * 1000));
-  const r = await post('/oauth/token', { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code });
+  let r;
+  try {
+    r = await post('/oauth/token', { grant_type: 'urn:ietf:params:oauth:grant-type:device_code', device_code });
+  } catch {
+    console.log('(sin conexión por un momento; reintentando…)'); // cortes de red: seguir consultando
+    continue;
+  }
   if (r.status === 200) { token = r.body; break; }
   if (r.body.error === 'authorization_pending') continue;
   if (r.body.error === 'slow_down') { wait += 5; continue; }

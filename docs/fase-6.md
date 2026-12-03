@@ -6,8 +6,8 @@ decisión o acción del PO antes de empezar.
 
 ## 6.0 Publicar y probar lo ya construido (corto, primero)
 
-- [ ] Publicar la API FHIR (`fhirApi` + 6 funciones callable), Hosting e índice de `accessLog` en `medfile-dev`.
-- [ ] Registrar un proveedor ficticio (`functions/scripts/new-api-client.mjs`) y probar el flujo completo con
+- [x] Publicar la API FHIR (`fhirApi` + 6 funciones callable), Hosting e índice de `accessLog` en `medfile-dev`.
+- [x] Registrar un proveedor ficticio (`functions/scripts/new-api-client.mjs`) y probar el flujo completo con
       `functions/scripts/software-de-prueba.mjs` y la pantalla "Software del consultorio".
 - [ ] Probar la app desde un segundo teléfono físico (pendiente desde la Fase 1).
 
