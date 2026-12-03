@@ -118,20 +118,24 @@ export const extractPdfText = onCall({ ...CALLABLE, memory: '512MiB', timeoutSec
 
 // La clave vive solo en Secret Manager (invariante 3). Se carga con:
 //   firebase functions:secrets:set ANTHROPIC_API_KEY --project medfile-dev
-const anthropicKey = defineSecret('ANTHROPIC_API_KEY');
+// La CLI de Firebase exige que exista todo secreto declarado, aunque se publiquen otras funciones.
+// Por eso la extracción con IA solo se declara y publica con AI_EXTRACTION=on en
+// functions/.env.medfile-dev (después de crear la clave). Sin eso, extractDocument no existe.
+const AI_EXTRACTION = process.env.AI_EXTRACTION === 'on';
+const anthropicKey = AI_EXTRACTION ? defineSecret('ANTHROPIC_API_KEY') : null;
 
 // Proveedor y modelo intercambiables sin publicar de nuevo: documento config/ai en Firestore
 // ({ provider, model, effort, baseUrl }); si no existe, se usa ai.DEFAULT_AI_CONFIG (Claude Haiku 5.5).
 // Solo proveedores aprobados (ai.APPROVED_PROVIDERS) pueden recibir datos reales.
 async function aiProvider(): Promise<{ call: extract.CallModel; config: ai.AiConfig }> {
   const config = ai.resolveConfig((await db().doc('config/ai').get()).data() ?? ai.DEFAULT_AI_CONFIG);
-  const call = ai.createProvider(config, { anthropic: anthropicKey.value() }, { requireApproved: true });
+  const call = ai.createProvider(config, { anthropic: anthropicKey?.value() }, { requireApproved: true });
   return { call, config };
 }
 export const setAiEnabled = onCall(CALLABLE, (req) =>
   run(() => extract.setAiEnabled(db(), requireUid(req), req.data ?? {})));
 
-export const extractDocument = onCall(
+export const extractDocument = !anthropicKey ? undefined : onCall(
   { ...CALLABLE, secrets: [anthropicKey], timeoutSeconds: 300, memory: '512MiB', maxInstances: 3 },
   (req) => run(async () => {
     const uid = requireUid(req);
