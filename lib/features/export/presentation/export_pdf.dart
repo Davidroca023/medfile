@@ -114,15 +114,32 @@ Future<void> exportAndShareHistory(WidgetRef ref, PersonSummary person) async {
 
 /// Exporta la historia en FHIR R4 (D21): archivo .json para sistemas de salud.
 Future<void> exportAndShareFhir(WidgetRef ref, PersonSummary person) async {
-  final (records, measurements, labs, documents) = await _loadData(ref, person.personId);
   final now = DateTime.now();
+  final bytes = await buildFhirJson(ref, person, now);
+  await _shareTemp(ref, 'MedFile_historia_FHIR_${_stamp(now)}.json', bytes, 'application/fhir+json',
+      'Historia clínica (FHIR)');
+}
+
+/// La historia de una persona como Bundle FHIR R4 en JSON (también lo usa "Descargar mis datos", D27).
+Future<List<int>> buildFhirJson(WidgetRef ref, PersonSummary person, DateTime now) async {
+  final (records, measurements, labs, documents) = await _loadData(ref, person.personId);
   final symptoms = await ref.read(symptomRepositoryProvider).watch(person.personId).first; // D26
   final bundle = buildFhirBundle(
       person: person, records: records, measurements: measurements, labs: labs, documents: documents,
       symptoms: symptoms, now: now);
-  final bytes = utf8.encode(const JsonEncoder.withIndent('  ').convert(bundle));
-  await _shareTemp(ref, 'MedFile_historia_FHIR_${_stamp(now)}.json', bytes, 'application/fhir+json',
-      'Historia clínica (FHIR)');
+  return utf8.encode(const JsonEncoder.withIndent('  ').convert(bundle));
+}
+
+/// Abre "Compartir" con un archivo ya creado en la caché privada y lo borra al terminar.
+Future<void> shareAndDeleteFile(WidgetRef ref, File file, String mime, String subject) async {
+  try {
+    await ref.read(appLockProvider.notifier).withoutAutoLock(() => SharePlus.instance.share(ShareParams(
+          files: [XFile(file.path, mimeType: mime)],
+          subject: subject,
+        )));
+  } finally {
+    if (await file.exists()) await file.delete();
+  }
 }
 
 String _stamp(DateTime d) =>
@@ -132,12 +149,5 @@ Future<void> _shareTemp(WidgetRef ref, String name, List<int> bytes, String mime
   final dir = await getTemporaryDirectory();
   final file = File('${dir.path}/$name');
   await file.writeAsBytes(bytes, flush: true);
-  try {
-    await ref.read(appLockProvider.notifier).withoutAutoLock(() => SharePlus.instance.share(ShareParams(
-          files: [XFile(file.path, mimeType: mime)],
-          subject: subject,
-        )));
-  } finally {
-    if (await file.exists()) await file.delete();
-  }
+  await shareAndDeleteFile(ref, file, mime, subject);
 }

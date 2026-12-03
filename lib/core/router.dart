@@ -28,6 +28,7 @@ import '../features/household/presentation/household_providers.dart';
 import '../features/household/presentation/invite_spouse_page.dart';
 import '../features/household/presentation/person_detail_page.dart';
 import '../features/identity/presentation/admin_page.dart';
+import '../features/account/presentation/account_page.dart';
 import '../features/identity/presentation/verify_identity_page.dart';
 
 abstract final class Routes {
@@ -40,6 +41,7 @@ abstract final class Routes {
   static const inviteSpouse = '/invitar';
   static const addCaredAdult = '/agregar-adulto-a-cargo';
   static const verifyIdentity = '/verificar-identidad';
+  static const account = '/mi-cuenta';
   static const admin = '/administracion';
   static String person(String personId) => '/persona/$personId';
 }
@@ -96,6 +98,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.inviteSpouse, builder: (_, _) => const InviteSpousePage()),
       GoRoute(path: Routes.addCaredAdult, builder: (_, _) => const AddCaredAdultPage()),
       GoRoute(path: Routes.verifyIdentity, builder: (_, _) => const VerifyIdentityPage()),
+      GoRoute(path: Routes.account, builder: (_, _) => const AccountPage()),
       GoRoute(path: Routes.admin, builder: (_, _) => const AdminPage()),
       GoRoute(
         path: '/persona/:pid',

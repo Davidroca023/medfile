@@ -4,6 +4,7 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { getMessaging } from 'firebase-admin/messaging';
+import { getAuth } from 'firebase-admin/auth';
 import { logger } from 'firebase-functions';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { setGlobalOptions } from 'firebase-functions/v2';
@@ -16,6 +17,7 @@ import * as lifecycle from './lifecycle.js';
 import * as care from './care.js';
 import * as notify from './notify.js';
 import * as identity from './identity.js';
+import * as account from './account.js';
 import * as apiAuth from './api/auth.js';
 import { handleApi } from './api/server.js';
 import { enforce, LIMITS, purgeRateLimits } from './ratelimit.js';
@@ -296,3 +298,20 @@ export const setOrganizationStatus = onCall(CALLABLE, (req) =>
 
 export const setApiClientStatus = onCall(CALLABLE, (req) =>
   run(() => identity.setApiClientStatus(db(), requireUid(req), req.data ?? {})));
+
+// ---------- Derechos del titular (Fase 6.5, D27) ----------
+
+/** Lo que se borraría y lo que se conservaría (pantalla de confirmación). */
+export const planAccountDeletion = onCall(CALLABLE, (req) =>
+  run(() => account.planAccountDeletion(db(), requireUid(req))));
+
+export const deleteAccount = onCall({ ...CALLABLE, timeoutSeconds: 300 }, (req) =>
+  run(async () => {
+    const bucket = getStorage().bucket();
+    const r = await account.deleteAccount(db(), {
+      deletePrefix: async (prefix) => { await bucket.deleteFiles({ prefix, force: true }); },
+      deleteAuthUser: async (uid) => { await getAuth().deleteUser(uid); },
+    }, requireUid(req), req.data ?? {});
+    logger.info('deleteAccount', r); // solo conteos
+    return r;
+  }));

@@ -34,6 +34,7 @@ class HomePage extends ConsumerWidget {
             onSelected: (v) {
               if (v == 'ai') toggleAi(context, ref, !(ref.read(aiEnabledProvider).value ?? false));
               if (v == 'identity') context.push(Routes.verifyIdentity);
+              if (v == 'account') context.push(Routes.account);
               if (v == 'admin') context.push(Routes.admin);
             },
             itemBuilder: (_) => [
@@ -43,6 +44,7 @@ class HomePage extends ConsumerWidget {
                 child: const Text('Lectura de documentos con IA'),
               ),
               const PopupMenuItem(value: 'identity', child: Text('Verificar mi identidad')),
+              const PopupMenuItem(value: 'account', child: Text('Mis datos y cuenta')),
               if (isAdmin) const PopupMenuItem(value: 'admin', child: Text('Administración')),
             ],
           ),

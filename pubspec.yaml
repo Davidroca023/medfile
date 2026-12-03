@@ -60,6 +60,7 @@ dependencies:
   firebase_app_check: ^0.5.2
   firebase_crashlytics: ^6.1.0
   mobile_scanner: ^7.5.0
+  archive: ^4.7.1
 
 dev_dependencies:
   flutter_test:

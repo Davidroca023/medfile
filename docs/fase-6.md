@@ -57,7 +57,8 @@ decisión o acción del PO antes de empezar.
 - [ ] **Legal (Ley 1581):** política de tratamiento de datos, términos de uso, pantalla de
       autorización previa y expresa (datos sensibles y de menores), aviso de uso de IA, acuerdo de
       tratamiento de datos con cada proveedor de software. Revisión por abogado.
-- [ ] Derechos del titular en la app: descargar todos sus datos y **eliminar la cuenta y la historia**.
+- [x] Derechos del titular en la app: descargar todos sus datos y **eliminar la cuenta y la historia** (D27),
+      con la página pública `/eliminar-cuenta` que pide Google Play. Falta el correo de soporte (ficha de Play).
 - [ ] Google Play: cuenta de desarrollador (⚠️ US$25 una vez), ficha, sección de seguridad de datos,
       firma de la app y pruebas cerradas.
 - [ ] Registro de la marca "MedFile" y revisión de la licencia de las tablas de crecimiento de la OMS
