@@ -1,0 +1,105 @@
+// Convierte lo que la familia compartió por el enlace en un Bundle FHIR R4 (D21/D22),
+// para que el médico lo importe en su software. Mismo mapeo que la exportación de la app
+// (lib/features/export/domain/fhir_bundle.dart). Se arma en el navegador con los datos ya
+// recibidos: no hay otra llamada al servidor. Los documentos van solo como ficha (sin archivo).
+'use strict';
+
+const FHIR_ICD10 = 'http://hl7.org/fhir/sid/icd-10';
+
+// eslint-disable-next-line no-unused-vars
+function buildFhirBundle(data, categoryLabels) {
+  const uuid = () => crypto.randomUUID();
+  const day = (iso) => (iso ? String(iso).slice(0, 10) : null);
+  const txt = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  const entries = [];
+  const add = (resource) => {
+    const id = uuid();
+    entries.push({ fullUrl: `urn:uuid:${id}`, resource: { resourceType: resource.resourceType, id, ...resource } });
+  };
+  const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined));
+  const note = (n) => (txt(n) ? [{ text: txt(n) }] : null);
+  const concept = (text, icd10) => clean({
+    coding: txt(icd10) ? [{ system: FHIR_ICD10, code: txt(icd10) }] : null,
+    text: text || 'Sin nombre',
+  });
+
+  const p = data.person;
+  const patientId = uuid();
+  entries.push({
+    fullUrl: `urn:uuid:${patientId}`,
+    resource: clean({
+      resourceType: 'Patient', id: patientId,
+      name: [{ text: p.fullName }],
+      gender: ['female', 'male', 'other'].includes(p.sexAtBirth) ? p.sexAtBirth : null,
+      birthDate: day(p.birthDate),
+    }),
+  });
+  const patient = { reference: `urn:uuid:${patientId}`, display: p.fullName };
+  const r = data.records || {};
+
+  for (const a of r.allergies || []) {
+    const severity = ['mild', 'moderate', 'severe'].includes(a.severity) ? a.severity : null;
+    add(clean({
+      resourceType: 'AllergyIntolerance', patient,
+      code: { text: txt(a.substance) || 'Sin nombre' },
+      onsetDateTime: day(a.notedAt),
+      reaction: txt(a.reaction) || severity
+        ? [clean({ manifestation: [{ text: txt(a.reaction) || 'No especificada' }], severity })] : null,
+      note: note(a.notes),
+    }));
+  }
+  for (const m of r.medications || []) {
+    const end = day(m.endDate);
+    const start = day(m.startDate);
+    const dosage = [txt(m.dose), txt(m.frequency)].filter(Boolean).join(', ');
+    add(clean({
+      resourceType: 'MedicationStatement',
+      status: m.active ? 'active' : (end ? 'completed' : 'unknown'),
+      medicationCodeableConcept: { text: txt(m.name) || 'Sin nombre' },
+      subject: patient,
+      effectivePeriod: start || (end && !m.active) ? clean({ start, end: m.active ? null : end }) : null,
+      dosage: dosage ? [{ text: dosage }] : null,
+      note: note(m.notes),
+    }));
+  }
+  for (const c of r.conditions || []) {
+    add(clean({
+      resourceType: 'Condition',
+      clinicalStatus: ['active', 'resolved'].includes(c.status)
+        ? { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-clinical', code: c.status }] } : null,
+      code: concept(txt(c.name), c.icd10),
+      subject: patient,
+      onsetDateTime: day(c.onsetDate),
+      note: note(c.notes),
+    }));
+  }
+  for (const v of r.immunizations || []) {
+    const date = day(v.date);
+    add(clean({
+      resourceType: 'Immunization', status: 'completed',
+      vaccineCode: { text: txt(v.vaccine) || 'Sin nombre' },
+      patient,
+      occurrenceDateTime: date,
+      occurrenceString: date ? null : 'Fecha desconocida',
+      lotNumber: txt(v.lot),
+      protocolApplied: txt(v.doseNumber) ? [{ doseNumberString: txt(v.doseNumber) }] : null,
+      note: note(v.notes),
+    }));
+  }
+  for (const d of data.documents || []) {
+    const date = day(d.examDate);
+    add(clean({
+      resourceType: 'DocumentReference', status: 'current',
+      type: { text: d.subtype || categoryLabels[d.category] || d.category },
+      subject: patient,
+      date: date ? `${date}T12:00:00.000Z` : null,
+      author: txt(d.institution) ? [{ display: txt(d.institution) }] : null,
+      description: d.title,
+      // Solo la ficha: los enlaces a los archivos vencen en 15 minutos y no se incluyen.
+      content: [{ attachment: clean({ title: d.title, contentType: d.files?.[0]?.mimeType }) }],
+    }));
+  }
+
+  const now = new Date().toISOString();
+  return { resourceType: 'Bundle', id: uuid(), meta: { lastUpdated: now }, type: 'collection', timestamp: now, entry: entries };
+}

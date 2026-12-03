@@ -103,7 +103,19 @@ function render(data) {
     ul.append(li);
   }
   $('no-docs').hidden = data.documents.length > 0;
+  $('fhir-download').onclick = () => downloadFhir(data);
   show('content');
+}
+
+/** Descarga lo compartido como Bundle FHIR R4 (.json) para importarlo en el software del médico. */
+function downloadFhir(data) {
+  const bundle = buildFhirBundle(data, CATEGORY);
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/fhir+json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `MedFile_FHIR_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 async function start() {

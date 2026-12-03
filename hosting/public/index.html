@@ -37,6 +37,10 @@
         <h1 id="person-name"></h1>
         <p id="person-meta" class="muted"></p>
         <p id="expires" class="notice"></p>
+        <p class="actions">
+          <button id="fhir-download" type="button">Descargar para mi software (FHIR)</button>
+          <span class="muted">Archivo estándar HL7 FHIR R4 para importar en sistemas de historia clínica.</span>
+        </p>
       </div>
       <div id="records"></div>
       <div class="card">
@@ -51,6 +55,7 @@
     Información aportada por la familia. MedFile no reemplaza el criterio médico.
     Cada apertura de este enlace queda registrada y la familia puede revocarlo en cualquier momento.
   </footer>
+  <script src="/fhir.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
