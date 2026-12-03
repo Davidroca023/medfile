@@ -133,6 +133,7 @@ class PersonDetailPage extends ConsumerWidget {
               ),
               ComingOfAgeCard(person: p),
               CareCard(person: p),
+              CareSummaryTile(person: p),
               if (p.isMe && p.parentsDecision == 'pending') ParentsDecisionCard(person: p),
               if ((ref.watch(pendingProposalsProvider(personId)).value ?? const []).isNotEmpty)
                 ListTile(

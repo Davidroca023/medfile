@@ -71,6 +71,7 @@ class PersonSummary {
     this.isCaregiver = false,
     this.careStatus,
     this.careReviewDueAt,
+    this.careEvidenceDocId,
   });
 
   final String personId;
@@ -101,6 +102,9 @@ class PersonSummary {
   /// Adulto a cargo: 'evidence_pending' | 'active' | 'review_overdue' (null si no aplica).
   final String? careStatus;
   final DateTime? careReviewDueAt;
+
+  /// Documento de respaldo vigente del cuidado (categoría respaldo_cuidado).
+  final String? careEvidenceDocId;
 }
 
 /// Quién tiene acceso a la historia de una persona (un consentimiento).

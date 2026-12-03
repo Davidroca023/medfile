@@ -76,6 +76,7 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
             isCaregiver: mine?['role'] == 'caregiver',
             careStatus: (data['care'] as Map?)?['status'] as String?,
             careReviewDueAt: ((data['care'] as Map?)?['reviewDueAt'] as Timestamp?)?.toDate(),
+            careEvidenceDocId: (data['care'] as Map?)?['evidenceDocId'] as String?,
           );
         }),
       );

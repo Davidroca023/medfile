@@ -250,3 +250,65 @@ class _AddCaredAdultPageState extends ConsumerState<AddCaredAdultPage> {
     );
   }
 }
+
+/// Resumen del cuidado para el cuidador: ver o reemplazar el respaldo y renovar la revisión cuando quiera.
+class CareSummaryTile extends ConsumerWidget {
+  const CareSummaryTile({super.key, required this.person});
+  final PersonSummary person;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = person;
+    if (!p.isCaregiver || p.careStatus == null) return const SizedBox.shrink();
+    final due = p.careReviewDueAt;
+    return ListTile(
+      leading: const Icon(Icons.volunteer_activism_outlined),
+      title: const Text('Cuidado y respaldo'),
+      subtitle: Text([
+        p.careEvidenceDocId == null ? 'Respaldo pendiente' : 'Respaldo cargado',
+        if (due != null) 'próxima revisión: ${_fmt(due)}',
+      ].join(' · ')),
+      trailing: PopupMenuButton<String>(
+        tooltip: 'Opciones del cuidado',
+        onSelected: (v) async {
+          switch (v) {
+            case 'view':
+              context.push('/persona/${p.personId}/documentos/${p.careEvidenceDocId}');
+            case 'replace':
+              await uploadCareEvidence(context, ref, personId: p.personId);
+            case 'renew':
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('¿Renovar la revisión?'),
+                  content: const Text('Confirmas que sigues acompañándolo con su salud. '
+                      'La próxima revisión será en un año.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+                    FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Confirmar')),
+                  ],
+                ),
+              );
+              if (ok != true || !context.mounted) return;
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                final next = await ref.read(householdRepositoryProvider).confirmCareReview(personId: p.personId);
+                final d = next == null ? null : DateTime.tryParse(next);
+                messenger.showSnackBar(SnackBar(
+                    content: Text('Revisión renovada.${d == null ? '' : ' La próxima será el ${_fmt(d)}.'}')));
+              } on HouseholdException catch (e) {
+                messenger.showSnackBar(SnackBar(content: Text(e.message)));
+              }
+          }
+        },
+        itemBuilder: (_) => [
+          if (p.careEvidenceDocId != null) const PopupMenuItem(value: 'view', child: Text('Ver el respaldo')),
+          PopupMenuItem(
+              value: 'replace',
+              child: Text(p.careEvidenceDocId == null ? 'Subir el respaldo' : 'Reemplazar el respaldo')),
+          const PopupMenuItem(value: 'renew', child: Text('Renovar la revisión anual')),
+        ],
+      ),
+    );
+  }
+}
