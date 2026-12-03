@@ -490,7 +490,7 @@ reescribir la app; costo por familia lineal y predecible.
 - [x] 5.3 Cuidadores de adultos (D19; probado en teléfono 2026-12-02)
 - [x] 5.4 Avisos al teléfono: mayoría de edad y revisión del cuidado (D20; probado en teléfono 2026-12-02)
 - [x] 5.5 Exportar la historia en FHIR R4 (D21; probado en teléfono 2026-12-03)
-- [x] 5.6a Enlace del médico entrega FHIR (D22; pendiente publicar Hosting y probar)
+- [x] 5.6a Enlace del médico entrega FHIR (D22; publicado y probado 2026-12-03)
 - [ ] 5.6b API FHIR para software médico (diseño en `docs/diseno-api-fhir.md`, pendiente de aprobación)
 
 ### Criterios de aceptación del MVP (fase 1)
