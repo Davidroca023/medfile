@@ -486,7 +486,7 @@ reescribir la app; costo por familia lineal y predecible.
 ### Estado de la Fase 5 (adelantada, partes sin IA)
 
 - [x] 5.1 Exportar la historia en PDF (D17)
-- [x] 5.2 Mayoría de edad (D18; pendiente probar en teléfono)
+- [x] 5.2 Mayoría de edad (D18; probado en teléfono 2026-12-02)
 - [ ] 5.3 Cuidadores de adultos
 
 ### Criterios de aceptación del MVP (fase 1)
