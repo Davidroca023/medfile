@@ -230,6 +230,11 @@ describe('users/{uid}', () => {
     await assertFails(updateDoc(doc(db(GUARDIAN), `users/${GUARDIAN}`), { personId: 'otra-persona' }));
     await assertSucceeds(updateDoc(doc(db(GUARDIAN), `users/${GUARDIAN}`), { displayName: 'Papá' }));
   });
+
+  test('cada quien registra sus propios teléfonos para avisos, no los de otros (D20)', async () => {
+    await assertSucceeds(updateDoc(doc(db(GUARDIAN), `users/${GUARDIAN}`), { fcmTokens: ['token-ficticio'] }));
+    await assertFails(updateDoc(doc(db(STRANGER), `users/${GUARDIAN}`), { fcmTokens: ['token-intruso'] }));
+  });
 });
 
 describe('households/{hid}', () => {

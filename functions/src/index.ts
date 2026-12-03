@@ -3,16 +3,18 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
+import { getMessaging } from 'firebase-admin/messaging';
 import { logger } from 'firebase-functions';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { setGlobalOptions } from 'firebase-functions/v2';
-import { onDocumentDeleted, onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { onDocumentCreated, onDocumentDeleted, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall, type CallableRequest } from 'firebase-functions/v2/https';
 
 import * as household from './household.js';
 import * as invitations from './invitations.js';
 import * as lifecycle from './lifecycle.js';
 import * as care from './care.js';
+import * as notify from './notify.js';
 import { purgeTrashedDocuments } from './purge.js';
 import * as share from './share.js';
 import * as text from './text.js';
@@ -174,3 +176,18 @@ export const confirmCareEvidence = onCall(CALLABLE, (req) =>
 
 export const confirmCareReview = onCall(CALLABLE, (req) =>
   run(() => care.confirmCareReview(db(), requireUid(req), req.data ?? {})));
+/** Avisos al teléfono (D20): texto genérico, sin nombres ni datos médicos. */
+const sendPush: notify.SendPush = async (tokens, message, data) => {
+  const res = await getMessaging().sendEachForMulticast({
+    tokens, notification: message, data, android: { priority: 'normal' },
+  });
+  const gone = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'];
+  return res.responses.flatMap((r, i) => (!r.success && gone.includes(r.error?.code ?? '') ? [tokens[i]] : []));
+};
+
+export const onNoticeCreated = onDocumentCreated('households/{hid}/notices/{nid}', async (event) => {
+  const notice = event.data?.data();
+  if (!notice) return;
+  const r = await notify.notifyNotice(db(), sendPush, notice);
+  logger.info('onNoticeCreated', { type: notice.type, ...r }); // solo tipo y conteos
+});

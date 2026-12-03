@@ -10,6 +10,7 @@ import '../../household/domain/household.dart';
 import '../../household/presentation/care_widgets.dart';
 import '../../household/presentation/coming_of_age_widgets.dart';
 import '../../household/presentation/household_providers.dart';
+import '../../notifications/push_service.dart';
 
 /// Inicio: personas del núcleo familiar.
 class HomePage extends ConsumerWidget {
@@ -20,6 +21,7 @@ class HomePage extends ConsumerWidget {
     final info = ref.watch(appInfoProvider);
     final members = ref.watch(householdMembersProvider);
     ref.watch(aiEnabledProvider); // mantiene actualizado el menú de opciones
+    ref.watch(pushRegistrationProvider); // registra este teléfono para avisos (D20)
 
     return Scaffold(
       appBar: AppBar(
@@ -41,7 +43,11 @@ class HomePage extends ConsumerWidget {
           IconButton(
             tooltip: 'Cerrar sesión',
             icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
+            onPressed: () async {
+              final uid = ref.read(currentUidProvider);
+              if (uid != null) await ref.read(pushServiceProvider).unregister(uid);
+              await ref.read(authRepositoryProvider).signOut();
+            },
           ),
         ],
       ),
