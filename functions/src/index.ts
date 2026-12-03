@@ -37,7 +37,9 @@ const clientIp = (raw: { headers: Record<string, unknown> }) =>
 // Las callable deben poder invocarse desde la app; la seguridad la aplica cada función
 // (sesión obligatoria y permisos sobre la historia). Declararlo hace que cada publicación
 // vuelva a fijar el permiso de invocación en Cloud Run.
-const CALLABLE = { invoker: 'public' as const };
+// App Check (Fase 6.4): con APP_CHECK_ENFORCE=on en functions/.env.<proyecto>, solo la app legítima
+// puede llamar a las callable. La página del médico (openShareLink) queda fuera: la protegen el token y el PIN.
+const CALLABLE = { invoker: 'public' as const, enforceAppCheck: process.env.APP_CHECK_ENFORCE === 'on' };
 
 function requireUid(req: CallableRequest): string {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Debes iniciar sesión.');
@@ -103,7 +105,7 @@ export const revokeShareLink = onCall(CALLABLE, (req) =>
   run(() => share.revokeShareLink(db(), requireUid(req), req.data ?? {})));
 
 /** Lo llama la página web del médico (sin cuenta). La seguridad es el token + PIN. */
-export const openShareLink = onCall({ ...CALLABLE, maxInstances: 3 }, async (req) => {
+export const openShareLink = onCall({ ...CALLABLE, enforceAppCheck: false, maxInstances: 3 }, async (req) => {
   await run(() => enforce(db(), `share:${clientIp(req.rawRequest)}`, LIMITS.shareLinkPerIp));
   return run(() => share.openShareLink(db(), async (path) => {
     const [url] = await getStorage().bucket().file(path).getSignedUrl({

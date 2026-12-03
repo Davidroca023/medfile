@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/app_info.dart';
+import 'core/app_protection.dart';
 import 'core/firebase_setup.dart';
 import 'core/flavor.dart';
 import 'core/router.dart';
@@ -11,6 +12,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final flavor = Flavor.current;
   final firebaseApp = await initFirebase(flavor);
+  await activateAppCheck(flavor);
+  setUpCrashReporting();
   runApp(ProviderScope(
     overrides: [
       appInfoProvider.overrideWithValue(AppInfo(

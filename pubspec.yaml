@@ -57,6 +57,8 @@ dependencies:
   google_mlkit_text_recognition: ^1.0.3
   pdf: ^3.13.1
   firebase_messaging: ^17.1.0
+  firebase_app_check: ^0.5.2
+  firebase_crashlytics: ^6.1.0
 
 dev_dependencies:
   flutter_test:
