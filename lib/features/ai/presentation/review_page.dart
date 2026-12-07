@@ -7,6 +7,9 @@ import '../../household/presentation/household_providers.dart';
 import '../data/proposals_repository.dart';
 import '../domain/ai_proposal.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../core/widgets/proposal_card.dart';
+import '../../clinical/domain/clinical_record.dart';
+import '../../clinical/presentation/clinical_providers.dart';
 
 final proposalsRepositoryProvider = Provider((ref) => ProposalsRepository());
 
@@ -20,26 +23,6 @@ final pendingProposalsProvider = StreamProvider.autoDispose.family<List<AiPropos
 class ReviewPage extends ConsumerWidget {
   const ReviewPage({super.key, required this.personId});
   final String personId;
-
-  Future<void> _accept(BuildContext context, WidgetRef ref, AiProposal p) async {
-    final messenger = ScaffoldMessenger.of(context);
-    if (p.type == ProposalType.labResult) {
-      final edited = await showDialog<(double?, String?)>(
-        context: context,
-        builder: (_) => _LabDialog(proposal: p),
-      );
-      if (edited == null) return;
-      await ref.read(proposalsRepositoryProvider).acceptLabResult(personId, p, value: edited.$1, unit: edited.$2);
-      messenger.showSnackBar(const SnackBar(content: Text('Resultado guardado como verificado.')));
-      return;
-    }
-    // Abre el formulario del registro ya lleno, para corregir antes de guardar.
-    await context.push('/persona/$personId/registros/${p.type.recordType!.name}/nuevo', extra: {
-      'prefill': p.toFormValues(),
-      'proposalId': p.id,
-      'sourceDocId': p.isImport ? null : p.documentId,
-    });
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -85,37 +68,10 @@ class ReviewPage extends ConsumerWidget {
                     ),
                   ),
                 for (final p in e.value)
-                  Card(
-                    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            Icon(p.isImport ? Icons.file_download_outlined : Icons.auto_awesome_outlined, size: 16),
-                            const SizedBox(width: 6),
-                            Text('${p.type.label} · ${p.isImport ? 'importado' : 'propuesto por IA'}', style: Theme.of(context).textTheme.labelMedium),
-                          ]),
-                          const SizedBox(height: 6),
-                          Text(p.title, style: Theme.of(context).textTheme.titleMedium),
-                          if (p.summary.isNotEmpty) Text(p.summary),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              TextButton(
-                                onPressed: () => ref.read(proposalsRepositoryProvider).reject(personId, p.id),
-                                child: const Text('Descartar'),
-                              ),
-                              FilledButton.tonal(
-                                onPressed: () => _accept(context, ref, p),
-                                child: Text(p.type == ProposalType.labResult ? 'Confirmar' : 'Revisar y guardar'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
+                  _ProposalItem(
+                    personId: personId,
+                    proposal: p,
+                    origin: p.isImport ? (p.sourceLabel ?? 'Archivo FHIR') : (titleOf[p.documentId] ?? 'Documento'),
                   ),
               ],
             ],
@@ -124,6 +80,93 @@ class ReviewPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Una propuesta con sus tres acciones en la misma tarjeta (Fase 2.4). Mismas llamadas que antes:
+/// - Descartar: ProposalsRepository.reject.
+/// - Corregir: laboratorio → diálogo de valor y unidad + acceptLabResult; resto → formulario lleno
+///   (al guardar, el formulario marca la propuesta como aceptada).
+/// - Confirmar: laboratorio → acceptLabResult con los valores propuestos; resto → lo mismo que
+///   "Guardar" en el formulario sin cambios (ClinicalRepository.save + markAccepted).
+class _ProposalItem extends ConsumerStatefulWidget {
+  const _ProposalItem({required this.personId, required this.proposal, required this.origin});
+  final String personId;
+  final AiProposal proposal;
+  final String origin;
+
+  @override
+  ConsumerState<_ProposalItem> createState() => _ProposalItemState();
+}
+
+class _ProposalItemState extends ConsumerState<_ProposalItem> {
+  bool _busy = false;
+
+  AiProposal get p => widget.proposal;
+  String get personId => widget.personId;
+
+  Future<void> _run(Future<void> Function(ScaffoldMessengerState messenger) action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await action(messenger);
+    } on ClinicalException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('${e.message} Usa "Corregir" para completarlo.')));
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _confirm() => _run((messenger) async {
+        final repo = ref.read(proposalsRepositoryProvider);
+        if (p.type == ProposalType.labResult) {
+          await repo.acceptLabResult(personId, p);
+          messenger.showSnackBar(const SnackBar(content: Text('Resultado guardado como verificado.')));
+          return;
+        }
+        final rt = p.type.recordType!;
+        final id = await ref.read(clinicalRepositoryProvider)
+            .save(personId, rt, p.toFormValues(), sourceDocId: p.isImport ? null : p.documentId);
+        await repo.markAccepted(personId, p.id, 'persons/$personId/${rt.collection}/$id');
+        messenger.showSnackBar(SnackBar(content: Text('Guardado en ${rt.plural}.')));
+      });
+
+  Future<void> _edit() async {
+    if (p.type == ProposalType.labResult) {
+      final edited = await showDialog<(double?, String?)>(
+        context: context,
+        builder: (_) => _LabDialog(proposal: p),
+      );
+      if (edited == null || !mounted) return;
+      await _run((messenger) async {
+        await ref.read(proposalsRepositoryProvider).acceptLabResult(personId, p, value: edited.$1, unit: edited.$2);
+        messenger.showSnackBar(const SnackBar(content: Text('Resultado guardado como verificado.')));
+      });
+      return;
+    }
+    // Abre el formulario del registro ya lleno, para corregir antes de guardar.
+    await context.push('/persona/$personId/registros/${p.type.recordType!.name}/nuevo', extra: {
+      'prefill': p.toFormValues(),
+      'proposalId': p.id,
+      'sourceDocId': p.isImport ? null : p.documentId,
+    });
+  }
+
+  Future<void> _discard() => _run((_) => ref.read(proposalsRepositoryProvider).reject(personId, p.id));
+
+  @override
+  Widget build(BuildContext context) => ProposalCard(
+        kindLabel: p.type.label,
+        imported: p.isImport,
+        title: p.title,
+        summary: p.summary,
+        origin: widget.origin,
+        busy: _busy,
+        onConfirm: _confirm,
+        onEdit: _edit,
+        onDiscard: _discard,
+      );
 }
 
 class _LabDialog extends StatefulWidget {
