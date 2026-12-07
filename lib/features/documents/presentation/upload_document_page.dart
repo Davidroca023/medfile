@@ -3,13 +3,15 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
 import 'file_source.dart';
-import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/design/components/app_date_picker.dart';
+import '../../../core/design/components/inline_error.dart';
 
 /// Elige el archivo (cámara, galería o PDF) y completa título, fecha, categoría e institución.
 class UploadDocumentPage extends ConsumerStatefulWidget {
@@ -114,7 +116,7 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
               SizedBox(
                 height: 180,
                 child: file.mimeType == 'application/pdf'
-                    ? const Center(child: Icon(Icons.picture_as_pdf, size: 96))
+                    ? const Center(child: Icon(Symbols.picture_as_pdf, size: 96))
                     : Image.memory(file.bytes, fit: BoxFit.contain),
               )
             else
@@ -131,7 +133,7 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _pickDate,
-              icon: const Icon(Icons.event),
+              icon: const Icon(Symbols.event),
               label: Text(_examDate == null
                   ? 'Fecha del examen'
                   : 'Fecha: ${_examDate!.day}/${_examDate!.month}/${_examDate!.year}'),
@@ -175,7 +177,7 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              InlineError(_error!),
             ],
             const SizedBox(height: 16),
             FilledButton(

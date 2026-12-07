@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfx/pdfx.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../ai/data/ai_repository.dart';
 import '../../ai/presentation/ai_providers.dart';
 import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
-import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/design/components/confirm_dialog.dart';
 
 /// Visor dentro de la app (foto o PDF), con renombrar y enviar a la papelera.
 /// El archivo se descarga a memoria; no se guarda en el teléfono.
@@ -113,7 +114,7 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
             children: [
               Text('Texto del documento', style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 4),
-              const Text('Leído automáticamente; puede tener errores.', style: TextStyle(fontSize: 12)),
+              Text('Leído automáticamente; puede tener errores.', style: Theme.of(ctx).textTheme.bodySmall),
               const SizedBox(height: 12),
               SelectableText(text.isEmpty ? '(No se encontró texto)' : text),
             ],
@@ -188,7 +189,7 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
             tooltip: d.hasText ? 'Ver texto del documento' : 'Extraer texto',
             icon: _extracting
                 ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                : Icon(d.hasText ? Icons.article_outlined : Icons.document_scanner_outlined),
+                : Icon(d.hasText ? Symbols.article : Symbols.document_scanner),
             onPressed: _extracting ? null : () => _text(d),
           ),
           if (d.hasText && (ref.watch(aiEnabledProvider).value ?? false))
@@ -196,11 +197,11 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
               tooltip: 'Leer con IA',
               icon: _readingAi
                   ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.auto_awesome_outlined),
+                  : const Icon(Symbols.auto_awesome),
               onPressed: _readingAi ? null : () => _readWithAi(d),
             ),
-          IconButton(tooltip: 'Renombrar', icon: const Icon(Icons.edit_outlined), onPressed: () => _rename(d)),
-          IconButton(tooltip: 'Enviar a la papelera', icon: const Icon(Icons.delete_outline), onPressed: () => _trash(d)),
+          IconButton(tooltip: 'Renombrar', icon: const Icon(Symbols.edit), onPressed: () => _rename(d)),
+          IconButton(tooltip: 'Enviar a la papelera', icon: const Icon(Symbols.delete_outline), onPressed: () => _trash(d)),
         ],
       ),
       body: file == null

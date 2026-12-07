@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/app_info.dart';
 import 'core/app_protection.dart';
+import 'core/design/font_license.dart';
+import 'core/design/theme.dart';
 import 'core/firebase_setup.dart';
 import 'core/flavor.dart';
 import 'core/router.dart';
@@ -10,6 +12,7 @@ import 'features/auth/presentation/auth_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicense();
   final flavor = Flavor.current;
   final firebaseApp = await initFirebase(flavor);
   await activateAppCheck(flavor);
@@ -56,7 +59,14 @@ class _MedFileAppState extends ConsumerState<MedFileApp> {
     return MaterialApp.router(
       title: info.flavor.appTitle,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal)),
+      // Tema MyHealth (Fase 3): claro u oscuro según el teléfono.
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
+      // Español de Colombia: calendario, diálogos y textos del sistema.
+      locale: const Locale('es', 'CO'),
+      supportedLocales: const [Locale('es', 'CO'), Locale('es')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(routerProvider),
       // Cualquier toque o desplazamiento cuenta como actividad.
       builder: (context, child) => Listener(

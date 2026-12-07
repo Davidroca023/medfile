@@ -5,6 +5,7 @@ import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/field_spec_input.dart';
 import '../domain/lab.dart';
 import 'lab_providers.dart';
+import '../../../core/design/components/inline_error.dart';
 
 /// Agregar a mano un resultado de laboratorio (Fase 2.2). Queda marcado como fuente manual.
 class LabFormPage extends ConsumerStatefulWidget {
@@ -88,7 +89,7 @@ class _LabFormPageState extends ConsumerState<LabFormPage> {
               const SizedBox(height: 12),
             ],
             if (_error != null) ...[
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              InlineError(_error!),
               const SizedBox(height: 12),
             ],
             const SizedBox(height: 12),

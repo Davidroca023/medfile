@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
+import '../../../core/design/components/inline_error.dart';
 
 /// Primer ingreso: crea el núcleo familiar y la Persona del propio usuario.
 class CreateHouseholdPage extends ConsumerStatefulWidget {
@@ -80,7 +82,7 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
         actions: [
           IconButton(
             tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Symbols.logout),
             onPressed: () => ref.read(authRepositoryProvider).signOut(),
           ),
         ],
@@ -110,7 +112,7 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 16),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              InlineError(_error!),
             ],
             const SizedBox(height: 24),
             FilledButton(

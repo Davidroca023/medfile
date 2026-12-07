@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/app_info.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -10,8 +11,10 @@ import '../../documents/domain/document_catalog.dart';
 import '../../household/presentation/household_providers.dart';
 import '../data/firebase_share_repository.dart';
 import '../domain/share_link.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/design/components/async_view.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/components/inline_error.dart';
 
 final shareRepositoryProvider = Provider<ShareRepository>((ref) => FirebaseShareRepository());
 
@@ -71,7 +74,7 @@ class SharePage extends ConsumerWidget {
       appBar: AppBar(title: Text('Compartir${person == null ? '' : ' · ${person.fullName}'}')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _create(context, ref),
-        icon: const Icon(Icons.qr_code_2),
+        icon: const Icon(Symbols.qr_code_2),
         label: const Text('Nuevo enlace'),
       ),
       body: AsyncView(
@@ -96,7 +99,7 @@ class SharePage extends ConsumerWidget {
               if (active.isEmpty) const ListTile(subtitle: Text('No hay enlaces activos.')),
               for (final l in active)
                 ListTile(
-                  leading: Icon(l.hasPin ? Icons.lock_outline : Icons.link),
+                  leading: Icon(l.hasPin ? Symbols.lock_outline : Symbols.link),
                   title: Text('Vence ${_when(l.expiresAt)}'),
                   subtitle: Text([
                     l.categories.contains('all')
@@ -117,7 +120,7 @@ class SharePage extends ConsumerWidget {
                 for (final l in past)
                   ListTile(
                     dense: true,
-                    leading: const Icon(Icons.link_off),
+                    leading: const Icon(Symbols.link_off),
                     title: Text(l.revoked ? 'Revocado' : 'Venció ${_when(l.expiresAt)}'),
                     subtitle: Text('abierto ${l.uses} veces'),
                   ),
@@ -229,7 +232,7 @@ class _NewLinkSheetState extends State<_NewLinkSheet> {
                 border: OutlineInputBorder(),
               ),
             ),
-            if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            if (_error != null) InlineError(_error!),
             const SizedBox(height: 12),
             FilledButton(onPressed: _submit, child: const Text('Crear enlace')),
           ],
@@ -256,14 +259,15 @@ class _LinkDialog extends ConsumerWidget {
             SizedBox(
               width: 220,
               height: 220,
-              child: QrImageView(data: url, backgroundColor: Colors.white),
+              // El QR va siempre sobre blanco, también en modo oscuro, para que los lectores lo reconozcan.
+              child: QrImageView(data: url, backgroundColor: AppColorSchemes.light.surfaceContainerLowest),
             ),
             const SizedBox(height: 12),
             Text('Válido por ${shareDurations[hours] ?? '$hours horas'}.'
                 '${pin == null ? '' : ' Protegido con PIN.'}'),
             const SizedBox(height: 8),
-            const Text('Este enlace solo se muestra ahora. Si lo pierdes, crea uno nuevo.',
-                style: TextStyle(fontSize: 12)),
+            Text('Este enlace solo se muestra ahora. Si lo pierdes, crea uno nuevo.',
+                style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
       ),

@@ -1,19 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../household/presentation/household_providers.dart';
 import '../domain/clinical_record.dart';
 import 'clinical_providers.dart';
-import '../../../core/widgets/async_view.dart';
-import '../../../core/widgets/record_tile.dart';
+import '../../../core/design/components/async_view.dart';
+import '../../../core/design/components/record_tile.dart';
 
 IconData recordIcon(RecordType t) => switch (t) {
-      RecordType.allergy => Icons.warning_amber_outlined,
-      RecordType.medication => Icons.medication_outlined,
-      RecordType.condition => Icons.assignment_outlined,
-      RecordType.immunization => Icons.vaccines_outlined,
-      RecordType.familyHistory => Icons.family_restroom,
+      RecordType.allergy => Symbols.warning_amber,
+      RecordType.medication => Symbols.medication,
+      RecordType.condition => Symbols.assignment,
+      RecordType.immunization => Symbols.vaccines,
+      RecordType.familyHistory => Symbols.family_restroom,
     };
 
 /// Lista de un tipo de registro (p. ej. alergias) de una persona.
@@ -33,7 +34,7 @@ class RecordsPage extends ConsumerWidget {
       appBar: AppBar(title: Text('${type.plural}${person == null ? '' : ' · ${person.fullName}'}')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('$base/nuevo'),
-        icon: const Icon(Icons.add),
+        icon: const Icon(Symbols.add),
         label: Text('Agregar ${type.singular.toLowerCase()}'),
       ),
       body: AsyncView(

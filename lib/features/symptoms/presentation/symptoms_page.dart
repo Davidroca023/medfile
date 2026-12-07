@@ -6,15 +6,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../../household/presentation/household_providers.dart';
 import '../data/firebase_symptom_repository.dart';
 import '../domain/symptom.dart';
-import '../../../core/widgets/app_date_picker.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../core/widgets/async_view.dart';
-import '../../../core/widgets/record_tile.dart';
+import '../../../core/design/components/app_date_picker.dart';
+import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/design/components/async_view.dart';
+import '../../../core/design/components/record_tile.dart';
+import '../../../core/design/components/inline_error.dart';
 
 final symptomRepositoryProvider = Provider<SymptomRepository>((ref) => FirebaseSymptomRepository());
 
@@ -42,7 +44,7 @@ class SymptomsPage extends ConsumerWidget {
           isScrollControlled: true,
           builder: (_) => _NewSymptomSheet(personId: personId),
         ),
-        icon: const Icon(Icons.add),
+        icon: const Icon(Symbols.add),
         label: const Text('Registrar síntoma'),
       ),
       body: AsyncView(
@@ -131,14 +133,14 @@ class _SymptomTileState extends ConsumerState<_SymptomTile> {
   Widget build(BuildContext context) {
     final s = widget.symptom;
     return RecordTile(
-      icon: Icons.sick_outlined,
+      icon: Symbols.sick,
       leading: s.audioPath == null
           ? null
           : IconButton(
               tooltip: _playing ? 'Detener' : 'Escuchar nota de voz',
               icon: _loadingAudio
                   ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Icon(_playing ? Icons.stop_circle_outlined : Icons.play_circle_outline),
+                  : Icon(_playing ? Symbols.stop_circle : Symbols.play_circle),
               onPressed: _loadingAudio ? null : _togglePlay,
             ),
       title: s.description.isEmpty ? 'Nota de voz' : s.description,
@@ -278,7 +280,7 @@ class _NewSymptomSheetState extends ConsumerState<_NewSymptomSheet> {
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              icon: const Icon(Icons.event),
+              icon: const Icon(Symbols.event),
               label: Text('Empezó: ${_fmt(_onset)}'),
               onPressed: () async {
                 final d = await showAppDatePicker(context, initialDate: _onset, yearsBack: 5);
@@ -288,7 +290,7 @@ class _NewSymptomSheetState extends ConsumerState<_NewSymptomSheet> {
             const SizedBox(height: 12),
             FilledButton.tonalIcon(
               onPressed: _busy ? null : _toggleRecording,
-              icon: Icon(_recording ? Icons.stop : Icons.mic_none),
+              icon: Icon(_recording ? Symbols.stop : Symbols.mic_none),
               label: Text(_recording
                   ? 'Detener grabación ($_seconds s / $maxAudioSeconds s)'
                   : _audioFile == null
@@ -297,7 +299,7 @@ class _NewSymptomSheetState extends ConsumerState<_NewSymptomSheet> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              InlineError(_error!),
             ],
             const SizedBox(height: 16),
             FilledButton(

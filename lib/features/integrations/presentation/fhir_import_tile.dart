@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../ai/domain/ai_proposal.dart';
 import '../../ai/presentation/review_page.dart' show proposalsRepositoryProvider;
@@ -69,12 +70,12 @@ class _FhirImportTileState extends ConsumerState<FhirImportTile> {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        leading: const Icon(Icons.file_download_outlined),
+        leading: const Icon(Symbols.file_download),
         title: const Text('Importar archivo FHIR'),
         subtitle: const Text('El que te entregue una clínica o laboratorio. Revisas cada dato antes de guardarlo.'),
         trailing: _busy
             ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.chevron_right),
+            : const Icon(Symbols.chevron_right),
         onTap: _busy ? null : _import,
       );
 }

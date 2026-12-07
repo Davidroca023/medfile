@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../household/presentation/household_providers.dart';
 import '../data/ai_repository.dart';
-import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/design/components/confirm_dialog.dart';
 
 final aiRepositoryProvider = Provider((ref) => AiRepository());
 

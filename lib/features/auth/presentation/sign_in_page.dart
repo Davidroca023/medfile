@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import 'auth_providers.dart';
+import '../../../core/design/components/inline_error.dart';
 
 class SignInPage extends ConsumerStatefulWidget {
   const SignInPage({super.key});
@@ -40,7 +42,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.folder_shared_outlined,
+                Icon(Symbols.folder_shared,
                     size: 72, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(height: 16),
                 Text('MedFile', style: textTheme.headlineMedium),
@@ -54,14 +56,12 @@ class _SignInPageState extends ConsumerState<SignInPage> {
                       ? const SizedBox.square(
                           dimension: 18,
                           child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.login),
+                      : const Icon(Symbols.login),
                   label: const Text('Iniciar sesión con Google'),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 16),
-                  Text(_error!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  InlineError(_error!, textAlign: TextAlign.center),
                 ],
                 const SizedBox(height: 32),
                 Text('MedFile no reemplaza a un médico.',

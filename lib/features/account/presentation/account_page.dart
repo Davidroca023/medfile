@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../data/account_repository.dart';
 import 'my_data_export.dart';
-import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/design/components/confirm_dialog.dart';
 
 final accountRepositoryProvider = Provider<AccountRepository>((ref) => AccountRepository());
 
@@ -97,14 +98,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
           Padding(padding: const EdgeInsets.all(16), child: Text(_progress!)),
         ],
         ListTile(
-          leading: const Icon(Icons.download_outlined),
+          leading: const Icon(Symbols.download),
           title: const Text('Descargar mis datos'),
           subtitle: const Text('Un .zip con tus historias, documentos y notas de voz'),
           onTap: busy ? null : _download,
         ),
         const Divider(),
         ListTile(
-          leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
+          leading: Icon(Symbols.delete_forever, color: Theme.of(context).colorScheme.error),
           title: Text('Eliminar mi cuenta', style: TextStyle(color: Theme.of(context).colorScheme.error)),
           subtitle: const Text('Borra tu historia y tu cuenta de inmediato. No se puede deshacer.'),
           onTap: busy ? null : _delete,
@@ -146,7 +147,7 @@ class _DeleteConfirmPageState extends State<_DeleteConfirmPage> {
         for (final e in p.deleted)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.delete_outline, color: error),
+            leading: Icon(Symbols.delete_outline, color: error),
             title: Text(e.fullName),
             subtitle: Text(e.reasonLabel),
           ),
@@ -156,7 +157,7 @@ class _DeleteConfirmPageState extends State<_DeleteConfirmPage> {
           for (final e in p.kept)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.person_outline),
+              leading: const Icon(Symbols.person_outline),
               title: Text(e.fullName),
               subtitle: const Text('Tiene su propia cuenta u otro responsable'),
             ),

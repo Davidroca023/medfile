@@ -1,4 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+import '../tokens.dart';
+import 'ai_suggest_badge.dart';
 
 /// Un dato propuesto en "Por revisar" (Fase 2.4), venga de la IA o de un archivo FHIR importado.
 /// Las tres acciones van en la misma tarjeta: Confirmar, Corregir y Descartar.
@@ -43,32 +47,35 @@ class ProposalCard extends StatelessWidget {
       container: true,
       label: '$kindLabel, $sourceLabel',
       child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.screen, vertical: AppSpacing.xs),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.sm, AppSpacing.xs),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(imported ? Icons.file_download_outlined : Icons.auto_awesome_outlined, size: 16),
-                  const SizedBox(width: 6),
+                  if (imported) ...[
+                    const Icon(Symbols.file_download, size: 16),
+                    const SizedBox(width: AppSpacing.xs),
+                  ],
                   Flexible(child: Text('$kindLabel · $sourceLabel', style: text.labelMedium)),
+                  if (!imported) ...[const SizedBox(width: AppSpacing.sm), const AiSuggestBadge()],
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: AppSpacing.sm),
               Text(title, style: text.titleMedium),
               if (summary.isNotEmpty) Text(summary),
               if (origin != null && origin!.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
                   child: Text(imported ? 'Archivo: $origin' : 'De: $origin', style: text.bodySmall),
                 ),
               SizedBox(
                 width: double.infinity,
                 child: Wrap(
                   alignment: WrapAlignment.end,
-                  spacing: 4,
+                  spacing: AppSpacing.xs,
                   children: [
                     TextButton(
                       onPressed: busy ? null : onDiscard,
@@ -81,7 +88,10 @@ class ProposalCard extends StatelessWidget {
                     FilledButton.tonal(
                       onPressed: busy ? null : onConfirm,
                       child: busy
-                          ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
                           : Text('Confirmar', semanticsLabel: 'Confirmar $title'),
                     ),
                   ],

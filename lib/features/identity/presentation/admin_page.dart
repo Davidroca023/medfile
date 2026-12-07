@@ -2,10 +2,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../domain/identity_check.dart';
 import 'identity_providers.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/design/components/async_view.dart';
 
 void _toast(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -62,13 +63,13 @@ class _PeopleTab extends ConsumerWidget {
               children: [
                 for (final c in list)
                   ListTile(
-                    leading: const Icon(Icons.person_search),
+                    leading: const Icon(Symbols.person_search),
                     title: Text(c.fullName),
                     subtitle: Text(
                       '${c.idType} ${c.idNumber}'
                       '${c.submittedAt == null ? '' : ' · enviada el ${c.submittedAt!.day}/${c.submittedAt!.month}'}',
                     ),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const Icon(Symbols.chevron_right),
                     onTap: () =>
                         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _ReviewPage(check: c))),
                   ),
@@ -260,17 +261,17 @@ class _OrganizationsTab extends ConsumerWidget {
               subtitle: Text('NIT ${o.nit}. Confírmalo en el RUES (rues.org.co) antes de verificar.'),
             ),
             ListTile(
-              leading: const Icon(Icons.verified),
+              leading: const Icon(Symbols.verified),
               title: const Text('Verificada'),
               onTap: () => Navigator.pop(ctx, 'verified'),
             ),
             ListTile(
-              leading: const Icon(Icons.block),
+              leading: const Icon(Symbols.block),
               title: const Text('Rechazada'),
               onTap: () => Navigator.pop(ctx, 'rejected'),
             ),
             ListTile(
-              leading: const Icon(Icons.hourglass_top),
+              leading: const Icon(Symbols.hourglass_top),
               title: const Text('Pendiente'),
               onTap: () => Navigator.pop(ctx, 'pending'),
             ),
@@ -292,7 +293,7 @@ class _OrganizationsTab extends ConsumerWidget {
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _add(context, ref),
-        icon: const Icon(Icons.add_business),
+        icon: const Icon(Symbols.add_business),
         label: const Text('Entidad'),
       ),
       body: AsyncView(
@@ -306,7 +307,7 @@ class _OrganizationsTab extends ConsumerWidget {
                 children: [
                   for (final o in list)
                     ListTile(
-                      leading: Icon(o.status == 'verified' ? Icons.verified : Icons.apartment),
+                      leading: Icon(o.status == 'verified' ? Symbols.verified : Symbols.apartment),
                       title: Text(o.name),
                       subtitle: Text(
                         '${_orgTypes[o.type] ?? o.type} · NIT ${o.nit} · ${_statusLabels[o.status] ?? o.status}',
@@ -334,12 +335,12 @@ class _SoftwareTab extends ConsumerWidget {
           children: [
             ListTile(title: Text(c.name), subtitle: Text(c.nit == null ? c.id : 'NIT ${c.nit}')),
             ListTile(
-              leading: const Icon(Icons.verified),
+              leading: const Icon(Symbols.verified),
               title: const Text('Verificado'),
               onTap: () => Navigator.pop(ctx, 'verified'),
             ),
             ListTile(
-              leading: const Icon(Icons.block),
+              leading: const Icon(Symbols.block),
               title: const Text('Suspendido'),
               subtitle: const Text('Corta de inmediato todos sus accesos'),
               onTap: () => Navigator.pop(ctx, 'suspended'),
@@ -370,7 +371,7 @@ class _SoftwareTab extends ConsumerWidget {
               children: [
                 for (final c in list)
                   ListTile(
-                    leading: Icon(c.status == 'verified' ? Icons.verified : Icons.computer),
+                    leading: Icon(c.status == 'verified' ? Symbols.verified : Symbols.computer),
                     title: Text(c.name),
                     subtitle: Text(
                       [

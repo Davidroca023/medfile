@@ -1,13 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../documents/presentation/documents_providers.dart';
 import '../../household/presentation/household_providers.dart';
 import '../data/proposals_repository.dart';
 import '../domain/ai_proposal.dart';
-import '../../../core/widgets/async_view.dart';
-import '../../../core/widgets/proposal_card.dart';
+import '../../../core/design/components/async_view.dart';
+import '../../../core/design/components/proposal_card.dart';
 import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/clinical_providers.dart';
 
@@ -54,13 +55,13 @@ class ReviewPage extends ConsumerWidget {
               for (final e in byDoc.entries) ...[
                 if (e.value.first.isImport)
                   ListTile(
-                    leading: const Icon(Icons.file_download_outlined),
+                    leading: const Icon(Symbols.file_download),
                     title: Text(e.value.first.sourceLabel ?? 'Archivo FHIR'),
                     subtitle: const Text('Archivo FHIR importado'),
                   )
                 else
                   ListTile(
-                    leading: const Icon(Icons.description_outlined),
+                    leading: const Icon(Symbols.description),
                     title: Text(titleOf[e.key] ?? 'Documento'),
                     trailing: TextButton(
                       onPressed: () => context.push('/persona/$personId/documentos/${e.key}'),

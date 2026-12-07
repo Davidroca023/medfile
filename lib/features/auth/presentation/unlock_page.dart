@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import 'auth_providers.dart';
+import '../../../core/design/components/inline_error.dart';
 
 /// Pantalla de bloqueo: pide huella/rostro/PIN al aparecer.
 class UnlockPage extends ConsumerStatefulWidget {
@@ -47,7 +49,7 @@ class _UnlockPageState extends ConsumerState<UnlockPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.lock_outline,
+                Icon(Symbols.lock_outline,
                     size: 72, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(height: 16),
                 Text('MedFile está bloqueado', style: textTheme.headlineSmall),
@@ -56,13 +58,12 @@ class _UnlockPageState extends ConsumerState<UnlockPage> {
                     textAlign: TextAlign.center, style: textTheme.bodyLarge),
                 if (_failed) ...[
                   const SizedBox(height: 16),
-                  Text('No se pudo verificar. Inténtalo de nuevo.',
-                      style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  const InlineError('No se pudo verificar. Inténtalo de nuevo.'),
                 ],
                 const SizedBox(height: 32),
                 FilledButton.icon(
                   onPressed: _busy ? null : _unlock,
-                  icon: const Icon(Icons.fingerprint),
+                  icon: const Icon(Symbols.fingerprint),
                   label: const Text('Desbloquear'),
                 ),
               ],

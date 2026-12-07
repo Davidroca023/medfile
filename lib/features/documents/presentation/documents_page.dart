@@ -1,14 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../household/presentation/household_providers.dart';
 import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
 import 'file_source.dart';
-import '../../../core/widgets/async_view.dart';
-import '../../../core/widgets/record_tile.dart';
+import '../../../core/design/components/async_view.dart';
+import '../../../core/design/components/record_tile.dart';
 
 /// Documentos de una persona: búsqueda, filtro por categoría y papelera (paso 1.4).
 class DocumentsPage extends ConsumerStatefulWidget {
@@ -31,9 +32,9 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           for (final (source, icon, label) in [
-            (FileSource.camera, Icons.photo_camera_outlined, 'Tomar foto'),
-            (FileSource.gallery, Icons.photo_library_outlined, 'Elegir de la galería'),
-            (FileSource.pdf, Icons.picture_as_pdf_outlined, 'Elegir un PDF'),
+            (FileSource.camera, Symbols.photo_camera, 'Tomar foto'),
+            (FileSource.gallery, Symbols.photo_library, 'Elegir de la galería'),
+            (FileSource.pdf, Symbols.picture_as_pdf, 'Elegir un PDF'),
           ])
             ListTile(
               leading: Icon(icon),
@@ -67,7 +68,7 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
         actions: [
           IconButton(
             tooltip: _trash ? 'Ver documentos' : 'Ver papelera',
-            icon: Icon(_trash ? Icons.folder_open : Icons.delete_outline),
+            icon: Icon(_trash ? Symbols.folder_open : Symbols.delete_outline),
             onPressed: () => setState(() => _trash = !_trash),
           ),
         ],
@@ -76,7 +77,7 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
           ? null
           : FloatingActionButton.extended(
               onPressed: _add,
-              icon: const Icon(Icons.add),
+              icon: const Icon(Symbols.add),
               label: const Text('Agregar'),
             ),
       body: Column(
@@ -85,7 +86,7 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: TextField(
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(Symbols.search),
                 hintText: 'Buscar por título, tipo o institución',
                 border: OutlineInputBorder(),
               ),
@@ -142,9 +143,9 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
                     final pdf = d.files.isNotEmpty && d.files.first.isPdf;
                     return RecordTile(
                       icon: switch (d.status) {
-                        DocumentStatus.uploading => Icons.cloud_upload_outlined,
-                        DocumentStatus.error => Icons.error_outline,
-                        DocumentStatus.ready => pdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
+                        DocumentStatus.uploading => Symbols.cloud_upload,
+                        DocumentStatus.error => Symbols.error_outline,
+                        DocumentStatus.ready => pdf ? Symbols.picture_as_pdf : Symbols.image,
                       },
                       title: d.title,
                       subtitleParts: [

@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../domain/coming_of_age.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
-import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/design/components/confirm_dialog.dart';
 
 /// Pide el correo de la persona y la invita a tomar el control de su historia (D18).
 Future<void> showInviteToOwnHistoryDialog(BuildContext context, WidgetRef ref,
@@ -87,7 +88,7 @@ class ComingOfAgeCard extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.cake_outlined),
+            const Icon(Symbols.cake),
             const SizedBox(width: 8),
             Text('Mayoría de edad', style: Theme.of(context).textTheme.titleMedium),
           ]),
@@ -95,7 +96,7 @@ class ComingOfAgeCard extends ConsumerWidget {
           Text(comingOfAgeMessage(person, now)),
           const SizedBox(height: 12),
           FilledButton.icon(
-            icon: const Icon(Icons.mail_outline),
+            icon: const Icon(Symbols.mail_outline),
             label: const Text('Invitar a su historia'),
             onPressed: () => showInviteToOwnHistoryDialog(context, ref,
                 personId: person.personId, name: person.fullName.split(' ').first),
@@ -195,7 +196,7 @@ class ComingOfAgeNotices extends ConsumerWidget {
           margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           color: Theme.of(context).colorScheme.tertiaryContainer,
           child: ListTile(
-            leading: const Icon(Icons.cake_outlined),
+            leading: const Icon(Symbols.cake),
             title: Text(_title(m.displayName.split(' ').first,
                 n.adultAt.difference(DateTime(today.year, today.month, today.day)).inDays)),
             subtitle: const Text('Invítala para que tome el control de su historia.'),

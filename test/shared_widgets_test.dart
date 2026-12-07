@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:medfile/core/widgets/app_date_picker.dart';
-import 'package:medfile/core/widgets/async_view.dart';
-import 'package:medfile/core/widgets/confirm_dialog.dart';
+import 'package:medfile/core/design/components/app_date_picker.dart';
+import 'package:medfile/core/design/components/async_view.dart';
+import 'package:medfile/core/design/components/confirm_dialog.dart';
 
 Widget app(Widget child) => MaterialApp(home: Scaffold(body: child));
 

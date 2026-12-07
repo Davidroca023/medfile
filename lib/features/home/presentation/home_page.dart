@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/app_info.dart';
+import '../../../core/design/gallery_page.dart';
+import '../../../core/flavor.dart';
 import '../../../core/router.dart';
 import '../../ai/presentation/ai_providers.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -13,7 +16,8 @@ import '../../household/presentation/household_providers.dart';
 import '../../household/presentation/invitation_widgets.dart';
 import '../../identity/presentation/identity_providers.dart';
 import '../../notifications/push_service.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/design/components/async_view.dart';
+import '../../../core/design/components/person_avatar.dart';
 
 /// Inicio: personas del núcleo familiar.
 class HomePage extends ConsumerWidget {
@@ -39,6 +43,7 @@ class HomePage extends ConsumerWidget {
               if (v == 'identity') context.push(Routes.verifyIdentity);
               if (v == 'account') context.push(Routes.account);
               if (v == 'admin') context.push(Routes.admin);
+              if (v == 'gallery') context.push(DesignGalleryPage.route);
             },
             itemBuilder: (_) => [
               CheckedPopupMenuItem(
@@ -49,11 +54,13 @@ class HomePage extends ConsumerWidget {
               const PopupMenuItem(value: 'identity', child: Text('Verificar mi identidad')),
               const PopupMenuItem(value: 'account', child: Text('Mis datos y cuenta')),
               if (isAdmin) const PopupMenuItem(value: 'admin', child: Text('Administración')),
+              if (info.flavor == Flavor.dev)
+                const PopupMenuItem(value: 'gallery', child: Text('Galería de diseño (dev)')),
             ],
           ),
           IconButton(
             tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Symbols.logout),
             onPressed: () async {
               final uid = ref.read(currentUidProvider);
               if (uid != null) await ref.read(pushServiceProvider).unregister(uid);
@@ -70,7 +77,7 @@ class HomePage extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ListTile(
-                  leading: const Icon(Icons.child_care),
+                  leading: const Icon(Symbols.child_care),
                   title: const Text('Agregar un menor'),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -78,7 +85,7 @@ class HomePage extends ConsumerWidget {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.elderly),
+                  leading: const Icon(Symbols.elderly),
                   title: const Text('Agregar un adulto a cargo'),
                   subtitle: const Text('Por ejemplo, un abuelo que acompañas con su salud'),
                   onTap: () {
@@ -87,7 +94,7 @@ class HomePage extends ConsumerWidget {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.favorite_outline),
+                  leading: const Icon(Symbols.favorite),
                   title: const Text('Invitar a otro adulto acudiente'),
                   subtitle: const Text('Por ejemplo, tu pareja'),
                   onTap: () {
@@ -99,7 +106,7 @@ class HomePage extends ConsumerWidget {
             ),
           ),
         ),
-        icon: const Icon(Icons.person_add_alt_1),
+        icon: const Icon(Symbols.person_add_alt),
         label: const Text('Agregar persona'),
       ),
       body: AsyncView(
@@ -115,9 +122,10 @@ class HomePage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Text('Tu núcleo familiar', style: Theme.of(context).textTheme.titleLarge),
             ),
-            for (final m in list)
+            for (final (i, m) in list.indexed)
               ListTile(
-                leading: CircleAvatar(child: Text(m.displayName.isEmpty ? '?' : m.displayName[0])),
+                // Cada persona con su color del núcleo, como en el prototipo (Fase 3).
+                leading: PersonAvatar(name: m.displayName, colorIndex: i),
                 title: Text(m.displayName),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,7 +144,7 @@ class HomePage extends ConsumerWidget {
                     if (invitations[m.personId] case final inv?) InvitationEmailStatus(invitation: inv),
                   ],
                 ),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Symbols.chevron_right),
                 onTap: () => context.push(Routes.person(m.personId)),
               ),
             Padding(

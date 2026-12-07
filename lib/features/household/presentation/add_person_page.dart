@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
+import '../../../core/design/components/inline_error.dart';
 
 /// Agrega un menor al núcleo (los adultos se invitan, paso 1.2c).
 class AddPersonPage extends ConsumerStatefulWidget {
@@ -55,7 +56,7 @@ class _AddPersonPageState extends ConsumerState<AddPersonPage> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 16),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              InlineError(_error!),
             ],
             const SizedBox(height: 24),
             FilledButton(

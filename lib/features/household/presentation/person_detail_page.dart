@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../ai/presentation/review_page.dart' show pendingProposalsProvider;
 import '../../auth/presentation/auth_providers.dart';
@@ -16,8 +17,8 @@ import 'care_widgets.dart';
 import 'coming_of_age_widgets.dart';
 import 'household_providers.dart';
 import 'id_document_widgets.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/design/components/async_view.dart';
 
 /// Ficha de una persona: acceso a sus documentos y quién puede ver su historia.
 class PersonDetailPage extends ConsumerWidget {
@@ -58,7 +59,7 @@ class PersonDetailPage extends ConsumerWidget {
             const ListTile(title: Text('¿A quién quieres dar acceso?')),
             for (final m in candidates)
               ListTile(
-                leading: const Icon(Icons.person_outline),
+                leading: const Icon(Symbols.person_outline),
                 title: Text(m.displayName),
                 onTap: () => Navigator.pop(ctx, m),
               ),
@@ -78,12 +79,12 @@ class PersonDetailPage extends ConsumerWidget {
             children: [
               ListTile(title: Text('¿Qué acceso le das a ${chosen.displayName}?')),
               ListTile(
-                leading: const Icon(Icons.edit_note),
+                leading: const Icon(Symbols.edit_note),
                 title: const Text('Ver y agregar información'),
                 onTap: () => Navigator.pop(ctx, false),
               ),
               ListTile(
-                leading: const Icon(Icons.volunteer_activism_outlined),
+                leading: const Icon(Symbols.volunteer_activism),
                 title: const Text('Cuidador'),
                 subtitle: const Text('Además puede compartir tu historia con el médico'),
                 onTap: () => Navigator.pop(ctx, true),
@@ -159,77 +160,77 @@ class PersonDetailPage extends ConsumerWidget {
               if (p.isMe && p.parentsDecision == 'pending') ParentsDecisionCard(person: p),
               if ((ref.watch(pendingProposalsProvider(personId)).value ?? const []).isNotEmpty)
                 ListTile(
-                  leading: const Icon(Icons.auto_awesome),
+                  leading: const Icon(Symbols.auto_awesome),
                   title: Text('Por revisar (${ref.watch(pendingProposalsProvider(personId)).value!.length})'),
                   subtitle: const Text('Datos de la IA o de un archivo importado que esperan tu confirmación'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(Symbols.chevron_right),
                   onTap: () => context.push('/persona/$personId/por-revisar'),
                 ),
               if (p.canShare)
                 ListTile(
-                  leading: const Icon(Icons.qr_code_2),
+                  leading: const Icon(Symbols.qr_code_2),
                   title: const Text('Compartir con el médico'),
                   subtitle: const Text('Enlace o QR temporal, sin cuenta'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(Symbols.chevron_right),
                   onTap: () => context.push('/persona/$personId/compartir'),
                 ),
               if (p.canShare)
                 ListTile(
-                  leading: const Icon(Icons.computer),
+                  leading: const Icon(Symbols.computer),
                   title: const Text('Software del consultorio'),
                   subtitle: const Text('Conectar su sistema, accesos y quién vio la historia'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(Symbols.chevron_right),
                   onTap: () => context.push('/persona/$personId/software'),
                 ),
               if (p.canShare) _ExportTile(person: p),
               if (p.canManage || p.isCaregiver) FhirImportTile(person: p),
               ListTile(
-                leading: const Icon(Icons.timeline),
+                leading: const Icon(Symbols.timeline),
                 title: const Text('Línea de tiempo'),
                 subtitle: const Text('Todo, ordenado por fecha'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Symbols.chevron_right),
                 onTap: () => context.push('/persona/$personId/linea-de-tiempo'),
               ),
               ListTile(
-                leading: const Icon(Icons.folder_open),
+                leading: const Icon(Symbols.folder_open),
                 title: const Text('Documentos'),
                 subtitle: const Text('Exámenes, imágenes, fórmulas y más'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Symbols.chevron_right),
                 onTap: () => context.push('/persona/$personId/documentos'),
               ),
               ListTile(
-                leading: const Icon(Icons.show_chart),
+                leading: const Icon(Symbols.show_chart),
                 title: const Text('Crecimiento'),
                 subtitle: const Text('Peso, talla y curvas de la OMS'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Symbols.chevron_right),
                 onTap: () => context.push('/persona/$personId/crecimiento'),
               ),
               ListTile(
-                leading: const Icon(Icons.biotech),
+                leading: const Icon(Symbols.biotech),
                 title: const Text('Laboratorio'),
                 subtitle: const Text('Resultados confirmados y su evolución'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Symbols.chevron_right),
                 onTap: () => context.push('/persona/$personId/laboratorio'),
               ),
               ListTile(
-                leading: const Icon(Icons.family_restroom),
+                leading: const Icon(Symbols.family_restroom),
                 title: const Text('Familia y antecedentes'),
                 subtitle: const Text('Parentesco y enfermedades en la familia'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Symbols.chevron_right),
                 onTap: () => context.push('/persona/$personId/familia'),
               ),
               ListTile(
-                leading: const Icon(Icons.sick_outlined),
+                leading: const Icon(Symbols.sick),
                 title: const Text('Síntomas'),
                 subtitle: const Text('Con nota de voz opcional'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Symbols.chevron_right),
                 onTap: () => context.push('/persona/$personId/sintomas'),
               ),
               for (final t in RecordType.values.where((t) => t != RecordType.familyHistory))
                 ListTile(
                   leading: Icon(recordIcon(t)),
                   title: Text(t.plural),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(Symbols.chevron_right),
                   onTap: () => context.push('/persona/$personId/registros/${t.name}'),
                 ),
               const Divider(),
@@ -244,7 +245,7 @@ class PersonDetailPage extends ConsumerWidget {
                 )
               else if (access.hasError)
                 ListTile(
-                  leading: const Icon(Icons.error_outline),
+                  leading: const Icon(Symbols.error_outline),
                   // Solo el código técnico del error, sin datos de la persona.
                   subtitle: Text(
                     'No se pudo cargar la lista de accesos '
@@ -255,7 +256,7 @@ class PersonDetailPage extends ConsumerWidget {
                 const ListTile(subtitle: Text('No hay accesos activos registrados para esta persona.')),
               for (final g in grants)
                 ListTile(
-                  leading: const Icon(Icons.verified_user_outlined),
+                  leading: const Icon(Symbols.verified_user),
                   title: Row(
                     children: [
                       Flexible(child: Text(g.granteeUid == myUid ? 'Tú' : (nameOf[g.granteeUid] ?? 'Otra cuenta'))),
@@ -288,7 +289,7 @@ class PersonDetailPage extends ConsumerWidget {
                   padding: const EdgeInsets.all(16),
                   child: OutlinedButton.icon(
                     onPressed: () => _grant(context, ref, candidates, adult: p.lifecycle == 'independent'),
-                    icon: const Icon(Icons.person_add_alt),
+                    icon: const Icon(Symbols.person_add_alt),
                     label: const Text('Dar acceso a otro adulto del núcleo'),
                   ),
                 ),
@@ -325,13 +326,13 @@ class _ExportTileState extends ConsumerState<_ExportTile> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.picture_as_pdf_outlined),
+              leading: const Icon(Symbols.picture_as_pdf),
               title: const Text('PDF (para leer)'),
               subtitle: const Text('Resumen para guardar, imprimir o enviar a una persona.'),
               onTap: () => Navigator.pop(ctx, false),
             ),
             ListTile(
-              leading: const Icon(Icons.data_object),
+              leading: const Icon(Symbols.data_object),
               title: const Text('FHIR (para sistemas de salud)'),
               subtitle: const Text('Archivo estándar que una clínica o un software médico puede importar.'),
               onTap: () => Navigator.pop(ctx, true),
@@ -359,12 +360,12 @@ class _ExportTileState extends ConsumerState<_ExportTile> {
 
   @override
   Widget build(BuildContext context) => ListTile(
-    leading: const Icon(Icons.ios_share),
+    leading: const Icon(Symbols.ios_share),
     title: const Text('Exportar historia'),
     subtitle: const Text('PDF para leer o FHIR para sistemas de salud. No incluye documentos sensibles.'),
     trailing: _busy
         ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-        : const Icon(Icons.chevron_right),
+        : const Icon(Symbols.chevron_right),
     onTap: _busy ? null : _export,
   );
 }
