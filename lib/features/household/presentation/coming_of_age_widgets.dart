@@ -18,7 +18,7 @@ Future<void> showInviteToOwnHistoryDialog(BuildContext context, WidgetRef ref,
   try {
     await ref.read(householdRepositoryProvider).inviteToOwnHistory(personId: personId, email: email);
     messenger.showSnackBar(SnackBar(
-      content: Text('Invitación lista. Pídele a $name que instale MedFile y entre con la cuenta de Google $email.'),
+      content: Text('Invitación lista. Le enviamos a $email un correo con las instrucciones: debe instalar MedFile y entrar con esa cuenta de Google.'),
       duration: const Duration(seconds: 8),
     ));
   } on HouseholdException catch (e) {

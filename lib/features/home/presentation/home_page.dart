@@ -10,6 +10,7 @@ import '../../household/domain/household.dart';
 import '../../household/presentation/care_widgets.dart';
 import '../../household/presentation/coming_of_age_widgets.dart';
 import '../../household/presentation/household_providers.dart';
+import '../../household/presentation/invitation_widgets.dart';
 import '../../identity/presentation/identity_providers.dart';
 import '../../notifications/push_service.dart';
 
@@ -21,6 +22,7 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final info = ref.watch(appInfoProvider);
     final members = ref.watch(householdMembersProvider);
+    final invitations = ref.watch(pendingInvitationsProvider).value ?? const {};
     ref.watch(aiEnabledProvider); // mantiene actualizado el menú de opciones
     final isAdmin = ref.watch(isAdminProvider).value ?? false;
     ref.watch(pushRegistrationProvider); // registra este teléfono para avisos (D20)
@@ -115,15 +117,22 @@ class HomePage extends ConsumerWidget {
               ListTile(
                 leading: CircleAvatar(child: Text(m.displayName.isEmpty ? '?' : m.displayName[0])),
                 title: Text(m.displayName),
-                subtitle: Text(
-                  m.invited
-                      ? 'Invitación pendiente'
-                      : switch (m.role) {
-                          MemberRole.guardian => 'Acudiente',
-                          MemberRole.adult => 'Adulto',
-                          MemberRole.dependent => 'Menor a cargo',
-                          MemberRole.cared => 'Adulto a cargo',
-                        },
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      m.invited
+                          ? 'Invitación pendiente'
+                          : switch (m.role) {
+                              MemberRole.guardian => 'Acudiente',
+                              MemberRole.adult => 'Adulto',
+                              MemberRole.dependent => 'Menor a cargo',
+                              MemberRole.cared => 'Adulto a cargo',
+                            },
+                    ),
+                    // Correo de invitación (Fase 2.1): al otro acudiente o a quien cumple 18.
+                    if (invitations[m.personId] case final inv?) InvitationEmailStatus(invitation: inv),
+                  ],
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push(Routes.person(m.personId)),
