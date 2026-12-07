@@ -84,4 +84,10 @@ void main() {
     expect(find.text('Le enviamos un correo'), findsOneWidget);
     expect(find.text('Reenviar'), findsOneWidget);
   });
+
+  testWidgets('sin estado de correo (creada antes de activar el correo): también se puede reenviar', (tester) async {
+    await pump(tester, inv(), FakeHouseholdRepository());
+    expect(find.text('Enviando el correo de invitación…'), findsOneWidget);
+    expect(find.text('Reenviar'), findsOneWidget);
+  });
 }

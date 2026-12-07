@@ -65,7 +65,8 @@ class _InvitationEmailStatusState extends ConsumerState<InvitationEmailStatus> {
         ),
         const SizedBox(width: 6),
         Flexible(child: Text(state.label, style: TextStyle(color: color))),
-        if (widget.invitation.canResend(now) && state != InvitationEmailState.sending)
+        // También en 'enviando': una invitación creada antes de activar el correo nunca tendrá estado.
+        if (widget.invitation.canResend(now))
           TextButton(
             onPressed: _busy ? null : _resend,
             child: _busy
