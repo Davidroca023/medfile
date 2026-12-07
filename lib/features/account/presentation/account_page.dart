@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../data/account_repository.dart';
 import 'my_data_export.dart';
-import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/design/components/confirm_dialog.dart';
 
 final accountRepositoryProvider = Provider<AccountRepository>((ref) => AccountRepository());
 

@@ -6,7 +6,7 @@ import '../../household/presentation/household_providers.dart';
 import '../data/software_repository.dart';
 import '../domain/software_access.dart';
 import 'qr_scan_page.dart';
-import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/design/components/confirm_dialog.dart';
 
 final softwareRepositoryProvider = Provider<SoftwareRepository>((ref) => SoftwareRepository());
 

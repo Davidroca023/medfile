@@ -10,7 +10,7 @@ import '../../ai/presentation/ai_providers.dart';
 import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
-import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/design/components/confirm_dialog.dart';
 
 /// Visor dentro de la app (foto o PDF), con renombrar y enviar a la papelera.
 /// El archivo se descarga a memoria; no se guarda en el teléfono.

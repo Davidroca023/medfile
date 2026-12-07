@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/identity_check.dart';
 import 'identity_providers.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/design/components/async_view.dart';
 
 void _toast(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));

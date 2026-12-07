@@ -9,7 +9,7 @@ import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
 import 'file_source.dart';
-import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/design/components/app_date_picker.dart';
 
 /// Elige el archivo (cámara, galería o PDF) y completa título, fecha, categoría e institución.
 class UploadDocumentPage extends ConsumerStatefulWidget {

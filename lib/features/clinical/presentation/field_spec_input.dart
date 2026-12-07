@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/clinical_record.dart';
-import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/design/components/app_date_picker.dart';
 
 /// Un campo de formulario descrito por un [FieldSpec]. Lo usan el formulario de registros
 /// clínicos y el de resultados de laboratorio (Fase 2.2), para que todos se vean y se comporten igual.

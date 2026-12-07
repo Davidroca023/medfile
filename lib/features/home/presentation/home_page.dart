@@ -13,7 +13,7 @@ import '../../household/presentation/household_providers.dart';
 import '../../household/presentation/invitation_widgets.dart';
 import '../../identity/presentation/identity_providers.dart';
 import '../../notifications/push_service.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/design/components/async_view.dart';
 
 /// Inicio: personas del núcleo familiar.
 class HomePage extends ConsumerWidget {

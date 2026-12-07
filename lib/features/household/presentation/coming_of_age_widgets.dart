@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/coming_of_age.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
-import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/design/components/confirm_dialog.dart';
 
 /// Pide el correo de la persona y la invita a tomar el control de su historia (D18).
 Future<void> showInviteToOwnHistoryDialog(BuildContext context, WidgetRef ref,

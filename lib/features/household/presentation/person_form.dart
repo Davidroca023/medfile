@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/household.dart';
-import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/design/components/app_date_picker.dart';
 
 /// Campos comunes para crear una Persona: nombre, fecha de nacimiento y sexo al nacer.
 class PersonFormFields extends StatefulWidget {

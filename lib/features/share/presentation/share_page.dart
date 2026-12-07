@@ -10,8 +10,8 @@ import '../../documents/domain/document_catalog.dart';
 import '../../household/presentation/household_providers.dart';
 import '../data/firebase_share_repository.dart';
 import '../domain/share_link.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/design/components/async_view.dart';
 
 final shareRepositoryProvider = Provider<ShareRepository>((ref) => FirebaseShareRepository());
 

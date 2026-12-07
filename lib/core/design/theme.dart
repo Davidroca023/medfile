@@ -11,14 +11,11 @@ abstract final class AppTheme {
 
   /// Escala tipográfica: los tamaños de Material 3 con los pesos de MyHealth.
   static TextTheme textTheme(ColorScheme scheme) {
-    final base = (scheme.brightness == Brightness.dark
-            ? Typography.material2021().white
-            : Typography.material2021().black)
-        .apply(
-      fontFamily: appFontFamily,
-      bodyColor: scheme.onSurface,
-      displayColor: scheme.onSurface,
-    );
+    final base =
+        (scheme.brightness == Brightness.dark
+                ? Typography.material2021().white
+                : Typography.material2021().black)
+            .apply(fontFamily: appFontFamily, bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
     return base.copyWith(
       displayLarge: base.displayLarge?.copyWith(fontWeight: FontWeight.w600),
       displayMedium: base.displayMedium?.copyWith(fontWeight: FontWeight.w600),
@@ -31,10 +28,7 @@ abstract final class AppTheme {
       titleSmall: base.titleSmall?.copyWith(fontWeight: FontWeight.w600),
       bodyLarge: base.bodyLarge?.copyWith(fontWeight: FontWeight.w400),
       bodyMedium: base.bodyMedium?.copyWith(fontWeight: FontWeight.w400),
-      bodySmall: base.bodySmall?.copyWith(
-        fontWeight: FontWeight.w400,
-        color: scheme.onSurfaceVariant,
-      ),
+      bodySmall: base.bodySmall?.copyWith(fontWeight: FontWeight.w400, color: scheme.onSurfaceVariant),
       labelLarge: base.labelLarge?.copyWith(fontWeight: FontWeight.w600),
       labelMedium: base.labelMedium?.copyWith(fontWeight: FontWeight.w600),
       labelSmall: base.labelSmall?.copyWith(fontWeight: FontWeight.w600),
@@ -44,9 +38,7 @@ abstract final class AppTheme {
   static ThemeData _build(ColorScheme scheme, AppStatusColors status) {
     final text = textTheme(scheme);
     const pill = StadiumBorder();
-    final buttonSize = WidgetStatePropertyAll(
-      const Size(64, AppSizes.minTouchTarget),
-    );
+    final buttonSize = WidgetStatePropertyAll(const Size(64, AppSizes.minTouchTarget));
     final buttonText = WidgetStatePropertyAll(text.labelLarge);
     final fieldRadius = BorderRadius.circular(AppRadii.md);
 
@@ -100,10 +92,7 @@ abstract final class AppTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: ButtonStyle(
-          minimumSize: buttonSize,
-          textStyle: buttonText,
-        ),
+        style: ButtonStyle(minimumSize: buttonSize, textStyle: buttonText),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: scheme.primary,
@@ -113,10 +102,7 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surfaceContainerLowest,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
         border: OutlineInputBorder(
           borderRadius: fieldRadius,
           borderSide: BorderSide(color: scheme.outline),

@@ -11,10 +11,10 @@ import '../../auth/presentation/auth_providers.dart';
 import '../../household/presentation/household_providers.dart';
 import '../data/firebase_symptom_repository.dart';
 import '../domain/symptom.dart';
-import '../../../core/widgets/app_date_picker.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../core/widgets/async_view.dart';
-import '../../../core/widgets/record_tile.dart';
+import '../../../core/design/components/app_date_picker.dart';
+import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/design/components/async_view.dart';
+import '../../../core/design/components/record_tile.dart';
 
 final symptomRepositoryProvider = Provider<SymptomRepository>((ref) => FirebaseSymptomRepository());
 

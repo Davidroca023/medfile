@@ -10,7 +10,7 @@ import '../../household/presentation/household_providers.dart';
 import '../../household/presentation/id_document_widgets.dart';
 import '../domain/identity_check.dart';
 import 'identity_providers.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/design/components/async_view.dart';
 
 /// Toma una foto con la cámara y la deja solo en memoria: nunca en la galería (invariante 5).
 Future<Uint8List?> _takePhoto({required bool selfie}) async {

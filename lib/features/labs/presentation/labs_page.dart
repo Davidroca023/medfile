@@ -7,8 +7,8 @@ import '../../household/presentation/household_providers.dart';
 import '../domain/lab.dart';
 import 'lab_form_page.dart';
 import 'lab_providers.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/design/components/async_view.dart';
 
 String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
 

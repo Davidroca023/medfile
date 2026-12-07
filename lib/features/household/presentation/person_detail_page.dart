@@ -16,8 +16,8 @@ import 'care_widgets.dart';
 import 'coming_of_age_widgets.dart';
 import 'household_providers.dart';
 import 'id_document_widgets.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/design/components/async_view.dart';
 
 /// Ficha de una persona: acceso a sus documentos y quién puede ver su historia.
 class PersonDetailPage extends ConsumerWidget {

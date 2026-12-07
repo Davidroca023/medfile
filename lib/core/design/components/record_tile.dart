@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens.dart';
+
 /// Fila de lista común para registros clínicos, síntomas y documentos (Fase 2.4).
 /// Conserva el aspecto de ListTile; la línea secundaria se arma como "estado · parte · parte".
 class RecordTile extends StatelessWidget {
@@ -52,7 +54,7 @@ class RecordTile extends StatelessWidget {
       trailing: switch (extras.length) {
         0 => null,
         1 => extras.single,
-        _ => Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: extras),
+        _ => Row(mainAxisSize: MainAxisSize.min, spacing: AppSpacing.xs, children: extras),
       },
       onTap: onTap,
     );

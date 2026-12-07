@@ -7,8 +7,8 @@ import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
 import 'file_source.dart';
-import '../../../core/widgets/async_view.dart';
-import '../../../core/widgets/record_tile.dart';
+import '../../../core/design/components/async_view.dart';
+import '../../../core/design/components/record_tile.dart';
 
 /// Documentos de una persona: búsqueda, filtro por categoría y papelera (paso 1.4).
 class DocumentsPage extends ConsumerStatefulWidget {

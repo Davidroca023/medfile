@@ -9,7 +9,7 @@ import '../../documents/presentation/file_source.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
-import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/design/components/confirm_dialog.dart';
 
 String _fmt(DateTime d) => '${d.day}/${d.month}/${d.year}';
 

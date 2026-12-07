@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:medfile/core/widgets/proposal_card.dart';
-import 'package:medfile/core/widgets/record_tile.dart';
+import 'package:medfile/core/design/components/proposal_card.dart';
+import 'package:medfile/core/design/components/record_tile.dart';
 
 Widget app(Widget child) => MaterialApp(home: Scaffold(body: ListView(children: [child])));
 

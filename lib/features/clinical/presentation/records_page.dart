@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../household/presentation/household_providers.dart';
 import '../domain/clinical_record.dart';
 import 'clinical_providers.dart';
-import '../../../core/widgets/async_view.dart';
-import '../../../core/widgets/record_tile.dart';
+import '../../../core/design/components/async_view.dart';
+import '../../../core/design/components/record_tile.dart';
 
 IconData recordIcon(RecordType t) => switch (t) {
       RecordType.allergy => Icons.warning_amber_outlined,

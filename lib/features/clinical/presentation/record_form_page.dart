@@ -13,7 +13,7 @@ import '../../documents/presentation/file_source.dart';
 import '../domain/clinical_record.dart';
 import 'clinical_providers.dart';
 import 'field_spec_input.dart';
-import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/design/components/confirm_dialog.dart';
 
 /// Formulario genérico para crear o editar un registro clínico.
 class RecordFormPage extends ConsumerStatefulWidget {

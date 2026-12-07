@@ -6,8 +6,8 @@ import '../../documents/presentation/documents_providers.dart';
 import '../../household/presentation/household_providers.dart';
 import '../data/proposals_repository.dart';
 import '../domain/ai_proposal.dart';
-import '../../../core/widgets/async_view.dart';
-import '../../../core/widgets/proposal_card.dart';
+import '../../../core/design/components/async_view.dart';
+import '../../../core/design/components/proposal_card.dart';
 import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/clinical_providers.dart';
 

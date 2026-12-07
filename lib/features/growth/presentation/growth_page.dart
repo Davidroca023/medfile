@@ -6,9 +6,9 @@ import '../../household/domain/household.dart';
 import '../../household/presentation/household_providers.dart';
 import '../domain/growth.dart';
 import 'growth_providers.dart';
-import '../../../core/widgets/app_date_picker.dart';
-import '../../../core/widgets/confirm_dialog.dart';
-import '../../../core/widgets/async_view.dart';
+import '../../../core/design/components/app_date_picker.dart';
+import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/design/components/async_view.dart';
 
 /// Crecimiento de una persona: curvas de la OMS y sus medidas (Fase 2.2).
 class GrowthPage extends ConsumerWidget {

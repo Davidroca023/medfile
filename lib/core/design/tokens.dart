@@ -110,11 +110,11 @@ class StatusTone {
   final Color onContainer;
 
   static StatusTone lerp(StatusTone a, StatusTone b, double t) => StatusTone(
-        color: Color.lerp(a.color, b.color, t)!,
-        onColor: Color.lerp(a.onColor, b.onColor, t)!,
-        container: Color.lerp(a.container, b.container, t)!,
-        onContainer: Color.lerp(a.onContainer, b.onContainer, t)!,
-      );
+    color: Color.lerp(a.color, b.color, t)!,
+    onColor: Color.lerp(a.onColor, b.onColor, t)!,
+    container: Color.lerp(a.container, b.container, t)!,
+    onContainer: Color.lerp(a.onContainer, b.onContainer, t)!,
+  );
 }
 
 /// Colores semánticos de estado: éxito, alerta, error e información.
@@ -193,12 +193,7 @@ class AppStatusColors extends ThemeExtension<AppStatusColors> {
       (Theme.of(context).brightness == Brightness.dark ? dark : light);
 
   @override
-  AppStatusColors copyWith({
-    StatusTone? success,
-    StatusTone? warning,
-    StatusTone? error,
-    StatusTone? info,
-  }) =>
+  AppStatusColors copyWith({StatusTone? success, StatusTone? warning, StatusTone? error, StatusTone? info}) =>
       AppStatusColors(
         success: success ?? this.success,
         warning: warning ?? this.warning,
