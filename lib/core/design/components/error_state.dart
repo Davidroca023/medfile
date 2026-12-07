@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../tokens.dart';
 
@@ -25,7 +26,7 @@ class ErrorState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (showIcon) ...[
-                ExcludeSemantics(child: Icon(Icons.error_outline, size: 40, color: scheme.error)),
+                ExcludeSemantics(child: Icon(Symbols.error_outline, size: 40, color: scheme.error)),
                 const SizedBox(height: AppSpacing.md),
               ],
               Text(message, textAlign: TextAlign.center),
@@ -33,7 +34,7 @@ class ErrorState extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 OutlinedButton.icon(
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh),
+                  icon: const Icon(Symbols.refresh),
                   label: const Text('Reintentar'),
                 ),
               ],

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../export/domain/history_report.dart' show fmtDate;
 import '../../household/presentation/household_providers.dart';
@@ -7,6 +8,8 @@ import '../data/software_repository.dart';
 import '../domain/software_access.dart';
 import 'qr_scan_page.dart';
 import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/components/inline_error.dart';
 
 final softwareRepositoryProvider = Provider<SoftwareRepository>((ref) => SoftwareRepository());
 
@@ -31,7 +34,7 @@ class SoftwarePage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Software del consultorio')),
       floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.link),
+        icon: const Icon(Symbols.link),
         label: const Text('Conectar software'),
         onPressed: () => _connect(context, ref, person?.fullName.split(' ').first ?? 'esta persona'),
       ),
@@ -59,7 +62,7 @@ class SoftwarePage extends ConsumerWidget {
                 : [
                     for (final a in list)
                       ListTile(
-                        leading: const Icon(Icons.computer),
+                        leading: const Icon(Symbols.computer),
                         title: Text(a.title),
                         subtitle: Text([
                           a.sectionsLabel,
@@ -84,7 +87,7 @@ class SoftwarePage extends ConsumerWidget {
                     for (final e in entries)
                       ListTile(
                         dense: true,
-                        leading: Icon(e.kind == 'client' ? Icons.computer : Icons.qr_code_2),
+                        leading: Icon(e.kind == 'client' ? Symbols.computer : Symbols.qr_code_2),
                         title: Text(e.who),
                         subtitle: Text('${e.whatLabel}\n${fmtDate(e.at)} '
                             '${e.at.hour.toString().padLeft(2, '0')}:${e.at.minute.toString().padLeft(2, '0')}'),
@@ -171,7 +174,7 @@ class _CodeDialogState extends State<_CodeDialog> {
         ),
         actions: [
           TextButton.icon(
-            icon: const Icon(Icons.qr_code_scanner),
+            icon: const Icon(Symbols.qr_code_scanner),
             label: const Text('Escanear QR'),
             onPressed: () async {
               final scanned = await Navigator.of(context)
@@ -256,8 +259,11 @@ class _ApprovalSheetState extends ConsumerState<_ApprovalSheet> {
             const SizedBox(height: 4),
             if (r.organization case final org?) ...[
               Row(children: [
-                Icon(org.verified ? Icons.verified : Icons.warning_amber,
-                    size: 18, color: org.verified ? Colors.green : Colors.orange),
+                Icon(org.verified ? Symbols.verified : Symbols.warning_amber,
+                    size: 18,
+                    color: org.verified
+                        ? AppStatusColors.of(context).success.color
+                        : AppStatusColors.of(context).warning.color),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(org.verified
@@ -269,8 +275,11 @@ class _ApprovalSheetState extends ConsumerState<_ApprovalSheet> {
               const SizedBox(height: 4),
             ],
             Row(children: [
-              Icon(r.verified ? Icons.verified : Icons.warning_amber,
-                  size: 18, color: r.verified ? Colors.green : Colors.orange),
+              Icon(r.verified ? Symbols.verified : Symbols.warning_amber,
+                  size: 18,
+                  color: r.verified
+                      ? AppStatusColors.of(context).success.color
+                      : AppStatusColors.of(context).warning.color),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(r.verified
@@ -318,7 +327,7 @@ class _ApprovalSheetState extends ConsumerState<_ApprovalSheet> {
                 'importe a su sistema queda bajo su responsabilidad como historia clínica.', style: text.bodySmall),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              InlineError(_error!),
             ],
             const SizedBox(height: 16),
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [

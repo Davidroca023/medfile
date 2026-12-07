@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../household/domain/household.dart';
 import '../../household/presentation/household_providers.dart';
@@ -106,24 +107,24 @@ class _VerifyIdentityPageState extends ConsumerState<VerifyIdentityPage> {
               else if (me.idDocument == null || !me.idDocument!.type.adult)
                 Card(
                   child: ListTile(
-                    leading: const Icon(Icons.badge_outlined),
+                    leading: const Icon(Symbols.badge),
                     title: const Text('Primero anota tu documento'),
                     subtitle: const Text('Cédula, cédula de extranjería, pasaporte o PPT.'),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: const Icon(Symbols.chevron_right),
                     onTap: () => editIdDocument(context, ref, me),
                   ),
                 )
               else ...[
                 ListTile(
-                  leading: const Icon(Icons.badge_outlined),
+                  leading: const Icon(Symbols.badge),
                   title: Text(me.idDocument!.type.label),
                   subtitle: Text(me.idDocument!.number),
                   trailing: TextButton(onPressed: () => editIdDocument(context, ref, me), child: const Text('Cambiar')),
                 ),
                 for (final (key, label, icon) in const [
-                  ('front', 'Documento por delante', Icons.credit_card),
-                  ('back', 'Documento por detrás', Icons.flip),
-                  ('selfie', 'Selfie', Icons.face),
+                  ('front', 'Documento por delante', Symbols.credit_card),
+                  ('back', 'Documento por detrás', Symbols.flip),
+                  ('selfie', 'Selfie', Symbols.face),
                 ])
                   _PhotoSlot(label: label, icon: icon, bytes: _photos[key], onTap: _busy ? null : () => _take(key)),
                 const SizedBox(height: 16),
@@ -131,7 +132,7 @@ class _VerifyIdentityPageState extends ConsumerState<VerifyIdentityPage> {
                   onPressed: _busy || _photos.length < 3 || uid == null ? null : () => _submit(uid),
                   icon: _busy
                       ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.send),
+                      : const Icon(Symbols.send),
                   label: const Text('Enviar para revisión'),
                 ),
               ],
@@ -150,15 +151,15 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, text) = check.verified
-        ? (Icons.verified, 'Tu identidad está verificada. Aparecerá como verificada en las historias que cuidas.')
+        ? (Symbols.verified, 'Tu identidad está verificada. Aparecerá como verificada en las historias que cuidas.')
         : switch (check.status) {
-            IdentityStatus.pending => (Icons.hourglass_top, 'Recibimos tus fotos. Están en revisión.'),
+            IdentityStatus.pending => (Symbols.hourglass_top, 'Recibimos tus fotos. Están en revisión.'),
             IdentityStatus.rejected => (
-              Icons.error_outline,
+              Symbols.error_outline,
               rejectReasons[check.rejectReason] ?? rejectReasons['other']!,
             ),
-            IdentityStatus.expired => (Icons.history, 'Tu solicitud venció sin revisarse. Envíala de nuevo.'),
-            _ => (Icons.shield_outlined, 'Aún no has verificado tu identidad. Es opcional por ahora.'),
+            IdentityStatus.expired => (Symbols.history, 'Tu solicitud venció sin revisarse. Envíala de nuevo.'),
+            _ => (Symbols.shield, 'Aún no has verificado tu identidad. Es opcional por ahora.'),
           };
     return Card(
       child: ListTile(
@@ -187,7 +188,7 @@ class _PhotoSlot extends StatelessWidget {
           ),
     title: Text(label),
     subtitle: Text(bytes == null ? 'Toca para tomar la foto' : 'Lista. Toca para repetirla'),
-    trailing: Icon(bytes == null ? Icons.photo_camera_outlined : Icons.check_circle_outline),
+    trailing: Icon(bytes == null ? Symbols.photo_camera : Symbols.check_circle_outline),
     onTap: onTap,
   );
 }
@@ -199,7 +200,7 @@ class VerifiedBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Tooltip(
     message: 'Identidad verificada con documento y selfie',
-    child: Icon(Icons.verified, size: 20, color: Theme.of(context).colorScheme.primary),
+    child: Icon(Symbols.verified, size: 20, color: Theme.of(context).colorScheme.primary),
   );
 }
 
@@ -212,10 +213,10 @@ class MyIdentityTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(myIdentityProvider).value ?? IdentityCheck.none;
     return ListTile(
-      leading: Icon(c.verified ? Icons.verified : Icons.shield_outlined),
+      leading: Icon(c.verified ? Symbols.verified : Symbols.shield),
       title: const Text('Mi identidad'),
       subtitle: Text(c.label),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const Icon(Symbols.chevron_right),
       onTap: onOpen,
     );
   }
@@ -236,10 +237,10 @@ class CaregiverVerifyHint extends ConsumerWidget {
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: ListTile(
-        leading: const Icon(Icons.shield_outlined),
+        leading: const Icon(Symbols.shield),
         title: const Text('Verifica tu identidad como cuidador'),
         subtitle: const Text('Da tranquilidad a la familia. Toma 2 minutos.'),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: const Icon(Symbols.chevron_right),
         onTap: onOpen,
       ),
     );

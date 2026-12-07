@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../household/domain/household.dart';
 import '../../household/presentation/household_providers.dart';
@@ -9,6 +10,8 @@ import 'growth_providers.dart';
 import '../../../core/design/components/app_date_picker.dart';
 import '../../../core/design/components/confirm_dialog.dart';
 import '../../../core/design/components/async_view.dart';
+import '../../../core/design/tokens.dart';
+import '../../../core/design/components/inline_error.dart';
 
 /// Crecimiento de una persona: curvas de la OMS y sus medidas (Fase 2.2).
 class GrowthPage extends ConsumerWidget {
@@ -37,7 +40,7 @@ class GrowthPage extends ConsumerWidget {
             isScrollControlled: true,
             builder: (_) => _AddMeasurementSheet(personId: personId),
           ),
-          icon: const Icon(Icons.add),
+          icon: const Icon(Symbols.add),
           label: const Text('Agregar medida'),
         ),
         body: person == null
@@ -143,7 +146,7 @@ class _IndicatorView extends ConsumerWidget {
                 ? null
                 : IconButton(
                     tooltip: 'Eliminar',
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(Symbols.delete_outline),
                     onPressed: () async {
                       final ok = await showConfirmDialog(
                         context,
@@ -206,6 +209,8 @@ class _GrowthChart extends StatelessWidget {
     ];
 
     final scheme = Theme.of(context).colorScheme;
+    final status = AppStatusColors.of(context);
+    final labelStyle = Theme.of(context).textTheme.labelSmall;
     return LineChart(
       LineChartData(
         minX: minX,
@@ -227,17 +232,18 @@ class _GrowthChart extends StatelessWidget {
               interval: maxX - minX > 36 ? 12 : 6,
               getTitlesWidget: (v, meta) => Text(
                 maxX - minX > 36 ? '${(v / 12).round()}' : '${v.round()}',
-                style: const TextStyle(fontSize: 10),
+                style: labelStyle,
               ),
             ),
           ),
         ),
         lineBarsData: [
-          curve(-3, Colors.red.shade300, dashed: true),
-          curve(-2, Colors.orange.shade400),
-          curve(0, Colors.green.shade600),
-          curve(2, Colors.orange.shade400),
-          curve(3, Colors.red.shade300, dashed: true),
+          // Curvas de la OMS con los colores de estado: ±3 DE error, ±2 DE alerta, mediana éxito.
+          curve(-3, status.error.color, dashed: true),
+          curve(-2, status.warning.color),
+          curve(0, status.success.color),
+          curve(2, status.warning.color),
+          curve(3, status.error.color, dashed: true),
           LineChartBarData(
             spots: points,
             color: scheme.primary,
@@ -312,7 +318,7 @@ class _AddMeasurementSheetState extends ConsumerState<_AddMeasurementSheet> {
           const Text('Llena solo las medidas que tomaste ese día.'),
           const SizedBox(height: 16),
           OutlinedButton.icon(
-            icon: const Icon(Icons.event),
+            icon: const Icon(Symbols.event),
             label: Text('Fecha: ${_date.day}/${_date.month}/${_date.year}'),
             onPressed: () async {
               final d = await showAppDatePicker(context, initialDate: _date, yearsBack: 20);
@@ -332,7 +338,7 @@ class _AddMeasurementSheetState extends ConsumerState<_AddMeasurementSheet> {
             const SizedBox(height: 12),
           ],
           if (_error != null)
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            InlineError(_error!),
           const SizedBox(height: 8),
           FilledButton(
             onPressed: _busy ? null : _save,

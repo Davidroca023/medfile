@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../ai/data/ai_repository.dart';
 import '../../ai/domain/ai_proposal.dart';
@@ -14,6 +15,7 @@ import '../domain/clinical_record.dart';
 import 'clinical_providers.dart';
 import 'field_spec_input.dart';
 import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/design/components/inline_error.dart';
 
 /// Formulario genérico para crear o editar un registro clínico.
 class RecordFormPage extends ConsumerStatefulWidget {
@@ -218,7 +220,7 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
         title: Text(editing ? widget.type.singular : 'Agregar ${widget.type.singular.toLowerCase()}'),
         actions: [
           if (editing)
-            IconButton(tooltip: 'Eliminar', icon: const Icon(Icons.delete_outline), onPressed: _delete),
+            IconButton(tooltip: 'Eliminar', icon: const Icon(Symbols.delete_outline), onPressed: _delete),
         ],
       ),
       body: SafeArea(
@@ -230,7 +232,7 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
                 onPressed: _photoBusy || _busy ? null : _fromPhoto,
                 icon: _photoBusy
                     ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.document_scanner_outlined),
+                    : const Icon(Symbols.document_scanner),
                 label: Text(_photoBusy ? 'Leyendo la foto…' : 'Llenar desde una foto del resultado'),
               ),
               const SizedBox(height: 12),
@@ -244,7 +246,7 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Row(children: [
-                  Icon(Icons.auto_awesome_outlined),
+                  Icon(Symbols.auto_awesome),
                   SizedBox(width: 8),
                   Expanded(child: Text('Datos propuestos por IA. Compáralos con el documento y corrige lo necesario antes de guardar.')),
                 ]),
@@ -265,7 +267,7 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              InlineError(_error!),
             ],
             const SizedBox(height: 24),
             FilledButton(

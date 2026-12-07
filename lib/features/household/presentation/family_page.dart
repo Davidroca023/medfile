@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/clinical_providers.dart';
@@ -69,12 +70,12 @@ class FamilyPage extends ConsumerWidget {
                   const ListTile(subtitle: Text('Aún no hay relaciones registradas.')),
                 for (final l in links)
                   ListTile(
-                    leading: const Icon(Icons.people_outline),
+                    leading: const Icon(Symbols.people_outline),
                     title: Text(nameOf[l.personId] ?? 'Persona del núcleo'),
                     subtitle: Text('${l.relation.label}${l.biological ? ' · biológico' : ''}'),
                     trailing: IconButton(
                       tooltip: 'Quitar relación',
-                      icon: const Icon(Icons.link_off),
+                      icon: const Icon(Symbols.link_off),
                       onPressed: () => ref.read(kinshipRepositoryProvider).unlink(personId: personId, otherId: l.personId),
                     ),
                   ),
@@ -83,7 +84,7 @@ class FamilyPage extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: OutlinedButton.icon(
                       onPressed: () => _add(context, ref, person, others),
-                      icon: const Icon(Icons.add_link),
+                      icon: const Icon(Symbols.add_link),
                       label: const Text('Agregar relación'),
                     ),
                   ),
@@ -98,7 +99,7 @@ class FamilyPage extends ConsumerWidget {
                 ),
                 for (final r in history)
                   ListTile(
-                    leading: const Icon(Icons.family_restroom),
+                    leading: const Icon(Symbols.family_restroom),
                     title: Text(r.title),
                     subtitle: Text(r.subtitle),
                     onTap: () => context.push('/persona/$personId/registros/familyHistory/${r.id}'),
@@ -107,7 +108,7 @@ class FamilyPage extends ConsumerWidget {
                   padding: const EdgeInsets.all(16),
                   child: OutlinedButton.icon(
                     onPressed: () => context.push('/persona/$personId/registros/familyHistory/nuevo'),
-                    icon: const Icon(Icons.add),
+                    icon: const Icon(Symbols.add),
                     label: const Text('Agregar antecedente'),
                   ),
                 ),

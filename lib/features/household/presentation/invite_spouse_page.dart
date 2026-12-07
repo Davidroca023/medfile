@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
+import '../../../core/design/components/inline_error.dart';
 
 /// Invita al cónyuge: se crea su Persona y una invitación; el servidor le envía un correo
 /// con las instrucciones, y la invitación se acepta cuando inicia sesión en MedFile con ese correo.
@@ -89,7 +90,7 @@ class _InviteSpousePageState extends ConsumerState<InviteSpousePage> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 16),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              InlineError(_error!),
             ],
             const SizedBox(height: 24),
             FilledButton(

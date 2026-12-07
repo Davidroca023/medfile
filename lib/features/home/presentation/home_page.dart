@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/app_info.dart';
 import '../../../core/design/gallery_page.dart';
@@ -59,7 +60,7 @@ class HomePage extends ConsumerWidget {
           ),
           IconButton(
             tooltip: 'Cerrar sesión',
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Symbols.logout),
             onPressed: () async {
               final uid = ref.read(currentUidProvider);
               if (uid != null) await ref.read(pushServiceProvider).unregister(uid);
@@ -76,7 +77,7 @@ class HomePage extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ListTile(
-                  leading: const Icon(Icons.child_care),
+                  leading: const Icon(Symbols.child_care),
                   title: const Text('Agregar un menor'),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -84,7 +85,7 @@ class HomePage extends ConsumerWidget {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.elderly),
+                  leading: const Icon(Symbols.elderly),
                   title: const Text('Agregar un adulto a cargo'),
                   subtitle: const Text('Por ejemplo, un abuelo que acompañas con su salud'),
                   onTap: () {
@@ -93,7 +94,7 @@ class HomePage extends ConsumerWidget {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.favorite_outline),
+                  leading: const Icon(Symbols.favorite),
                   title: const Text('Invitar a otro adulto acudiente'),
                   subtitle: const Text('Por ejemplo, tu pareja'),
                   onTap: () {
@@ -105,7 +106,7 @@ class HomePage extends ConsumerWidget {
             ),
           ),
         ),
-        icon: const Icon(Icons.person_add_alt_1),
+        icon: const Icon(Symbols.person_add_alt),
         label: const Text('Agregar persona'),
       ),
       body: AsyncView(
@@ -143,7 +144,7 @@ class HomePage extends ConsumerWidget {
                     if (invitations[m.personId] case final inv?) InvitationEmailStatus(invitation: inv),
                   ],
                 ),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(Symbols.chevron_right),
                 onTap: () => context.push(Routes.person(m.personId)),
               ),
             Padding(

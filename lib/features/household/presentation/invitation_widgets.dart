@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../domain/household.dart';
 import 'household_providers.dart';
@@ -55,16 +56,16 @@ class _InvitationEmailStatusState extends ConsumerState<InvitationEmailStatus> {
       children: [
         Icon(
           switch (state) {
-            InvitationEmailState.sent => Icons.mark_email_read_outlined,
-            InvitationEmailState.failed => Icons.error_outline,
-            InvitationEmailState.expired => Icons.timer_off_outlined,
-            InvitationEmailState.sending => Icons.schedule_send_outlined,
+            InvitationEmailState.sent => Symbols.mark_email_read,
+            InvitationEmailState.failed => Symbols.error_outline,
+            InvitationEmailState.expired => Symbols.timer_off,
+            InvitationEmailState.sending => Symbols.schedule_send,
           },
           size: 16,
           color: color,
         ),
         const SizedBox(width: 6),
-        Flexible(child: Text(state.label, style: TextStyle(color: color))),
+        Flexible(child: Text(state.label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: color))),
         // También en 'enviando': una invitación creada antes de activar el correo nunca tendrá estado.
         if (widget.invitation.canResend(now))
           TextButton(

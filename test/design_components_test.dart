@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:medfile/core/design/design.dart';
 import 'package:medfile/core/design/gallery_page.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// Monta un componente con el tema MyHealth, en claro u oscuro y con texto escalado.
 Future<void> pump(WidgetTester tester, Widget child, {bool dark = false, double textScale = 1}) async {
@@ -75,7 +76,7 @@ void main() {
             AppButton(
               label: 'Omitir',
               variant: AppButtonVariant.text,
-              icon: Icons.skip_next,
+              icon: Symbols.skip_next,
               onPressed: () {},
             ),
           ],
@@ -233,10 +234,10 @@ void main() {
 
   group('AppNavigationBar', () {
     const destinations = [
-      AppNavDestination(icon: Icons.home_outlined, label: 'Inicio'),
-      AppNavDestination(icon: Icons.favorite_outline, label: 'Salud'),
-      AppNavDestination(icon: Icons.folder_outlined, label: 'Documentos'),
-      AppNavDestination(icon: Icons.fact_check_outlined, label: 'Por revisar', badgeCount: 3),
+      AppNavDestination(icon: Symbols.home, label: 'Inicio'),
+      AppNavDestination(icon: Symbols.favorite, label: 'Salud'),
+      AppNavDestination(icon: Symbols.folder, label: 'Documentos'),
+      AppNavDestination(icon: Symbols.fact_check, label: 'Por revisar', badgeCount: 3),
     ];
 
     Future<void> pumpBar(
@@ -346,8 +347,8 @@ void main() {
 
   group('Texto grande y modo oscuro', () {
     final samples = <String, Widget>{
-      'AppButton': AppButton(label: 'Guardar cambios', icon: Icons.save, expand: true, onPressed: () {}),
-      'StatusChip': const StatusChip(label: 'Vence pronto', kind: StatusKind.warning, icon: Icons.schedule),
+      'AppButton': AppButton(label: 'Guardar cambios', icon: Symbols.save, expand: true, onPressed: () {}),
+      'StatusChip': const StatusChip(label: 'Vence pronto', kind: StatusKind.warning, icon: Symbols.schedule),
       'PersonCard': PersonCard(
         name: 'Lucía Pérez Gómez',
         subtitle: '4 años · Hija',
@@ -364,7 +365,7 @@ void main() {
       'ErrorState': ErrorState(message: 'No se pudo cargar', onRetry: () {}),
       'RecordTile': const RecordTile(
         title: 'Amoxicilina 500 mg',
-        icon: Icons.medication_outlined,
+        icon: Symbols.medication,
         statusLabel: 'Activo',
         subtitleParts: ['cada 8 horas', 'desde el 1 dic'],
         sensitive: true,

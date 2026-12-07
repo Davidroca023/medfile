@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../domain/household.dart';
 import 'household_providers.dart';
@@ -115,12 +116,12 @@ class IdDocumentTile extends ConsumerWidget {
     final d = person.idDocument;
     final canEdit = person.canManage || person.isCaregiver;
     return ListTile(
-      leading: const Icon(Icons.badge_outlined),
+      leading: const Icon(Symbols.badge),
       title: Text(d == null ? 'Documento de identidad' : d.type.label),
       subtitle: Text(
         d?.number ?? (canEdit ? 'Agrégalo para identificar a la persona ante el médico' : 'Sin registrar'),
       ),
-      trailing: canEdit ? const Icon(Icons.edit_outlined) : null,
+      trailing: canEdit ? const Icon(Symbols.edit) : null,
       onTap: canEdit ? () => editIdDocument(context, ref, person) : null,
     );
   }

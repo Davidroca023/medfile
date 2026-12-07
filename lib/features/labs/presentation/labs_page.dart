@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../household/presentation/household_providers.dart';
 import '../domain/lab.dart';
@@ -9,12 +10,13 @@ import 'lab_form_page.dart';
 import 'lab_providers.dart';
 import '../../../core/design/components/confirm_dialog.dart';
 import '../../../core/design/components/async_view.dart';
+import '../../../core/design/tokens.dart';
 
 String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
 Color _flagColor(BuildContext context, LabFlag f) => switch (f) {
-      LabFlag.low || LabFlag.high => Colors.orange.shade800,
-      LabFlag.normal => Colors.green.shade700,
+      LabFlag.low || LabFlag.high => AppStatusColors.of(context).warning.color,
+      LabFlag.normal => AppStatusColors.of(context).success.color,
       LabFlag.unknown => Theme.of(context).colorScheme.onSurfaceVariant,
     };
 
@@ -32,7 +34,7 @@ class LabsPage extends ConsumerWidget {
       appBar: AppBar(title: Text('Laboratorio${person == null ? '' : ' · ${person.fullName}'}')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => openLabForm(context, personId),
-        icon: const Icon(Icons.add),
+        icon: const Icon(Symbols.add),
         label: const Text('Agregar resultado'),
       ),
       body: AsyncView(
@@ -63,20 +65,23 @@ class LabsPage extends ConsumerWidget {
                       ].join(' · ')),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         if (s.lastChange case final c? when c != 0)
-                          Icon(c > 0 ? Icons.arrow_upward : Icons.arrow_downward, size: 18),
+                          Icon(c > 0 ? Symbols.arrow_upward : Symbols.arrow_downward, size: 18),
                         const SizedBox(width: 4),
                         Text(s.latest.flag.label,
-                            style: TextStyle(color: _flagColor(context, s.latest.flag), fontWeight: FontWeight.w600)),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelLarge
+                                ?.copyWith(color: _flagColor(context, s.latest.flag))),
                       ]),
                       onTap: () => context.push(
                           '/persona/$personId/laboratorio/${Uri.encodeComponent(s.latest.key)}'),
                     ),
-                  const Padding(
-                    padding: EdgeInsets.all(16),
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
                     child: Text(
                       'Los rangos son los del laboratorio que hizo cada examen. '
                       'Orientativo: no reemplaza la interpretación de tu médico.',
-                      style: TextStyle(fontSize: 12),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
                 ],
@@ -111,7 +116,7 @@ class LabTrendPage extends ConsumerWidget {
       appBar: AppBar(title: Text(series.name)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => openLabForm(context, personId, name: series.name, unit: series.mainUnit),
-        icon: const Icon(Icons.add),
+        icon: const Icon(Symbols.add),
         label: const Text('Agregar resultado'),
       ),
       body: ListView(
@@ -153,10 +158,10 @@ class LabTrendPage extends ConsumerWidget {
                 r.flag.label,
                 if (r.manual) 'Escrito a mano',
               ].join(' · ')),
-              leading: Icon(Icons.circle, size: 12, color: _flagColor(context, r.flag)),
+              leading: Icon(Symbols.circle, size: 12, color: _flagColor(context, r.flag)),
               trailing: IconButton(
                 tooltip: 'Eliminar',
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(Symbols.delete_outline),
                 onPressed: () async {
                   final ok = await showConfirmDialog(
                     context,
@@ -221,7 +226,7 @@ class _TrendChart extends StatelessWidget {
             HorizontalRangeAnnotation(
               y1: low ?? minY,
               y2: high ?? maxY,
-              color: Colors.green.withValues(alpha: 0.12),
+              color: AppStatusColors.of(context).success.container.withValues(alpha: 0.6),
             ),
         ]),
         titlesData: FlTitlesData(
@@ -236,7 +241,7 @@ class _TrendChart extends StatelessWidget {
               getTitlesWidget: (v, meta) {
                 if (v == meta.min || v == meta.max) return const SizedBox.shrink();
                 final d = DateTime.fromMillisecondsSinceEpoch((v * Duration.millisecondsPerDay).round());
-                return Text('${d.month}/${d.year % 100}', style: const TextStyle(fontSize: 10));
+                return Text('${d.month}/${d.year % 100}', style: Theme.of(context).textTheme.labelSmall);
               },
             ),
           ),
@@ -251,7 +256,7 @@ class _TrendChart extends StatelessWidget {
               getDotPainter: (spot, _, _, i) => FlDotCirclePainter(
                 radius: 4,
                 color: switch (results[i].flag) {
-                  LabFlag.low || LabFlag.high => Colors.orange.shade800,
+                  LabFlag.low || LabFlag.high => AppStatusColors.of(context).warning.color,
                   _ => scheme.primary,
                 },
                 strokeWidth: 0,

@@ -11,6 +11,7 @@ export 'components/async_view.dart';
 export 'components/confirm_dialog.dart';
 export 'components/empty_state.dart';
 export 'components/error_state.dart';
+export 'components/inline_error.dart';
 export 'components/loading_state.dart';
 export 'components/person_avatar.dart';
 export 'components/person_card.dart';

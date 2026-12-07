@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../tokens.dart';
 
@@ -76,7 +77,7 @@ class AppNavigationBar extends StatelessWidget {
                     onTap: onAdd,
                     child: SizedBox.square(
                       dimension: AppSizes.minTouchTarget,
-                      child: Icon(Icons.add, color: scheme.onPrimary, size: 28),
+                      child: Icon(Symbols.add, color: scheme.onPrimary, size: 28),
                     ),
                   ),
                 ),
@@ -113,7 +114,8 @@ class _DestinationButton extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final d = destination;
     final color = selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
-    Widget icon = Icon(selected ? (d.selectedIcon ?? d.icon) : d.icon, color: color);
+    // Material Symbols: el destino activo va relleno (fill 1), los demás en contorno.
+    Widget icon = Icon(selected ? (d.selectedIcon ?? d.icon) : d.icon, color: color, fill: selected ? 1 : 0);
     if (d.badgeCount > 0) {
       icon = Badge(label: Text(d.badgeCount > 99 ? '99+' : '${d.badgeCount}'), child: icon);
     }

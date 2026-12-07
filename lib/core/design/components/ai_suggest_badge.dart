@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../tokens.dart';
 
@@ -26,7 +27,7 @@ class AiSuggestBadge extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.auto_awesome_outlined, size: 14, color: scheme.onSecondaryContainer),
+              Icon(Symbols.auto_awesome, size: 14, color: scheme.onSecondaryContainer),
               const SizedBox(width: AppSpacing.xs),
               Text(
                 label,

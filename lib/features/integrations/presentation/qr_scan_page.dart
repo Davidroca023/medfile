@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../domain/software_access.dart';
+import '../../../core/design/tokens.dart';
 
 /// Lee el QR que muestra el software del consultorio (D26). La cámara se usa en vivo: no se guarda
 /// ninguna imagen. Devuelve el código normalizado (BCDF-GHJK) o null si la persona cancela.
@@ -59,11 +60,15 @@ class _QrScanPageState extends State<QrScanPage> {
             alignment: Alignment.bottomCenter,
             child: Container(
               width: double.infinity,
-              color: Colors.black54,
-              padding: const EdgeInsets.all(16),
+              // Franja sobre la imagen de la cámara: superficie inversa del tema, legible sobre cualquier fondo.
+              color: Theme.of(context).colorScheme.inverseSurface.withValues(alpha: 0.85),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Text(
                 _hint ?? 'Apunta al código QR que muestra la pantalla del consultorio.',
-                style: const TextStyle(color: Colors.white),
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.onInverseSurface),
                 textAlign: TextAlign.center,
               ),
             ),

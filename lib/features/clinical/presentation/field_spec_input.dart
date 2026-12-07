@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../domain/clinical_record.dart';
 import '../../../core/design/components/app_date_picker.dart';
@@ -35,7 +36,7 @@ class FieldSpecInput extends StatelessWidget {
         return Row(children: [
           Expanded(
             child: OutlinedButton.icon(
-              icon: const Icon(Icons.event),
+              icon: const Icon(Symbols.event),
               label: Text(d == null ? label : '${f.label}: ${d.day}/${d.month}/${d.year}'),
               onPressed: () async {
                 final picked = await showAppDatePicker(context, initialDate: d, yearsAhead: 5, helpText: f.label);
@@ -46,7 +47,7 @@ class FieldSpecInput extends StatelessWidget {
           if (d != null)
             IconButton(
               tooltip: 'Quitar fecha',
-              icon: const Icon(Icons.clear),
+              icon: const Icon(Symbols.clear),
               onPressed: () => onChanged(null),
             ),
         ]);

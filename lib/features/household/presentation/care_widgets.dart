@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../../documents/domain/medical_document.dart';
@@ -10,6 +11,7 @@ import '../domain/household.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
 import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/design/components/inline_error.dart';
 
 String _fmt(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
@@ -28,11 +30,11 @@ Future<bool> uploadCareEvidence(BuildContext context, WidgetRef ref, {required S
     builder: (ctx) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const ListTile(title: Text('Respaldo del cuidado'), subtitle: Text('Se guarda como documento sensible y nunca se comparte.')),
-        ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('Tomar foto'),
+        ListTile(leading: const Icon(Symbols.photo_camera), title: const Text('Tomar foto'),
             onTap: () => Navigator.pop(ctx, FileSource.camera)),
-        ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Elegir de la galería'),
+        ListTile(leading: const Icon(Symbols.photo_library), title: const Text('Elegir de la galería'),
             onTap: () => Navigator.pop(ctx, FileSource.gallery)),
-        ListTile(leading: const Icon(Icons.picture_as_pdf_outlined), title: const Text('Elegir un PDF'),
+        ListTile(leading: const Icon(Symbols.picture_as_pdf), title: const Text('Elegir un PDF'),
             onTap: () => Navigator.pop(ctx, FileSource.pdf)),
       ]),
     ),
@@ -106,7 +108,7 @@ class _CareCardState extends ConsumerState<CareCard> {
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.volunteer_activism_outlined),
+            const Icon(Symbols.volunteer_activism),
             const SizedBox(width: 8),
             Text('Eres su cuidador', style: Theme.of(context).textTheme.titleMedium),
           ]),
@@ -123,13 +125,13 @@ class _CareCardState extends ConsumerState<CareCard> {
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (needsEvidence)
               FilledButton.icon(
-                icon: const Icon(Icons.upload_file),
+                icon: const Icon(Symbols.upload_file),
                 label: const Text('Subir respaldo'),
                 onPressed: _busy ? null : () => uploadCareEvidence(context, ref, personId: p.personId),
               ),
             if (reviewSoon)
               FilledButton.icon(
-                icon: const Icon(Icons.verified_outlined),
+                icon: const Icon(Symbols.verified),
                 label: const Text('Confirmar revisión'),
                 onPressed: _busy ? null : _review,
               ),
@@ -160,10 +162,10 @@ class CareNotices extends ConsumerWidget {
           margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           color: Theme.of(context).colorScheme.tertiaryContainer,
           child: ListTile(
-            leading: const Icon(Icons.volunteer_activism_outlined),
+            leading: const Icon(Symbols.volunteer_activism),
             title: Text('Revisión anual del cuidado de ${m.displayName.split(' ').first}'),
             subtitle: Text(n.milestone == 0 ? 'Venció el ${_fmt(n.adultAt)}' : 'Vence el ${_fmt(n.adultAt)}'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Symbols.chevron_right),
             onTap: () => context.push('/persona/${n.personId}'),
           ),
         ),
@@ -236,7 +238,7 @@ class _AddCaredAdultPageState extends ConsumerState<AddCaredAdultPage> {
                 'sigues acompañándolo.', style: textTheme.bodySmall),
             if (_error != null) ...[
               const SizedBox(height: 16),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              InlineError(_error!),
             ],
             const SizedBox(height: 24),
             FilledButton(
@@ -263,7 +265,7 @@ class CareSummaryTile extends ConsumerWidget {
     if (!p.isCaregiver || p.careStatus == null) return const SizedBox.shrink();
     final due = p.careReviewDueAt;
     return ListTile(
-      leading: const Icon(Icons.volunteer_activism_outlined),
+      leading: const Icon(Symbols.volunteer_activism),
       title: const Text('Cuidado y respaldo'),
       subtitle: Text([
         p.careEvidenceDocId == null ? 'Respaldo pendiente' : 'Respaldo cargado',

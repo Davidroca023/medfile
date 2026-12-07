@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import 'design.dart';
 
@@ -44,12 +45,12 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
         onSelected: (i) => setState(() => _tab = i),
         onAdd: () => _openSheet(context),
         destinations: const [
-          AppNavDestination(icon: Icons.home_outlined, selectedIcon: Icons.home, label: 'Inicio'),
-          AppNavDestination(icon: Icons.favorite_outline, selectedIcon: Icons.favorite, label: 'Salud'),
-          AppNavDestination(icon: Icons.folder_outlined, selectedIcon: Icons.folder, label: 'Documentos'),
+          AppNavDestination(icon: Symbols.home, selectedIcon: Symbols.home, label: 'Inicio'),
+          AppNavDestination(icon: Symbols.favorite, selectedIcon: Symbols.favorite, label: 'Salud'),
+          AppNavDestination(icon: Symbols.folder, selectedIcon: Symbols.folder, label: 'Documentos'),
           AppNavDestination(
-            icon: Icons.fact_check_outlined,
-            selectedIcon: Icons.fact_check,
+            icon: Symbols.fact_check,
+            selectedIcon: Symbols.fact_check,
             label: 'Por revisar',
             badgeCount: 3,
           ),
@@ -129,13 +130,13 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                AppButton(label: 'Guardar', icon: Icons.check, busy: _busy, onPressed: _simulateBusy),
+                AppButton(label: 'Guardar', icon: Symbols.check, busy: _busy, onPressed: _simulateBusy),
                 AppButton(label: 'Cancelar', variant: AppButtonVariant.secondary, onPressed: () {}),
                 AppButton(label: 'Omitir', variant: AppButtonVariant.text, onPressed: () {}),
                 AppButton(
                   label: 'Eliminar',
                   variant: AppButtonVariant.destructive,
-                  icon: Icons.delete_outline,
+                  icon: Symbols.delete_outline,
                   onPressed: () => showConfirmDialog(
                     context,
                     title: '¿Eliminar este registro?',
@@ -170,9 +171,9 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                StatusChip(label: 'Activo', kind: StatusKind.success, icon: Icons.check_circle_outline),
-                StatusChip(label: 'Vence pronto', kind: StatusKind.warning, icon: Icons.schedule),
-                StatusChip(label: 'Grave', kind: StatusKind.error, icon: Icons.priority_high),
+                StatusChip(label: 'Activo', kind: StatusKind.success, icon: Symbols.check_circle_outline),
+                StatusChip(label: 'Vence pronto', kind: StatusKind.warning, icon: Symbols.schedule),
+                StatusChip(label: 'Grave', kind: StatusKind.error, icon: Symbols.priority_high),
                 StatusChip(label: 'Nuevo', kind: StatusKind.info),
                 StatusChip(label: 'Archivado'),
                 AiSuggestBadge(),
@@ -210,14 +211,14 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
               children: [
                 const RecordTile(
                   title: 'Amoxicilina 500 mg',
-                  icon: Icons.medication_outlined,
+                  icon: Symbols.medication,
                   statusLabel: 'Activo',
                   subtitleParts: ['cada 8 horas', 'desde el 1 dic'],
                 ),
                 const Divider(),
                 RecordTile(
                   title: 'Valoración psicológica',
-                  icon: Icons.description_outlined,
+                  icon: Symbols.description,
                   subtitleParts: const ['3 nov 2026'],
                   sensitive: true,
                   hasAttachment: true,
@@ -242,7 +243,7 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
           SizedBox(
             height: 300,
             child: EmptyState(
-              icon: Icons.medication_outlined,
+              icon: Symbols.medication,
               title: 'Sin medicamentos',
               message: 'Agrega el primero con el botón +.',
               actionLabel: 'Agregar medicamento',
@@ -270,7 +271,7 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
                 AppButton(
                   label: 'Elegir fecha',
                   variant: AppButtonVariant.secondary,
-                  icon: Icons.event,
+                  icon: Symbols.event,
                   onPressed: () => showAppDatePicker(context),
                 ),
               ],

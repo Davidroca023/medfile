@@ -61,6 +61,7 @@ dependencies:
   firebase_crashlytics: ^6.1.0
   mobile_scanner: ^7.5.0
   archive: ^4.7.1
+  material_symbols_icons: ^4.2960.0
 
 dev_dependencies:
   flutter_test:

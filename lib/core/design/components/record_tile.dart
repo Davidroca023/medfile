@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../tokens.dart';
 
@@ -43,8 +44,8 @@ class RecordTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final extras = <Widget>[
-      if (sensitive) const Icon(Icons.lock_outline, size: 18, semanticLabel: 'Documento sensible'),
-      if (hasAttachment) const Icon(Icons.attach_file, size: 18, semanticLabel: 'Con documento de soporte'),
+      if (sensitive) const Icon(Symbols.lock_outline, size: 18, semanticLabel: 'Documento sensible'),
+      if (hasAttachment) const Icon(Symbols.attach_file, size: 18, semanticLabel: 'Con documento de soporte'),
       ?trailing,
     ];
     return ListTile(

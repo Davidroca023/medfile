@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/clinical_providers.dart';
@@ -11,13 +12,13 @@ import '../../symptoms/presentation/symptoms_page.dart' show symptomsProvider;
 import '../domain/timeline.dart';
 
 IconData timelineIcon(TimelineKind k) => switch (k) {
-      TimelineKind.document => Icons.description_outlined,
-      TimelineKind.allergy => Icons.warning_amber_outlined,
-      TimelineKind.medication => Icons.medication_outlined,
-      TimelineKind.condition => Icons.assignment_outlined,
-      TimelineKind.immunization => Icons.vaccines_outlined,
-      TimelineKind.measurement => Icons.show_chart,
-      TimelineKind.symptom => Icons.sick_outlined,
+      TimelineKind.document => Symbols.description,
+      TimelineKind.allergy => Symbols.warning_amber,
+      TimelineKind.medication => Symbols.medication,
+      TimelineKind.condition => Symbols.assignment,
+      TimelineKind.immunization => Symbols.vaccines,
+      TimelineKind.measurement => Symbols.show_chart,
+      TimelineKind.symptom => Symbols.sick,
     };
 
 /// Todo lo de una persona ordenado por fecha, con filtros por tipo.

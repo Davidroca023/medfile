@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../tokens.dart';
 import 'ai_suggest_badge.dart';
@@ -55,7 +56,7 @@ class ProposalCard extends StatelessWidget {
               Row(
                 children: [
                   if (imported) ...[
-                    const Icon(Icons.file_download_outlined, size: 16),
+                    const Icon(Symbols.file_download, size: 16),
                     const SizedBox(width: AppSpacing.xs),
                   ],
                   Flexible(child: Text('$kindLabel · $sourceLabel', style: text.labelMedium)),

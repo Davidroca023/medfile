@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:medfile/core/design/components/proposal_card.dart';
 import 'package:medfile/core/design/components/record_tile.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 Widget app(Widget child) => MaterialApp(home: Scaffold(body: ListView(children: [child])));
 
@@ -11,7 +12,7 @@ void main() {
     testWidgets('arma la línea secundaria con el estado primero y omite partes vacías', (tester) async {
       var taps = 0;
       await tester.pumpWidget(app(RecordTile(
-        icon: Icons.sick_outlined,
+        icon: Symbols.sick,
         title: 'Tos',
         statusLabel: 'Grave',
         subtitleParts: const ['desde 1/12/2026', '', 'en curso'],
@@ -19,13 +20,13 @@ void main() {
       )));
       expect(find.text('Tos'), findsOneWidget);
       expect(find.text('Grave · desde 1/12/2026 · en curso'), findsOneWidget);
-      expect(find.byIcon(Icons.sick_outlined), findsOneWidget);
+      expect(find.byIcon(Symbols.sick), findsOneWidget);
       await tester.tap(find.text('Tos'));
       expect(taps, 1);
     });
 
     testWidgets('sin línea secundaria si no hay partes', (tester) async {
-      await tester.pumpWidget(app(const RecordTile(title: 'Penicilina', icon: Icons.warning_amber)));
+      await tester.pumpWidget(app(const RecordTile(title: 'Penicilina', icon: Symbols.warning_amber)));
       final tile = tester.widget<ListTile>(find.byType(ListTile));
       expect(tile.subtitle, isNull);
       expect(tile.trailing, isNull);
@@ -35,13 +36,13 @@ void main() {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(app(RecordTile(
         title: 'Nota de psicología',
-        icon: Icons.image_outlined,
+        icon: Symbols.image,
         sensitive: true,
         hasAttachment: true,
         trailing: TextButton(onPressed: () {}, child: const Text('Restaurar')),
       )));
-      expect(find.byIcon(Icons.lock_outline), findsOneWidget);
-      expect(find.byIcon(Icons.attach_file), findsOneWidget);
+      expect(find.byIcon(Symbols.lock_outline), findsOneWidget);
+      expect(find.byIcon(Symbols.attach_file), findsOneWidget);
       expect(find.text('Restaurar'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Documento sensible')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Con documento de soporte')), findsOneWidget);
@@ -51,11 +52,11 @@ void main() {
     testWidgets('leading propio reemplaza al icono (nota de voz)', (tester) async {
       await tester.pumpWidget(app(RecordTile(
         title: 'Nota de voz',
-        icon: Icons.sick_outlined,
-        leading: IconButton(tooltip: 'Escuchar nota de voz', onPressed: () {}, icon: const Icon(Icons.play_circle_outline)),
+        icon: Symbols.sick,
+        leading: IconButton(tooltip: 'Escuchar nota de voz', onPressed: () {}, icon: const Icon(Symbols.play_circle)),
       )));
-      expect(find.byIcon(Icons.play_circle_outline), findsOneWidget);
-      expect(find.byIcon(Icons.sick_outlined), findsNothing);
+      expect(find.byIcon(Symbols.play_circle), findsOneWidget);
+      expect(find.byIcon(Symbols.sick), findsNothing);
     });
   });
 
@@ -79,7 +80,7 @@ void main() {
     testWidgets('IA: muestra fuente, dato, origen y las tres acciones en la tarjeta', (tester) async {
       final calls = await pump(tester);
       expect(find.text('Alergia · propuesto por IA'), findsOneWidget);
-      expect(find.byIcon(Icons.auto_awesome_outlined), findsOneWidget);
+      expect(find.byIcon(Symbols.auto_awesome), findsOneWidget);
       expect(find.text('Penicilina'), findsOneWidget);
       expect(find.text('Ronchas · Grave'), findsOneWidget);
       expect(find.text('De: Examen de sangre'), findsOneWidget);
@@ -92,7 +93,7 @@ void main() {
     testWidgets('importación FHIR: fuente y archivo', (tester) async {
       await pump(tester, imported: true);
       expect(find.text('Alergia · importado'), findsOneWidget);
-      expect(find.byIcon(Icons.file_download_outlined), findsOneWidget);
+      expect(find.byIcon(Symbols.file_download), findsOneWidget);
       expect(find.text('Archivo: historia.json'), findsOneWidget);
     });
 
