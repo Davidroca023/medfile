@@ -181,10 +181,10 @@ lib/
       presentation/# pantallas, widgets, providers
 ```
 
-### Componentes compartidos (Fase 2, D30) — base del Design System de la Fase 3
+### Componentes compartidos (Fase 2, D30) — hoy parte del Design System (Fase 3, D31)
 
-En `lib/core/widgets/` (y uno en `clinical/presentation/`). Cada uno tiene etiquetas de accesibilidad
-y pruebas de widget. La Fase 3 les dará estilo (colores, tipografía) sin tocar cada pantalla.
+Desde la Fase 3 viven en `lib/core/design/components/` (y uno en `clinical/presentation/`), con el estilo
+del tema MyHealth. Cada uno tiene etiquetas de accesibilidad y pruebas de widget.
 
 | Componente | Qué resuelve | Dónde se usa |
 |---|---|---|
@@ -194,6 +194,24 @@ y pruebas de widget. La Fase 3 les dará estilo (colores, tipografía) sin tocar
 | `FieldSpecInput` | Un campo de formulario descrito por `FieldSpec` | Registros clínicos y resultado de laboratorio manual |
 | `RecordTile` | Fila de lista: icono, título, línea secundaria con estado, candado de sensible, adjunto | Alergias, medicamentos, diagnósticos, vacunas, antecedentes, síntomas y documentos |
 | `ProposalCard` | Dato propuesto (IA o importación FHIR) con Confirmar, Corregir y Descartar en la misma tarjeta | "Por revisar" |
+
+### Sistema de diseño MyHealth (Fase 3, D31)
+
+Todo en `lib/core/design/` (un solo import: `design.dart`). Guía de uso: `docs/design-system.md`.
+
+- `tokens.dart`: paleta Lazo (`BrandColors`), esquemas Material 3 claro y oscuro (`AppColorSchemes`), colores
+  de estado (`AppStatusColors`: éxito, alerta, error, información), colores de las personas (`PersonColors`),
+  espaciado (`AppSpacing`), radios (`AppRadii`), elevaciones y objetivo táctil de 48 dp.
+- `theme.dart`: `AppTheme.light` y `AppTheme.dark` con Plus Jakarta Sans (empaquetada en `assets/fonts/`, licencia
+  OFL registrada en la pantalla de licencias). El modo sigue al teléfono; la app está en español de Colombia.
+- `components/`: botón, campo, tarjeta de persona y avatar, tarjeta de registro, chip de estado, encabezado de
+  sección, estados vacío/error/carga, error en línea, hoja inferior, diálogo, barra inferior con "+" e insignia
+  "IA sugiere", más los componentes de la Fase 2.
+- Iconos: Material Symbols Outlined (`material_symbols_icons`).
+- Galería `/dev/galeria`, solo en la compilación dev.
+- Pruebas: contraste WCAG AA de cada par texto/fondo (`design_tokens_test.dart`), componentes con texto al 200 %
+  en claro y oscuro (`design_components_test.dart`) y una guarda que impide `Colors.x`, `Color(0x…)`, `fontSize`
+  e `Icons.x` en las pantallas (`design_guard_test.dart`).
 
 ### Módulos que siguen independientes (D30)
 
@@ -585,6 +603,7 @@ ole: 'caregiver': ver, agregar y compartir). El cliente no puede escribir care. 
 | D28 | 2026-12-07 | **Correo de invitación (Fase 2, entrega 2.1)**, reemplaza la parte "sin correo saliente" de D12: al crearse una invitación pendiente (`inviteSpouse` o `inviteToOwnHistory`), el trigger `onInvitationCreated` envía un correo transaccional con **Resend** (API HTTP, `fetch` de Node, sin paquetes nuevos) desde Cloud Functions. La clave vive en Secret Manager (`MAIL_API_KEY`, invariante 3); remitente y enlace de descarga son parámetros (`MAIL_FROM`, `APP_DOWNLOAD_URL`); todo se activa con `MAIL_ENABLED=on` en `functions/.env.<proyecto>` para no bloquear la publicación de otros proyectos sin el secreto. El correo lleva solo el nombre visible de quien invita, el botón de descarga, "entra con este mismo correo de Google", el vencimiento y "si no esperabas este correo, ignóralo": **sin datos clínicos ni nombres de menores**; dos textos según `relation` (`spouse` u otro acudiente, `self` su propia historia). El servidor escribe en la invitación `emailStatus` (`sent`/`failed`), `emailSentAt` y `emailSendCount`; un fallo del proveedor no rompe la invitación, que se sigue aceptando al iniciar sesión. Callable `resendInvitation`: solo acudiente activo del núcleo, invitación pendiente y vigente, máx. 3 por invitación y día (`ratelimit.ts`, ventana diaria). Logs: solo id de invitación y resultado. Reglas sin cambios: el cliente no escribe invitaciones. | El invitado no sabía que tenía que instalar la app; el correo lo guía sin exponer datos de salud. Resend es un nuevo encargado que solo recibe el correo y el nombre de quien invita. |
 | D29 | 2026-12-07 | **Fase 2, entrega 2.2.** (a) La severidad de los síntomas usa la misma etiqueta visible que las alergias: Leve, Moderada, **Grave** (antes "Fuerte"); los valores guardados (`mild`/`moderate`/`severe`) no cambian, así que los datos existentes se leen igual (también en FHIR y en la página del médico). (b) **Laboratorio escrito a mano**: "Agregar resultado" en Laboratorio y en la gráfica de un examen (examen, valor, unidad, fecha y rango opcional, con el mismo patrón `FieldSpec` de los registros clínicos). Se guarda en `persons/{pid}/observations` con la misma forma que un resultado confirmado desde un documento, sin `sourceDocId` y con `source: 'manual'`. Las reglas no cambian: ya permiten escribir `observations` a quien tiene permiso de escritura y alcance total (prueba en el emulador). | Una familia suele tener resultados en papel o en el portal del laboratorio; no deben depender de la IA para entrar a la historia. |
 | D30 | 2026-12-07 | **Fase 2, entregas 2.3–2.5: componentes compartidos** (`showAppDatePicker`, `showConfirmDialog`, `AsyncView`, `FieldSpecInput`, `RecordTile`, `ProposalCard`; ver §4) como base del Design System de la Fase 3, sin cambiar colores ni estilos. "Por revisar" muestra Confirmar, Corregir y Descartar en cada tarjeta: Confirmar hace lo mismo que antes "Guardar" sin cambios (laboratorio: `acceptLabResult` con los valores propuestos; resto: `ClinicalRepository.save` + `markAccepted`), Corregir abre el diálogo o formulario de siempre y Descartar marca `rejected`; el cliente no escribe nada nuevo. Crecimiento, síntomas y documentos siguen como módulos propios (§4). Pendiente Fase 3: `flutter_localizations` para que el calendario y los textos de Material salgan en español. | Menos código repetido y un solo lugar para el estilo y la accesibilidad; los módulos con lógica propia no se fuerzan a un molde genérico. |
+| D31 | 2026-12-07 | **Design System MyHealth (Fase 3)**, aprobado por el PO: tokens, tema Material 3 claro y oscuro (sigue al teléfono) y componentes en `lib/core/design/` (ver §4). Identidad Lazo: cobalto #3046D8 primario, menta (oscurecida a #0B7A6B para texto, la de marca no llega a AA), coral #FF7A59 como acento siempre con texto en tinta, tinta #121735 para texto y fondo #F6F7FB. Plus Jakarta Sans empaquetada (sin descargas) e iconos Material Symbols Outlined (paquete `material_symbols_icons`, aprobado). Español de Colombia con las traducciones de Material que trae `material_ui` (sin paquete nuevo). Cada persona del núcleo tiene un color de avatar por posición (cobalto, menta, coral, violeta, pizarra), como el prototipo. La barra inferior sigue el prototipo (el "+" en una columna fija) para que las etiquetas quepan en 360 dp. Accesibilidad desde el componente: contraste AA probado, 48 dp, `Semantics` y texto grande. Las pantallas no cambian de estructura (eso es la Fase 4); el PDF exportado conserva su paleta de impresión y el QR va siempre sobre blanco. | Un solo lugar para el estilo: cambiar un color o tamaño se hace una vez, y la guarda de pruebas evita volver a escribirlos a mano. |
 
 ---
 
@@ -601,4 +620,4 @@ ole: 'caregiver': ver, agregar y compartir). El cliente no puede escribir care. 
 | Modelo de IA para extracción | Decidir en fase 3 con documentos reales |
 | Hosting del agente | Decidir en fase 4 |
 | Licencia de las tablas de crecimiento de la OMS (`assets/who/`, descargadas de who.int el 2026-12-02) | Uso familiar sin problema; revisar términos antes de un uso comercial (etapa 2) |
-| Calendario y textos de Material en inglés (no hay `flutter_localizations`) | Fase 3: agregar `flutter_localizations` (paquete del SDK) y `locale: es` en la app (D30) |
+| ~~Calendario y textos de Material en inglés~~ | Resuelto en la Fase 3 (D31): `locale: es_CO` con las traducciones de Material |
