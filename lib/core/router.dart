@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app_info.dart';
+import 'design/gallery_page.dart';
+import 'flavor.dart';
 import '../features/ai/presentation/review_page.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/sign_in_page.dart';
@@ -100,6 +103,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.verifyIdentity, builder: (_, _) => const VerifyIdentityPage()),
       GoRoute(path: Routes.account, builder: (_, _) => const AccountPage()),
       GoRoute(path: Routes.admin, builder: (_, _) => const AdminPage()),
+      // Galería del sistema de diseño (Fase 3): solo en la compilación dev.
+      if (ref.read(appInfoProvider).flavor == Flavor.dev)
+        GoRoute(path: DesignGalleryPage.route, builder: (_, _) => const DesignGalleryPage()),
       GoRoute(
         path: '/persona/:pid',
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['pid']!),

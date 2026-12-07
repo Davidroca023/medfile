@@ -1,6 +1,9 @@
+import 'dart:ui' show Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:medfile/core/design/design.dart';
+import 'package:medfile/core/design/gallery_page.dart';
 
 /// Monta un componente con el tema MyHealth, en claro u oscuro y con texto escalado.
 Future<void> pump(WidgetTester tester, Widget child, {bool dark = false, double textScale = 1}) async {
@@ -224,25 +227,33 @@ void main() {
       AppNavDestination(icon: Icons.fact_check_outlined, label: 'Por revisar', badgeCount: 3),
     ];
 
+    Future<void> pumpBar(
+      WidgetTester tester, {
+      required int selected,
+      ValueChanged<int>? onSelected,
+      VoidCallback? onAdd,
+    }) => tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          bottomNavigationBar: AppNavigationBar(
+            destinations: destinations,
+            selectedIndex: selected,
+            onSelected: onSelected ?? (_) {},
+            onAdd: onAdd,
+          ),
+        ),
+      ),
+    );
+
     testWidgets('el + llama a onAdd y no cambia de pestaña; los índices omiten el +', (tester) async {
       var adds = 0;
       int? selected;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: Scaffold(
-            bottomNavigationBar: AppNavigationBar(
-              destinations: destinations,
-              selectedIndex: 2,
-              onSelected: (i) => selected = i,
-              onAdd: () => adds++,
-            ),
-          ),
-        ),
-      );
-      expect(find.byType(NavigationDestination), findsNWidgets(5));
-      expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 3);
-      await tester.tap(find.text('Agregar'));
+      final handle = tester.ensureSemantics();
+      await pumpBar(tester, selected: 2, onSelected: (i) => selected = i, onAdd: () => adds++);
+      expect(find.byTooltip('Agregar'), findsOneWidget);
+      expect(tester.getSemantics(find.text('Documentos')).flagsCollection.isSelected, Tristate.isTrue);
+      await tester.tap(find.byTooltip('Agregar'));
       expect(adds, 1);
       expect(selected, isNull);
       await tester.tap(find.text('Por revisar'));
@@ -250,25 +261,31 @@ void main() {
       await tester.tap(find.text('Salud'));
       expect(selected, 1);
       expect(find.text('3'), findsOneWidget); // insignia de pendientes
+      expect(find.bySemanticsLabel('Por revisar, 3 pendientes'), findsOneWidget);
+      handle.dispose();
     });
 
     testWidgets('sin + funciona como barra normal', (tester) async {
       int? selected;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: Scaffold(
-            bottomNavigationBar: AppNavigationBar(
-              destinations: destinations,
-              selectedIndex: 0,
-              onSelected: (i) => selected = i,
-            ),
-          ),
-        ),
-      );
-      expect(find.byType(NavigationDestination), findsNWidgets(4));
+      await pumpBar(tester, selected: 0, onSelected: (i) => selected = i);
+      expect(find.byTooltip('Agregar'), findsNothing);
       await tester.tap(find.text('Documentos'));
       expect(selected, 2);
+    });
+
+    testWidgets('en 360 dp cada destino mide al menos 48 dp y las etiquetas van en una línea', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 1600);
+      tester.view.devicePixelRatio = 2.5;
+      addTearDown(tester.view.reset);
+      await pumpBar(tester, selected: 0, onAdd: () {});
+      for (final label in ['Inicio', 'Salud', 'Documentos', 'Por revisar']) {
+        final size = tester.getSize(find.text(label));
+        expect(size.height, lessThan(24), reason: '$label no debe partirse en dos líneas');
+      }
+      expect(tester.getSize(find.byType(AppNavigationBar)).height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -359,6 +376,30 @@ void main() {
           expect(tester.takeException(), isNull);
         });
       });
+    }
+  });
+
+  testWidgets('la galería se arma completa en claro y oscuro', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: mode,
+          home: const DesignGalleryPage(),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Galería de diseño'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Elegir fecha'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull);
     }
   });
 }

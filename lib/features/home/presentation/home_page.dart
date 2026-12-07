@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_info.dart';
+import '../../../core/design/gallery_page.dart';
+import '../../../core/flavor.dart';
 import '../../../core/router.dart';
 import '../../ai/presentation/ai_providers.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -39,6 +41,7 @@ class HomePage extends ConsumerWidget {
               if (v == 'identity') context.push(Routes.verifyIdentity);
               if (v == 'account') context.push(Routes.account);
               if (v == 'admin') context.push(Routes.admin);
+              if (v == 'gallery') context.push(DesignGalleryPage.route);
             },
             itemBuilder: (_) => [
               CheckedPopupMenuItem(
@@ -49,6 +52,8 @@ class HomePage extends ConsumerWidget {
               const PopupMenuItem(value: 'identity', child: Text('Verificar mi identidad')),
               const PopupMenuItem(value: 'account', child: Text('Mis datos y cuenta')),
               if (isAdmin) const PopupMenuItem(value: 'admin', child: Text('Administración')),
+              if (info.flavor == Flavor.dev)
+                const PopupMenuItem(value: 'gallery', child: Text('Galería de diseño (dev)')),
             ],
           ),
           IconButton(
