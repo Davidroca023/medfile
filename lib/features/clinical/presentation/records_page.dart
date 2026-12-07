@@ -6,6 +6,7 @@ import '../../household/presentation/household_providers.dart';
 import '../domain/clinical_record.dart';
 import 'clinical_providers.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../core/widgets/record_tile.dart';
 
 IconData recordIcon(RecordType t) => switch (t) {
       RecordType.allergy => Icons.warning_amber_outlined,
@@ -46,11 +47,11 @@ class RecordsPage extends ConsumerWidget {
                 itemCount: list.length,
                 itemBuilder: (_, i) {
                   final r = list[i];
-                  return ListTile(
-                    leading: Icon(recordIcon(type)),
-                    title: Text(r.title),
-                    subtitle: r.subtitle.isEmpty ? null : Text(r.subtitle),
-                    trailing: r.sourceDocId != null ? const Icon(Icons.attach_file, size: 18) : null,
+                  return RecordTile(
+                    icon: recordIcon(type),
+                    title: r.title,
+                    subtitleParts: [r.subtitle],
+                    hasAttachment: r.sourceDocId != null,
                     onTap: () => context.push('$base/${r.id}'),
                   );
                 },

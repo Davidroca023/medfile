@@ -14,6 +14,7 @@ import '../domain/symptom.dart';
 import '../../../core/widgets/app_date_picker.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../core/widgets/record_tile.dart';
 
 final symptomRepositoryProvider = Provider<SymptomRepository>((ref) => FirebaseSymptomRepository());
 
@@ -129,9 +130,10 @@ class _SymptomTileState extends ConsumerState<_SymptomTile> {
   @override
   Widget build(BuildContext context) {
     final s = widget.symptom;
-    return ListTile(
+    return RecordTile(
+      icon: Icons.sick_outlined,
       leading: s.audioPath == null
-          ? const Icon(Icons.sick_outlined)
+          ? null
           : IconButton(
               tooltip: _playing ? 'Detener' : 'Escuchar nota de voz',
               icon: _loadingAudio
@@ -139,13 +141,13 @@ class _SymptomTileState extends ConsumerState<_SymptomTile> {
                   : Icon(_playing ? Icons.stop_circle_outlined : Icons.play_circle_outline),
               onPressed: _loadingAudio ? null : _togglePlay,
             ),
-      title: Text(s.description.isEmpty ? 'Nota de voz' : s.description),
-      subtitle: Text([
-        s.severity.label,
+      title: s.description.isEmpty ? 'Nota de voz' : s.description,
+      statusLabel: s.severity.label,
+      subtitleParts: [
         'desde ${_fmt(s.onset)}',
         s.ongoing ? 'en curso' : 'hasta ${_fmt(s.endDate!)}',
         if (s.audioSeconds != null) '🎤 ${s.audioSeconds} s',
-      ].join(' · ')),
+      ],
       trailing: PopupMenuButton<String>(
         onSelected: _menu,
         itemBuilder: (_) => [
