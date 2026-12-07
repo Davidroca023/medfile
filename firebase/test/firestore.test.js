@@ -163,6 +163,17 @@ describe('persons/{pid}/documents', () => {
 });
 
 describe('registros clínicos, consentimientos y auditoría', () => {
+  test('laboratorio escrito a mano (Fase 2.2): lo agrega quien puede editar; el médico solo lectura no', async () => {
+    const manual = {
+      category: 'lab', name: 'Glucosa', code: 'glucosa', value: 92, unit: 'mg/dL', refLow: 70, refHigh: 100,
+      date: Timestamp.now(), sourceDocId: null, source: 'manual', verified: true, createdBy: GUARDIAN,
+    };
+    await assertSucceeds(setDoc(doc(db(GUARDIAN), `persons/${PID}/observations/lab-manual-1`), manual));
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), `persons/${PID}/observations/lab-manual-1`)));
+    await assertFails(setDoc(doc(db(DOCTOR), `persons/${PID}/observations/lab-manual-2`), manual));
+    await assertFails(setDoc(doc(db(STRANGER), `persons/${PID}/observations/lab-manual-3`), manual));
+  });
+
   test('el acudiente registra, edita y elimina medicamentos y vacunas; el médico no', async () => {
     const med = doc(db(GUARDIAN), `persons/${PID}/medications/m1`);
     await assertSucceeds(setDoc(med, { name: 'Medicamento ficticio', active: true, createdBy: GUARDIAN }));
