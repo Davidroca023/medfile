@@ -39,11 +39,7 @@ class SymptomsPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text('Síntomas${person == null ? '' : ' · ${person.fullName}'}')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          builder: (_) => _NewSymptomSheet(personId: personId),
-        ),
+        onPressed: () => showNewSymptomSheet(context, personId),
         icon: const Icon(Symbols.add),
         label: const Text('Registrar síntoma'),
       ),
@@ -160,6 +156,13 @@ class _SymptomTileState extends ConsumerState<_SymptomTile> {
     );
   }
 }
+
+/// Abre el formulario de síntoma (también desde el botón + de la barra, Fase 4).
+Future<void> showNewSymptomSheet(BuildContext context, String personId) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _NewSymptomSheet(personId: personId),
+    );
 
 class _NewSymptomSheet extends ConsumerStatefulWidget {
   const _NewSymptomSheet({required this.personId});

@@ -35,11 +35,7 @@ class GrowthPage extends ConsumerWidget {
           ),
         ),
         floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            builder: (_) => _AddMeasurementSheet(personId: personId),
-          ),
+          onPressed: () => showAddMeasurementSheet(context, personId),
           icon: const Icon(Symbols.add),
           label: const Text('Agregar medida'),
         ),
@@ -255,6 +251,13 @@ class _GrowthChart extends StatelessWidget {
     );
   }
 }
+
+/// Abre el formulario de medidas (también desde el botón + de la barra, Fase 4).
+Future<void> showAddMeasurementSheet(BuildContext context, String personId) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _AddMeasurementSheet(personId: personId),
+    );
 
 /// Formulario para registrar medidas de una misma fecha.
 class _AddMeasurementSheet extends ConsumerStatefulWidget {

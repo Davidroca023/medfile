@@ -75,6 +75,8 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
             ((mine?['perms'] as List?) ?? const []).contains('manage') && (exp == null || exp.isAfter(DateTime.now())),
         canShare:
             ((mine?['perms'] as List?) ?? const []).contains('share') && (exp == null || exp.isAfter(DateTime.now())),
+        canWrite:
+            ((mine?['perms'] as List?) ?? const []).contains('write') && (exp == null || exp.isAfter(DateTime.now())),
         lifecycle: (data['lifecycle'] as String?) ?? 'independent',
         isMe: data['linkedUid'] != null && data['linkedUid'] == _auth.currentUser?.uid,
         parentsDecision: (data['comingOfAge'] as Map?)?['parentsDecision'] as String?,
