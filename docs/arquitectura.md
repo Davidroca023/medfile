@@ -181,6 +181,34 @@ lib/
       presentation/# pantallas, widgets, providers
 ```
 
+### Componentes compartidos (Fase 2, D30) — base del Design System de la Fase 3
+
+En `lib/core/widgets/` (y uno en `clinical/presentation/`). Cada uno tiene etiquetas de accesibilidad
+y pruebas de widget. La Fase 3 les dará estilo (colores, tipografía) sin tocar cada pantalla.
+
+| Componente | Qué resuelve | Dónde se usa |
+|---|---|---|
+| `showAppDatePicker` | Selector de fecha con límites por pantalla (años atrás, sin fechas futuras por defecto) | 5 de 5 selectores |
+| `showConfirmDialog` / `ConfirmDialog` | Confirmación sí/no; `destructive` lo anuncia el lector de pantalla | 13 confirmaciones (los 8 diálogos restantes son formularios o informativos) |
+| `AsyncView` | Cargando, vacío, error en español con "Reintentar" | 13 de 15 pantallas (las 2 de "Software conectado" son secciones dentro de una lista) |
+| `FieldSpecInput` | Un campo de formulario descrito por `FieldSpec` | Registros clínicos y resultado de laboratorio manual |
+| `RecordTile` | Fila de lista: icono, título, línea secundaria con estado, candado de sensible, adjunto | Alergias, medicamentos, diagnósticos, vacunas, antecedentes, síntomas y documentos |
+| `ProposalCard` | Dato propuesto (IA o importación FHIR) con Confirmar, Corregir y Descartar en la misma tarjeta | "Por revisar" |
+
+### Módulos que siguen independientes (D30)
+
+Se evaluó unificarlos con los registros clínicos genéricos (`RecordType`/`FieldSpec`) y se mantienen aparte
+porque su lógica no cabe en un formulario de campos:
+
+- **Crecimiento** (`features/growth`): curvas de la OMS (tablas LMS en `assets/who/`), puntaje z y percentil
+  por edad y sexo, IMC derivado y gráficas por indicador. Un registro genérico perdería el cálculo y las curvas.
+- **Síntomas** (`features/symptoms`): nota de voz grabada en el teléfono y guardada en Storage (sin galería ni
+  transcripción a terceros), reproducción desde memoria, "en curso / terminado" y borrado del audio en el servidor
+  (`onSymptomDeleted`). Usa `RecordTile` para la lista, pero no el formulario genérico.
+- **Documentos** (`features/documents`): archivos (foto/PDF), catálogo de 22 categorías con subtipos y nivel de
+  sensibilidad (los de sensibilidad alta se excluyen por defecto al compartir, invariante 7), papelera de 30 días,
+  texto extraído y lectura con IA. Usa `RecordTile` (con candado para sensibles), pero su modelo es otro.
+
 ---
 
 ## 5. Modelo de datos
@@ -556,6 +584,7 @@ ole: 'caregiver': ver, agregar y compartir). El cliente no puede escribir care. 
 | D27 | 2026-12-03 | **Derechos del titular (6.5, Ley 1581)**, aprobada por el PO con las recomendaciones: **Descargar mis datos** (Mis datos y cuenta): el teléfono arma un .zip en su caché privada (paquete `archive`, ya presente como dependencia indirecta y ahora directa) con una carpeta por historia propia o administrada (`resumen.pdf`, `historia-fhir.json`, `documentos/` originales, `notas-de-voz/`, `accesos.json`), `cuenta.json` y `LEEME.txt`; incluye los sensibles con aviso; se comparte y se borra. **Eliminar mi cuenta** (callables `planAccountDeletion` y `deleteAccount`, confirmación escribiendo ELIMINAR + biometría): (A) borrado **inmediato**; (B) se borran la historia propia y las de menores o adultos a cargo **sin otra cuenta que las administre** (permiso `manage` activo), con sus subcolecciones, archivos de Storage, `apiTokens`, `deviceGrants`, `accessLog`, membresía y parentescos; las historias con cuenta propia u otro responsable siguen y solo se quitan los consentimientos de la cuenta; el núcleo se borra si no queda otro adulto activo; también `users/{uid}`, `identityChecks`, `admins` y el usuario de Firebase Auth (al final, para poder reintentar); (D) `deletionLog/{id}` con `accountHash` (SHA-256 del uid), fecha y conteos, sin nombre, correo ni datos médicos (solo servidor). Página pública `/eliminar-cuenta` para Google Play. | Cumple acceso y supresión sin costo ni terceros; nada queda a medias en el teléfono. |
 | D28 | 2026-12-07 | **Correo de invitación (Fase 2, entrega 2.1)**, reemplaza la parte "sin correo saliente" de D12: al crearse una invitación pendiente (`inviteSpouse` o `inviteToOwnHistory`), el trigger `onInvitationCreated` envía un correo transaccional con **Resend** (API HTTP, `fetch` de Node, sin paquetes nuevos) desde Cloud Functions. La clave vive en Secret Manager (`MAIL_API_KEY`, invariante 3); remitente y enlace de descarga son parámetros (`MAIL_FROM`, `APP_DOWNLOAD_URL`); todo se activa con `MAIL_ENABLED=on` en `functions/.env.<proyecto>` para no bloquear la publicación de otros proyectos sin el secreto. El correo lleva solo el nombre visible de quien invita, el botón de descarga, "entra con este mismo correo de Google", el vencimiento y "si no esperabas este correo, ignóralo": **sin datos clínicos ni nombres de menores**; dos textos según `relation` (`spouse` u otro acudiente, `self` su propia historia). El servidor escribe en la invitación `emailStatus` (`sent`/`failed`), `emailSentAt` y `emailSendCount`; un fallo del proveedor no rompe la invitación, que se sigue aceptando al iniciar sesión. Callable `resendInvitation`: solo acudiente activo del núcleo, invitación pendiente y vigente, máx. 3 por invitación y día (`ratelimit.ts`, ventana diaria). Logs: solo id de invitación y resultado. Reglas sin cambios: el cliente no escribe invitaciones. | El invitado no sabía que tenía que instalar la app; el correo lo guía sin exponer datos de salud. Resend es un nuevo encargado que solo recibe el correo y el nombre de quien invita. |
 | D29 | 2026-12-07 | **Fase 2, entrega 2.2.** (a) La severidad de los síntomas usa la misma etiqueta visible que las alergias: Leve, Moderada, **Grave** (antes "Fuerte"); los valores guardados (`mild`/`moderate`/`severe`) no cambian, así que los datos existentes se leen igual (también en FHIR y en la página del médico). (b) **Laboratorio escrito a mano**: "Agregar resultado" en Laboratorio y en la gráfica de un examen (examen, valor, unidad, fecha y rango opcional, con el mismo patrón `FieldSpec` de los registros clínicos). Se guarda en `persons/{pid}/observations` con la misma forma que un resultado confirmado desde un documento, sin `sourceDocId` y con `source: 'manual'`. Las reglas no cambian: ya permiten escribir `observations` a quien tiene permiso de escritura y alcance total (prueba en el emulador). | Una familia suele tener resultados en papel o en el portal del laboratorio; no deben depender de la IA para entrar a la historia. |
+| D30 | 2026-12-07 | **Fase 2, entregas 2.3–2.5: componentes compartidos** (`showAppDatePicker`, `showConfirmDialog`, `AsyncView`, `FieldSpecInput`, `RecordTile`, `ProposalCard`; ver §4) como base del Design System de la Fase 3, sin cambiar colores ni estilos. "Por revisar" muestra Confirmar, Corregir y Descartar en cada tarjeta: Confirmar hace lo mismo que antes "Guardar" sin cambios (laboratorio: `acceptLabResult` con los valores propuestos; resto: `ClinicalRepository.save` + `markAccepted`), Corregir abre el diálogo o formulario de siempre y Descartar marca `rejected`; el cliente no escribe nada nuevo. Crecimiento, síntomas y documentos siguen como módulos propios (§4). Pendiente Fase 3: `flutter_localizations` para que el calendario y los textos de Material salgan en español. | Menos código repetido y un solo lugar para el estilo y la accesibilidad; los módulos con lógica propia no se fuerzan a un molde genérico. |
 
 ---
 
@@ -572,3 +601,4 @@ ole: 'caregiver': ver, agregar y compartir). El cliente no puede escribir care. 
 | Modelo de IA para extracción | Decidir en fase 3 con documentos reales |
 | Hosting del agente | Decidir en fase 4 |
 | Licencia de las tablas de crecimiento de la OMS (`assets/who/`, descargadas de who.int el 2026-12-02) | Uso familiar sin problema; revisar términos antes de un uso comercial (etapa 2) |
+| Calendario y textos de Material en inglés (no hay `flutter_localizations`) | Fase 3: agregar `flutter_localizations` (paquete del SDK) y `locale: es` en la app (D30) |
