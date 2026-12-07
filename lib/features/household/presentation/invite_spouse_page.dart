@@ -6,8 +6,8 @@ import '../domain/household.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
 
-/// Invita al cónyuge: se crea su Persona y una invitación que se acepta
-/// cuando inicia sesión en MedFile con ese correo. No se envían correos.
+/// Invita al cónyuge: se crea su Persona y una invitación; el servidor le envía un correo
+/// con las instrucciones, y la invitación se acepta cuando inicia sesión en MedFile con ese correo.
 class InviteSpousePage extends ConsumerStatefulWidget {
   const InviteSpousePage({super.key});
 
@@ -41,7 +41,10 @@ class _InviteSpousePageState extends ConsumerState<InviteSpousePage> {
           .inviteSpouse(householdId: hid, email: _email.text, spouse: _spouse!);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Invitación creada. Se activará cuando inicie sesión en MedFile con ese correo.'),
+        content: Text(
+          'Invitación creada. Le enviamos un correo con las instrucciones para descargar MedFile '
+          'y entrar con esa cuenta de Google.',
+        ),
       ));
       context.pop();
     } on HouseholdException catch (e) {

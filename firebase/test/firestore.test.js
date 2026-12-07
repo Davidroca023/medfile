@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { ACL, DOCTOR, EXPIRED, GUARDIAN, OWNER, PID, STRANGER, as, createEnv, seed } from './helpers.js';
 
 let env;
@@ -163,6 +163,17 @@ describe('persons/{pid}/documents', () => {
 });
 
 describe('registros clínicos, consentimientos y auditoría', () => {
+  test('laboratorio escrito a mano (Fase 2.2): lo agrega quien puede editar; el médico solo lectura no', async () => {
+    const manual = {
+      category: 'lab', name: 'Glucosa', code: 'glucosa', value: 92, unit: 'mg/dL', refLow: 70, refHigh: 100,
+      date: Timestamp.now(), sourceDocId: null, source: 'manual', verified: true, createdBy: GUARDIAN,
+    };
+    await assertSucceeds(setDoc(doc(db(GUARDIAN), `persons/${PID}/observations/lab-manual-1`), manual));
+    await assertSucceeds(getDoc(doc(db(GUARDIAN), `persons/${PID}/observations/lab-manual-1`)));
+    await assertFails(setDoc(doc(db(DOCTOR), `persons/${PID}/observations/lab-manual-2`), manual));
+    await assertFails(setDoc(doc(db(STRANGER), `persons/${PID}/observations/lab-manual-3`), manual));
+  });
+
   test('el acudiente registra, edita y elimina medicamentos y vacunas; el médico no', async () => {
     const med = doc(db(GUARDIAN), `persons/${PID}/medications/m1`);
     await assertSucceeds(setDoc(med, { name: 'Medicamento ficticio', active: true, createdBy: GUARDIAN }));
@@ -306,6 +317,29 @@ describe('households/{hid}', () => {
     await assertSucceeds(getDoc(doc(db(GUARDIAN), 'households/hogar-1/notices/coa_x_90')));
     await assertFails(getDoc(doc(db(STRANGER), 'households/hogar-1/notices/coa_x_90')));
     await assertFails(setDoc(doc(db(GUARDIAN), 'households/hogar-1/notices/falso'), { type: 'coming_of_age' }));
+  });
+
+  test('invitaciones (Fase 2.1): sus miembros las ven; nadie escribe ningún campo desde la app', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'households/hogar-1/invitations/inv-1'), {
+        email: 'invitada@example.com', personId: 'persona-x', relation: 'spouse', status: 'pending',
+        invitedBy: GUARDIAN, emailStatus: 'failed', emailSendCount: 1,
+      });
+    });
+    const inv = doc(db(GUARDIAN), 'households/hogar-1/invitations/inv-1');
+    await assertSucceeds(getDoc(inv));
+    await assertFails(getDoc(doc(db(STRANGER), 'households/hogar-1/invitations/inv-1')));
+    // Ni el estado del correo ni ningún otro campo: solo el servidor (Cloud Functions).
+    await assertFails(updateDoc(inv, { emailStatus: 'sent' }));
+    await assertFails(updateDoc(inv, { emailSendCount: 0 }));
+    await assertFails(updateDoc(inv, { emailSentAt: Timestamp.now() }));
+    await assertFails(updateDoc(inv, { status: 'accepted' }));
+    await assertFails(updateDoc(inv, { email: 'otro@example.com' }));
+    await assertFails(setDoc(doc(db(GUARDIAN), 'households/hogar-1/invitations/inv-2'), {
+      email: 'x@example.com', status: 'pending', emailStatus: 'sent',
+    }));
+    await assertFails(deleteDoc(inv));
+    await assertFails(updateDoc(doc(db(STRANGER), 'households/hogar-1/invitations/inv-1'), { emailStatus: 'sent' }));
   });
 
   test('nadie lo crea ni modifica desde la app', async () => {

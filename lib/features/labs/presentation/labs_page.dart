@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../household/presentation/household_providers.dart';
 import '../domain/lab.dart';
+import 'lab_form_page.dart';
 import 'lab_providers.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/async_view.dart';
 
 String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
@@ -27,19 +30,28 @@ class LabsPage extends ConsumerWidget {
     final series = ref.watch(labSeriesProvider(personId));
     return Scaffold(
       appBar: AppBar(title: Text('Laboratorio${person == null ? '' : ' · ${person.fullName}'}')),
-      body: series.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('No se pudieron cargar los resultados. ($e)')),
-        data: (list) => list.isEmpty
-            ? const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Aún no hay resultados de laboratorio.\n\n'
-                  'Abre un examen en Documentos y usa "Leer con IA": cuando confirmes los valores en '
-                  '"Por revisar", aparecen aquí con su gráfica en el tiempo.',
-                ),
-              )
-            : ListView(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => openLabForm(context, personId),
+        icon: const Icon(Icons.add),
+        label: const Text('Agregar resultado'),
+      ),
+      body: AsyncView(
+        value: series,
+        errorMessage: 'No se pudieron cargar los resultados.',
+        onRetry: () => ref.invalidate(labSeriesProvider(personId)),
+        isEmpty: (list) => list.isEmpty,
+        // Texto largo alineado a la izquierda: estado vacío propio.
+        empty: () => const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Aún no hay resultados de laboratorio.\n\n'
+            'Usa "Agregar resultado" para escribirlo a mano, o abre un examen en Documentos y usa '
+            '"Leer con IA": cuando confirmes los valores en "Por revisar", aparecen aquí con su '
+            'gráfica en el tiempo.',
+          ),
+        ),
+        data: (list) => ListView(
+                padding: const EdgeInsets.only(bottom: 88),
                 children: [
                   for (final s in list)
                     ListTile(
@@ -97,8 +109,13 @@ class LabTrendPage extends ConsumerWidget {
     final band = series.referenceBand;
     return Scaffold(
       appBar: AppBar(title: Text(series.name)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => openLabForm(context, personId, name: series.name, unit: series.mainUnit),
+        icon: const Icon(Icons.add),
+        label: const Text('Agregar resultado'),
+      ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: const EdgeInsets.only(bottom: 88),
         children: [
           if (plot.length >= 2)
             SizedBox(
@@ -134,24 +151,21 @@ class LabTrendPage extends ConsumerWidget {
                 _date(r.date),
                 if (r.rangeLabel != null) 'Ref. ${r.rangeLabel}',
                 r.flag.label,
+                if (r.manual) 'Escrito a mano',
               ].join(' · ')),
               leading: Icon(Icons.circle, size: 12, color: _flagColor(context, r.flag)),
               trailing: IconButton(
                 tooltip: 'Eliminar',
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () async {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('¿Eliminar este resultado?'),
-                      content: const Text('El documento original no se borra.'),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-                        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Eliminar')),
-                      ],
-                    ),
+                  final ok = await showConfirmDialog(
+                    context,
+                    title: '¿Eliminar este resultado?',
+                    message: 'El documento original no se borra.',
+                    confirmLabel: 'Eliminar',
+                    destructive: true,
                   );
-                  if (ok != true) return;
+                  if (!ok) return;
                   try {
                     await ref.read(labRepositoryProvider).delete(personId, r.id);
                   } catch (_) {

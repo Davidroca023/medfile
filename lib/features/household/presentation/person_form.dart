@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/household.dart';
+import '../../../core/widgets/app_date_picker.dart';
 
 /// Campos comunes para crear una Persona: nombre, fecha de nacimiento y sexo al nacer.
 class PersonFormFields extends StatefulWidget {
@@ -32,12 +33,9 @@ class _PersonFormFieldsState extends State<PersonFormFields> {
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      firstDate: DateTime(now.year - 110),
-      lastDate: now,
-      initialDate: _birthDate ?? DateTime(now.year - 10),
+    final picked = await showAppDatePicker(
+      context,
+      initialDate: _birthDate ?? DateTime(DateTime.now().year - 10),
       helpText: 'Fecha de nacimiento',
     );
     if (picked != null) {

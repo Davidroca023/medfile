@@ -27,7 +27,7 @@ class FirebaseSymptomRepository implements SymptomRepository {
               Symptom(
                 id: d.id,
                 description: (d.data()['description'] as String?) ?? '',
-                severity: Severity.values.asNameMap()[d.data()['severity']] ?? Severity.mild,
+                severity: Severity.fromStored(d.data()['severity']),
                 onset: (d.data()['onset'] as Timestamp).toDate(),
                 endDate: (d.data()['endDate'] as Timestamp?)?.toDate(),
                 audioPath: d.data()['audioPath'] as String?,

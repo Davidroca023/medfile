@@ -46,3 +46,18 @@ final householdNoticesProvider = StreamProvider.autoDispose<List<HouseholdNotice
   if (hid == null) return Stream.value(const []);
   return ref.watch(householdRepositoryProvider).watchNotices(hid);
 });
+
+/// Invitación pendiente más reciente de cada persona del núcleo (Fase 2.1), por personId.
+final pendingInvitationsProvider = StreamProvider.autoDispose<Map<String, HouseholdInvitation>>((ref) {
+  ref.watch(currentUidProvider);
+  final hid = ref.watch(householdIdProvider).value;
+  if (hid == null) return Stream.value(const {});
+  return ref.watch(householdRepositoryProvider).watchInvitations(hid).map((list) {
+    final byPerson = <String, HouseholdInvitation>{};
+    for (final inv in list.where((i) => i.pending)) {
+      final prev = byPerson[inv.personId];
+      if (prev == null || inv.expiresAt.isAfter(prev.expiresAt)) byPerson[inv.personId] = inv;
+    }
+    return byPerson;
+  });
+});

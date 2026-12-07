@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../domain/coming_of_age.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 
 /// Pide el correo de la persona y la invita a tomar el control de su historia (D18).
 Future<void> showInviteToOwnHistoryDialog(BuildContext context, WidgetRef ref,
@@ -18,7 +19,7 @@ Future<void> showInviteToOwnHistoryDialog(BuildContext context, WidgetRef ref,
   try {
     await ref.read(householdRepositoryProvider).inviteToOwnHistory(personId: personId, email: email);
     messenger.showSnackBar(SnackBar(
-      content: Text('Invitación lista. Pídele a $name que instale MedFile y entre con la cuenta de Google $email.'),
+      content: Text('Invitación lista. Le enviamos a $email un correo con las instrucciones: debe instalar MedFile y entrar con esa cuenta de Google.'),
       duration: const Duration(seconds: 8),
     ));
   } on HouseholdException catch (e) {
@@ -119,19 +120,15 @@ class _ParentsDecisionCardState extends ConsumerState<ParentsDecisionCard> {
 
   Future<void> _decide(bool keep) async {
     if (!keep) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('¿Quitar el acceso de tus acudientes?'),
-          content: const Text('Dejarán de ver tu historia desde que cumplas 18 años (o de inmediato, si ya los '
-              'cumpliste). Podrás volver a darles acceso cuando quieras.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Quitar acceso')),
-          ],
-        ),
+      final ok = await showConfirmDialog(
+        context,
+        title: '¿Quitar el acceso de tus acudientes?',
+        message: 'Dejarán de ver tu historia desde que cumplas 18 años (o de inmediato, si ya los '
+              'cumpliste). Podrás volver a darles acceso cuando quieras.',
+        confirmLabel: 'Quitar acceso',
+        destructive: true,
       );
-      if (ok != true || !mounted) return;
+      if (!ok || !mounted) return;
     }
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);

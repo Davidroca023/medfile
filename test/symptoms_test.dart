@@ -30,6 +30,16 @@ void main() {
     ]);
     expect(t.single.kind, TimelineKind.symptom);
     expect(t.single.title, 'Síntoma: nota de voz');
-    expect(t.single.subtitle, 'Fuerte · con nota de voz');
+    expect(t.single.subtitle, 'Grave · con nota de voz');
+  });
+
+  test('un síntoma guardado con el valor actual (severe) se lee y se muestra como Grave', () {
+    // Los valores en Firestore no cambian: solo la etiqueta visible (Fase 2.2).
+    expect(Severity.fromStored('severe'), Severity.severe);
+    expect(Severity.fromStored('severe').label, 'Grave');
+    expect(Severity.fromStored('moderate').label, 'Moderada');
+    expect(Severity.fromStored('mild').label, 'Leve');
+    expect(Severity.fromStored(null), Severity.mild);
+    expect(Severity.values.map((s) => s.name), ['mild', 'moderate', 'severe']);
   });
 }

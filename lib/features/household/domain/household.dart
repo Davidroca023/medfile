@@ -97,6 +97,57 @@ class HouseholdMember {
   final bool invited;
 }
 
+/// Estado del correo de una invitación pendiente (Fase 2.1).
+enum InvitationEmailState { sending, sent, failed, expired }
+
+extension InvitationEmailStateLabel on InvitationEmailState {
+  String get label => switch (this) {
+    InvitationEmailState.sending => 'Enviando el correo de invitación…',
+    InvitationEmailState.sent => 'Le enviamos un correo',
+    InvitationEmailState.failed => 'No se pudo enviar el correo',
+    InvitationEmailState.expired => 'Invitación vencida',
+  };
+}
+
+/// Invitación del núcleo (la escribe solo el servidor). Sin el correo: la app no lo necesita.
+class HouseholdInvitation {
+  const HouseholdInvitation({
+    required this.id,
+    required this.personId,
+    required this.status,
+    required this.expiresAt,
+    this.emailStatus,
+    this.emailSentAt,
+  });
+
+  final String id;
+  final String personId;
+
+  /// 'pending' | 'accepted' | 'replaced'.
+  final String status;
+  final DateTime expiresAt;
+
+  /// 'sent' | 'failed' | null (todavía no se ha intentado).
+  final String? emailStatus;
+  final DateTime? emailSentAt;
+
+  bool get pending => status == 'pending';
+
+  bool expired(DateTime now) => !expiresAt.isAfter(now);
+
+  InvitationEmailState emailState(DateTime now) {
+    if (expired(now)) return InvitationEmailState.expired;
+    return switch (emailStatus) {
+      'sent' => InvitationEmailState.sent,
+      'failed' => InvitationEmailState.failed,
+      _ => InvitationEmailState.sending,
+    };
+  }
+
+  /// Se puede reenviar si sigue pendiente y no venció (el servidor lo vuelve a comprobar).
+  bool canResend(DateTime now) => pending && !expired(now);
+}
+
 /// Resumen de una Persona (solo lo que el usuario puede leer).
 class PersonSummary {
   const PersonSummary({
@@ -218,7 +269,13 @@ abstract interface class HouseholdRepository {
 
   Future<void> addDependent({required String householdId, required PersonInput person});
 
-  /// Invita al cónyuge por correo. No envía correos: la invitación se acepta al iniciar sesión.
+  /// Invitaciones del núcleo (para mostrar el estado del correo).
+  Stream<List<HouseholdInvitation>> watchInvitations(String householdId);
+
+  /// Vuelve a enviar el correo de una invitación pendiente. Devuelve true si se envió.
+  Future<bool> resendInvitation({required String householdId, required String invitationId});
+
+  /// Invita al cónyuge: el servidor le envía un correo; la invitación se acepta al iniciar sesión con ese correo.
   Future<void> inviteSpouse({required String householdId, required String email, required PersonInput spouse});
 
   /// Acepta las invitaciones pendientes del correo de la cuenta. Devuelve cuántas aceptó.

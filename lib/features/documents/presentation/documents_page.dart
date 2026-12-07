@@ -7,6 +7,8 @@ import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
 import 'file_source.dart';
+import '../../../core/widgets/async_view.dart';
+import '../../../core/widgets/record_tile.dart';
 
 /// Documentos de una persona: búsqueda, filtro por categoría y papelera (paso 1.4).
 class DocumentsPage extends ConsumerStatefulWidget {
@@ -117,14 +119,10 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
             ),
           ),
           Expanded(
-            child: docs.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('No se pudieron cargar los documentos.', textAlign: TextAlign.center),
-                ),
-              ),
+            child: AsyncView(
+              value: docs,
+              errorMessage: 'No se pudieron cargar los documentos.',
+              onRetry: () => ref.invalidate(documentsProvider(widget.personId)),
               data: (all) {
                 final list = filterDocuments(all, category: _category, query: _query, trash: _trash);
                 if (list.isEmpty) {
@@ -142,20 +140,21 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
                   itemBuilder: (_, i) {
                     final d = list[i];
                     final pdf = d.files.isNotEmpty && d.files.first.isPdf;
-                    return ListTile(
-                      leading: Icon(switch (d.status) {
+                    return RecordTile(
+                      icon: switch (d.status) {
                         DocumentStatus.uploading => Icons.cloud_upload_outlined,
                         DocumentStatus.error => Icons.error_outline,
                         DocumentStatus.ready => pdf ? Icons.picture_as_pdf_outlined : Icons.image_outlined,
-                      }),
-                      title: Text(d.title),
-                      subtitle: Text([
+                      },
+                      title: d.title,
+                      subtitleParts: [
                         d.categoryInfo.label,
                         if (d.subtype != null) d.subtype!,
                         '${d.examDate.day}/${d.examDate.month}/${d.examDate.year}',
                         if (d.status == DocumentStatus.uploading) 'subiendo…',
                         if (d.status == DocumentStatus.error) 'error al subir',
-                      ].join(' · ')),
+                      ],
+                      sensitive: d.categoryInfo.sensitivity == Sensitivity.high,
                       trailing: _trash
                           ? TextButton(onPressed: () => _restore(d), child: const Text('Restaurar'))
                           : null,

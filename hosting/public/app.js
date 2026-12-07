@@ -15,7 +15,7 @@ const CATEGORY = {
 };
 const SEVERITY = { mild: 'Leve', moderate: 'Moderada', severe: 'Grave' };
 const STATUS = { active: 'Activo', resolved: 'Resuelto' };
-const SYMPTOM_SEVERITY = { mild: 'Leve', moderate: 'Moderada', severe: 'Fuerte' };
+const SYMPTOM_SEVERITY = { mild: 'Leve', moderate: 'Moderada', severe: 'Grave' };
 const SEX = { female: 'Femenino', male: 'Masculino', other: 'Otro' };
 
 const $ = (id) => document.getElementById(id);

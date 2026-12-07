@@ -16,6 +16,8 @@ import 'care_widgets.dart';
 import 'coming_of_age_widgets.dart';
 import 'household_providers.dart';
 import 'id_document_widgets.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/async_view.dart';
 
 /// Ficha de una persona: acceso a sus documentos y quién puede ver su historia.
 class PersonDetailPage extends ConsumerWidget {
@@ -24,18 +26,14 @@ class PersonDetailPage extends ConsumerWidget {
   final String personId;
 
   Future<void> _revoke(BuildContext context, WidgetRef ref, AccessGrant g, String who) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('¿Quitar acceso?'),
-        content: Text('$who dejará de ver esta historia clínica de inmediato.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Quitar acceso')),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: '¿Quitar acceso?',
+      message: '$who dejará de ver esta historia clínica de inmediato.',
+      confirmLabel: 'Quitar acceso',
+      destructive: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
     try {
       await ref.read(householdRepositoryProvider).revokeAccess(personId: personId, consentId: g.consentId);
     } on HouseholdException catch (e) {
@@ -121,9 +119,10 @@ class PersonDetailPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(person.value?.fullName ?? 'Persona')),
-      body: person.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(child: Text('No se pudo cargar la persona.')),
+      body: AsyncView(
+        value: person,
+        errorMessage: 'No se pudo cargar la persona.',
+        onRetry: () => ref.invalidate(personProvider(personId)),
         data: (p) {
           if (p == null) {
             return const Center(

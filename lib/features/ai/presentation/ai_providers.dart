@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../household/presentation/household_providers.dart';
 import '../data/ai_repository.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 
 final aiRepositoryProvider = Provider((ref) => AiRepository());
 
@@ -29,18 +30,14 @@ Future<void> toggleAi(BuildContext context, WidgetRef ref, bool enable) async {
   final hid = ref.read(householdIdProvider).value;
   if (hid == null) return;
   if (enable) {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Activar lectura con IA'),
-        content: const SingleChildScrollView(child: Text(aiConsentText)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No, gracias')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Acepto y activo')),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Activar lectura con IA',
+      message: aiConsentText,
+      confirmLabel: 'Acepto y activo',
+      cancelLabel: 'No, gracias',
     );
-    if (ok != true) return;
+    if (!ok) return;
   }
   try {
     await ref.read(aiRepositoryProvider).setEnabled(hid, enable);

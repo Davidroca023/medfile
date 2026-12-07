@@ -140,6 +140,34 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
       _call('inviteSpouse', {'householdId': householdId, 'email': email.trim(), 'spouse': spouse.toJson()});
 
   @override
+  Stream<List<HouseholdInvitation>> watchInvitations(String householdId) =>
+      _db.collection('households/$householdId/invitations').snapshots().map(
+        (snap) => snap.docs
+            .map((d) {
+              final data = d.data();
+              final expiresAt = (data['expiresAt'] as Timestamp?)?.toDate();
+              final personId = data['personId'] as String?;
+              if (expiresAt == null || personId == null) return null;
+              return HouseholdInvitation(
+                id: d.id,
+                personId: personId,
+                status: (data['status'] as String?) ?? '',
+                expiresAt: expiresAt,
+                emailStatus: data['emailStatus'] as String?,
+                emailSentAt: (data['emailSentAt'] as Timestamp?)?.toDate(),
+              );
+            })
+            .whereType<HouseholdInvitation>()
+            .toList(),
+      );
+
+  @override
+  Future<bool> resendInvitation({required String householdId, required String invitationId}) async {
+    final data = await _call('resendInvitation', {'householdId': householdId, 'invitationId': invitationId});
+    return data is Map && data['emailStatus'] == 'sent';
+  }
+
+  @override
   Future<int> acceptInvitations() async {
     final data = await _call('acceptInvitations', {});
     return (data is Map ? data['accepted'] as int? : null) ?? 0;
