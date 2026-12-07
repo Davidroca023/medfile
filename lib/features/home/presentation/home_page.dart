@@ -17,6 +17,7 @@ import '../../household/presentation/invitation_widgets.dart';
 import '../../identity/presentation/identity_providers.dart';
 import '../../notifications/push_service.dart';
 import '../../shell/presentation/profile_menu.dart';
+import 'home_panel.dart';
 import '../../shell/presentation/shell_providers.dart';
 import '../../../core/design/components/async_view.dart';
 import '../../../core/design/components/person_avatar.dart';
@@ -27,6 +28,8 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Diseño MyHealth (Fase 4.2): Inicio como panel. Esta pantalla queda como diseño anterior (dev).
+    if (!ref.watch(legacyDesignProvider)) return const HomePanel();
     final info = ref.watch(appInfoProvider);
     final members = ref.watch(householdMembersProvider);
     final invitations = ref.watch(pendingInvitationsProvider).value ?? const {};
