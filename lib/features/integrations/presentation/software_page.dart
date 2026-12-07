@@ -6,6 +6,7 @@ import '../../household/presentation/household_providers.dart';
 import '../data/software_repository.dart';
 import '../domain/software_access.dart';
 import 'qr_scan_page.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 
 final softwareRepositoryProvider = Provider<SoftwareRepository>((ref) => SoftwareRepository());
 
@@ -119,19 +120,15 @@ class SoftwarePage extends ConsumerWidget {
   }
 
   Future<void> _revoke(BuildContext context, WidgetRef ref, SoftwareAccess a) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('¿Revocar el acceso de ${a.clientName}?'),
-        content: const Text('Dejará de poder leer la historia de inmediato. Lo que ya importó en su sistema '
-            'queda allá: si quieres que lo borre, pídeselo al consultorio.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Revocar')),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: '¿Revocar el acceso de ${a.clientName}?',
+      message: 'Dejará de poder leer la historia de inmediato. Lo que ya importó en su sistema '
+            'queda allá: si quieres que lo borre, pídeselo al consultorio.',
+      confirmLabel: 'Revocar',
+      destructive: true,
     );
-    if (ok != true || !context.mounted) return;
+    if (!ok || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(softwareRepositoryProvider).revoke(personId, a.consentId);

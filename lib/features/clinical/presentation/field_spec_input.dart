@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/clinical_record.dart';
+import '../../../core/widgets/app_date_picker.dart';
 
 /// Un campo de formulario descrito por un [FieldSpec]. Lo usan el formulario de registros
 /// clínicos y el de resultados de laboratorio (Fase 2.2), para que todos se vean y se comporten igual.
@@ -37,14 +38,7 @@ class FieldSpecInput extends StatelessWidget {
               icon: const Icon(Icons.event),
               label: Text(d == null ? label : '${f.label}: ${d.day}/${d.month}/${d.year}'),
               onPressed: () async {
-                final now = DateTime.now();
-                final picked = await showDatePicker(
-                  context: context,
-                  firstDate: DateTime(now.year - 110),
-                  lastDate: DateTime(now.year + 5),
-                  initialDate: d ?? now,
-                  helpText: f.label,
-                );
+                final picked = await showAppDatePicker(context, initialDate: d, yearsAhead: 5, helpText: f.label);
                 if (picked != null) onChanged(picked);
               },
             ),

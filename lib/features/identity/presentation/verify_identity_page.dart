@@ -10,6 +10,7 @@ import '../../household/presentation/household_providers.dart';
 import '../../household/presentation/id_document_widgets.dart';
 import '../domain/identity_check.dart';
 import 'identity_providers.dart';
+import '../../../core/widgets/async_view.dart';
 
 /// Toma una foto con la cámara y la deja solo en memoria: nunca en la galería (invariante 5).
 Future<Uint8List?> _takePhoto({required bool selfie}) async {
@@ -79,9 +80,10 @@ class _VerifyIdentityPageState extends ConsumerState<VerifyIdentityPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Verificar mi identidad')),
-      body: check.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(child: Text('No se pudo cargar el estado. Revisa tu conexión.')),
+      body: AsyncView(
+        value: check,
+        errorMessage: 'No se pudo cargar el estado. Revisa tu conexión.',
+        onRetry: () => ref.invalidate(myIdentityProvider),
         data: (c) => ListView(
           padding: const EdgeInsets.all(16),
           children: [

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../domain/identity_check.dart';
 import 'identity_providers.dart';
+import '../../../core/widgets/async_view.dart';
 
 void _toast(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -50,12 +51,14 @@ class _PeopleTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(pendingChecksProvider);
-    return pending.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('No se pudo cargar (${e.runtimeType}).')),
-      data: (list) => list.isEmpty
-          ? const Center(child: Text('No hay solicitudes pendientes.'))
-          : ListView(
+    return AsyncView(
+      value: pending,
+      errorMessage: 'No se pudo cargar.',
+      errorMessageFor: (e) => 'No se pudo cargar (${e.runtimeType}).',
+      onRetry: () => ref.invalidate(pendingChecksProvider),
+      isEmpty: (list) => list.isEmpty,
+      emptyMessage: 'No hay solicitudes pendientes.',
+      data: (list) => ListView(
               children: [
                 for (final c in list)
                   ListTile(
@@ -292,12 +295,14 @@ class _OrganizationsTab extends ConsumerWidget {
         icon: const Icon(Icons.add_business),
         label: const Text('Entidad'),
       ),
-      body: orgs.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('No se pudo cargar (${e.runtimeType}).')),
-        data: (list) => list.isEmpty
-            ? const Center(child: Text('Aún no hay entidades.'))
-            : ListView(
+      body: AsyncView(
+        value: orgs,
+        errorMessage: 'No se pudo cargar.',
+        errorMessageFor: (e) => 'No se pudo cargar (${e.runtimeType}).',
+        onRetry: () => ref.invalidate(organizationsProvider),
+        isEmpty: (list) => list.isEmpty,
+        emptyMessage: 'Aún no hay entidades.',
+        data: (list) => ListView(
                 children: [
                   for (final o in list)
                     ListTile(
@@ -354,12 +359,14 @@ class _SoftwareTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final clients = ref.watch(apiClientsProvider);
-    return clients.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('No se pudo cargar (${e.runtimeType}).')),
-      data: (list) => list.isEmpty
-          ? const Center(child: Text('No hay software registrado.'))
-          : ListView(
+    return AsyncView(
+      value: clients,
+      errorMessage: 'No se pudo cargar.',
+      errorMessageFor: (e) => 'No se pudo cargar (${e.runtimeType}).',
+      onRetry: () => ref.invalidate(apiClientsProvider),
+      isEmpty: (list) => list.isEmpty,
+      emptyMessage: 'No hay software registrado.',
+      data: (list) => ListView(
               children: [
                 for (final c in list)
                   ListTile(

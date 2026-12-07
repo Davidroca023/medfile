@@ -6,6 +6,9 @@ import '../../household/domain/household.dart';
 import '../../household/presentation/household_providers.dart';
 import '../domain/growth.dart';
 import 'growth_providers.dart';
+import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/async_view.dart';
 
 /// Crecimiento de una persona: curvas de la OMS y sus medidas (Fase 2.2).
 class GrowthPage extends ConsumerWidget {
@@ -39,9 +42,10 @@ class GrowthPage extends ConsumerWidget {
         ),
         body: person == null
             ? const Center(child: CircularProgressIndicator())
-            : measurements.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (_, _) => const Center(child: Text('No se pudieron cargar las medidas.')),
+            : AsyncView(
+                value: measurements,
+                errorMessage: 'No se pudieron cargar las medidas.',
+                onRetry: () => ref.invalidate(measurementsProvider(personId)),
                 data: (list) {
                   final all = [...list, ...deriveBmi(list)];
                   return TabBarView(children: [
@@ -141,17 +145,13 @@ class _IndicatorView extends ConsumerWidget {
                     tooltip: 'Eliminar',
                     icon: const Icon(Icons.delete_outline),
                     onPressed: () async {
-                      final ok = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('¿Eliminar esta medida?'),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-                            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Eliminar')),
-                          ],
-                        ),
+                      final ok = await showConfirmDialog(
+                        context,
+                        title: '¿Eliminar esta medida?',
+                        confirmLabel: 'Eliminar',
+                        destructive: true,
                       );
-                      if (ok == true) {
+                      if (ok) {
                         await ref.read(growthRepositoryProvider).delete(person.personId, m.id);
                       }
                     },
@@ -315,12 +315,7 @@ class _AddMeasurementSheetState extends ConsumerState<_AddMeasurementSheet> {
             icon: const Icon(Icons.event),
             label: Text('Fecha: ${_date.day}/${_date.month}/${_date.year}'),
             onPressed: () async {
-              final d = await showDatePicker(
-                context: context,
-                firstDate: DateTime(DateTime.now().year - 20),
-                lastDate: DateTime.now(),
-                initialDate: _date,
-              );
+              final d = await showAppDatePicker(context, initialDate: _date, yearsBack: 20);
               if (d != null) setState(() => _date = d);
             },
           ),

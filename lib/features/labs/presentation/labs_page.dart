@@ -7,6 +7,8 @@ import '../../household/presentation/household_providers.dart';
 import '../domain/lab.dart';
 import 'lab_form_page.dart';
 import 'lab_providers.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/async_view.dart';
 
 String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
@@ -33,20 +35,22 @@ class LabsPage extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: const Text('Agregar resultado'),
       ),
-      body: series.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('No se pudieron cargar los resultados. ($e)')),
-        data: (list) => list.isEmpty
-            ? const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Aún no hay resultados de laboratorio.\n\n'
-                  'Usa "Agregar resultado" para escribirlo a mano, o abre un examen en Documentos y usa '
-                  '"Leer con IA": cuando confirmes los valores en "Por revisar", aparecen aquí con su '
-                  'gráfica en el tiempo.',
-                ),
-              )
-            : ListView(
+      body: AsyncView(
+        value: series,
+        errorMessage: 'No se pudieron cargar los resultados.',
+        onRetry: () => ref.invalidate(labSeriesProvider(personId)),
+        isEmpty: (list) => list.isEmpty,
+        // Texto largo alineado a la izquierda: estado vacío propio.
+        empty: () => const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Aún no hay resultados de laboratorio.\n\n'
+            'Usa "Agregar resultado" para escribirlo a mano, o abre un examen en Documentos y usa '
+            '"Leer con IA": cuando confirmes los valores en "Por revisar", aparecen aquí con su '
+            'gráfica en el tiempo.',
+          ),
+        ),
+        data: (list) => ListView(
                 padding: const EdgeInsets.only(bottom: 88),
                 children: [
                   for (final s in list)
@@ -154,18 +158,14 @@ class LabTrendPage extends ConsumerWidget {
                 tooltip: 'Eliminar',
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () async {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('¿Eliminar este resultado?'),
-                      content: const Text('El documento original no se borra.'),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-                        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Eliminar')),
-                      ],
-                    ),
+                  final ok = await showConfirmDialog(
+                    context,
+                    title: '¿Eliminar este resultado?',
+                    message: 'El documento original no se borra.',
+                    confirmLabel: 'Eliminar',
+                    destructive: true,
                   );
-                  if (ok != true) return;
+                  if (!ok) return;
                   try {
                     await ref.read(labRepositoryProvider).delete(personId, r.id);
                   } catch (_) {

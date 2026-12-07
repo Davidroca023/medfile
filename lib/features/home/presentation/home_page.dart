@@ -13,6 +13,7 @@ import '../../household/presentation/household_providers.dart';
 import '../../household/presentation/invitation_widgets.dart';
 import '../../identity/presentation/identity_providers.dart';
 import '../../notifications/push_service.dart';
+import '../../../core/widgets/async_view.dart';
 
 /// Inicio: personas del núcleo familiar.
 class HomePage extends ConsumerWidget {
@@ -101,9 +102,10 @@ class HomePage extends ConsumerWidget {
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('Agregar persona'),
       ),
-      body: members.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(child: Text('No se pudo cargar el núcleo familiar.')),
+      body: AsyncView(
+        value: members,
+        errorMessage: 'No se pudo cargar el núcleo familiar.',
+        onRetry: () => ref.invalidate(householdMembersProvider),
         data: (list) => ListView(
           padding: const EdgeInsets.only(bottom: 96),
           children: [

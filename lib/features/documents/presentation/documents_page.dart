@@ -7,6 +7,7 @@ import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
 import 'file_source.dart';
+import '../../../core/widgets/async_view.dart';
 
 /// Documentos de una persona: búsqueda, filtro por categoría y papelera (paso 1.4).
 class DocumentsPage extends ConsumerStatefulWidget {
@@ -117,14 +118,10 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
             ),
           ),
           Expanded(
-            child: docs.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('No se pudieron cargar los documentos.', textAlign: TextAlign.center),
-                ),
-              ),
+            child: AsyncView(
+              value: docs,
+              errorMessage: 'No se pudieron cargar los documentos.',
+              onRetry: () => ref.invalidate(documentsProvider(widget.personId)),
               data: (all) {
                 final list = filterDocuments(all, category: _category, query: _query, trash: _trash);
                 if (list.isEmpty) {

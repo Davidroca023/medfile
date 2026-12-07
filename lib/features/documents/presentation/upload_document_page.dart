@@ -9,6 +9,7 @@ import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
 import 'file_source.dart';
+import '../../../core/widgets/app_date_picker.dart';
 
 /// Elige el archivo (cámara, galería o PDF) y completa título, fecha, categoría e institución.
 class UploadDocumentPage extends ConsumerStatefulWidget {
@@ -60,14 +61,7 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final d = await showDatePicker(
-      context: context,
-      firstDate: DateTime(now.year - 110),
-      lastDate: now,
-      initialDate: _examDate ?? now,
-      helpText: 'Fecha del examen o documento',
-    );
+    final d = await showAppDatePicker(context, initialDate: _examDate, helpText: 'Fecha del examen o documento');
     if (d != null) setState(() => _examDate = d);
   }
 

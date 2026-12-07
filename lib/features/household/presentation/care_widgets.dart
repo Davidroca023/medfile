@@ -9,6 +9,7 @@ import '../../documents/presentation/file_source.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 
 String _fmt(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
@@ -277,19 +278,14 @@ class CareSummaryTile extends ConsumerWidget {
             case 'replace':
               await uploadCareEvidence(context, ref, personId: p.personId);
             case 'renew':
-              final ok = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('¿Renovar la revisión?'),
-                  content: const Text('Confirmas que sigues acompañándolo con su salud. '
-                      'La próxima revisión será en un año.'),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-                    FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Confirmar')),
-                  ],
-                ),
+              final ok = await showConfirmDialog(
+                context,
+                title: '¿Renovar la revisión?',
+                message: 'Confirmas que sigues acompañándolo con su salud. '
+                      'La próxima revisión será en un año.',
+                confirmLabel: 'Confirmar',
               );
-              if (ok != true || !context.mounted) return;
+              if (!ok || !context.mounted) return;
               final messenger = ScaffoldMessenger.of(context);
               try {
                 final next = await ref.read(householdRepositoryProvider).confirmCareReview(personId: p.personId);

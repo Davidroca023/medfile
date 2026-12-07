@@ -13,6 +13,7 @@ import '../../documents/presentation/file_source.dart';
 import '../domain/clinical_record.dart';
 import 'clinical_providers.dart';
 import 'field_spec_input.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 
 /// Formulario genérico para crear o editar un registro clínico.
 class RecordFormPage extends ConsumerStatefulWidget {
@@ -169,18 +170,14 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
   }
 
   Future<void> _delete() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('¿Eliminar ${widget.type.singular.toLowerCase()}?'),
-        content: const Text('Esta acción no se puede deshacer.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Eliminar')),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: '¿Eliminar ${widget.type.singular.toLowerCase()}?',
+      message: 'Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar',
+      destructive: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
     try {
       await ref.read(clinicalRepositoryProvider).delete(widget.personId, widget.type, widget.recordId!);
       if (mounted) context.pop();

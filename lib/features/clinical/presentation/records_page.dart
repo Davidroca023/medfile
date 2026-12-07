@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../household/presentation/household_providers.dart';
 import '../domain/clinical_record.dart';
 import 'clinical_providers.dart';
+import '../../../core/widgets/async_view.dart';
 
 IconData recordIcon(RecordType t) => switch (t) {
       RecordType.allergy => Icons.warning_amber_outlined,
@@ -34,18 +35,13 @@ class RecordsPage extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: Text('Agregar ${type.singular.toLowerCase()}'),
       ),
-      body: records.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(child: Text('No se pudieron cargar los registros.')),
-        data: (list) => list.isEmpty
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text('Aún no hay registros de ${type.plural.toLowerCase()}. Pulsa "Agregar".',
-                      textAlign: TextAlign.center),
-                ),
-              )
-            : ListView.builder(
+      body: AsyncView(
+        value: records,
+        errorMessage: 'No se pudieron cargar los registros.',
+        onRetry: () => ref.invalidate(clinicalRecordsProvider((personId, type))),
+        isEmpty: (list) => list.isEmpty,
+        emptyMessage: 'Aún no hay registros de ${type.plural.toLowerCase()}. Pulsa "Agregar".',
+        data: (list) => ListView.builder(
                 padding: const EdgeInsets.only(bottom: 96),
                 itemCount: list.length,
                 itemBuilder: (_, i) {

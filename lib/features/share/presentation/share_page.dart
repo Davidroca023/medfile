@@ -10,6 +10,8 @@ import '../../documents/domain/document_catalog.dart';
 import '../../household/presentation/household_providers.dart';
 import '../data/firebase_share_repository.dart';
 import '../domain/share_link.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/async_view.dart';
 
 final shareRepositoryProvider = Provider<ShareRepository>((ref) => FirebaseShareRepository());
 
@@ -44,18 +46,14 @@ class SharePage extends ConsumerWidget {
   }
 
   Future<void> _revoke(BuildContext context, WidgetRef ref, ShareLinkInfo l) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('¿Revocar este enlace?'),
-        content: const Text('Quien lo tenga ya no podrá abrirlo.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Revocar')),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: '¿Revocar este enlace?',
+      message: 'Quien lo tenga ya no podrá abrirlo.',
+      confirmLabel: 'Revocar',
+      destructive: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
     try {
       await ref.read(shareRepositoryProvider).revoke(personId, l.id);
     } on ShareException catch (e) {
@@ -76,9 +74,10 @@ class SharePage extends ConsumerWidget {
         icon: const Icon(Icons.qr_code_2),
         label: const Text('Nuevo enlace'),
       ),
-      body: links.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(child: Text('No se pudieron cargar los enlaces.')),
+      body: AsyncView(
+        value: links,
+        errorMessage: 'No se pudieron cargar los enlaces.',
+        onRetry: () => ref.invalidate(shareLinksProvider(personId)),
         data: (list) {
           final active = list.where((l) => l.isActive(now)).toList();
           final past = list.where((l) => !l.isActive(now)).take(10).toList();

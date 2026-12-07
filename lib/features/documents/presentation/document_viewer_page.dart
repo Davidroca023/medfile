@@ -10,6 +10,7 @@ import '../../ai/presentation/ai_providers.dart';
 import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 
 /// Visor dentro de la app (foto o PDF), con renombrar y enviar a la papelera.
 /// El archivo se descarga a memoria; no se guarda en el teléfono.
@@ -49,22 +50,17 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
   /// Envía el texto del documento a la IA (Fase 3.2). Lo propuesto queda para revisión.
   Future<void> _readWithAi(MedicalDocument d) async {
     final sensitive = d.categoryInfo.sensitivity == Sensitivity.high;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Leer con IA'),
-        content: Text(sensitive
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Leer con IA',
+      message: sensitive
             ? 'Este documento es SENSIBLE (${d.categoryInfo.label}). Normalmente no se envía a la IA. '
                 '¿Quieres enviar su texto, sin datos de identificación, de todas formas?'
             : 'Se enviará el texto de este documento, sin nombres ni datos de identificación, para '
-                'proponer resultados, diagnósticos, medicamentos, alergias y vacunas. Tú revisarás todo antes de guardarlo.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(sensitive ? 'Enviar igualmente' : 'Leer')),
-        ],
-      ),
+                'proponer resultados, diagnósticos, medicamentos, alergias y vacunas. Tú revisarás todo antes de guardarlo.',
+      confirmLabel: sensitive ? 'Enviar igualmente' : 'Leer',
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _readingAi = true);
     try {
@@ -155,18 +151,14 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
   }
 
   Future<void> _trash(MedicalDocument d) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('¿Enviar a la papelera?'),
-        content: const Text('Podrás restaurarlo durante 30 días. Después se elimina definitivamente.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Enviar a la papelera')),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: '¿Enviar a la papelera?',
+      message: 'Podrás restaurarlo durante 30 días. Después se elimina definitivamente.',
+      confirmLabel: 'Enviar a la papelera',
+      destructive: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
     try {
       await ref.read(documentRepositoryProvider).moveToTrash(personId: widget.personId, documentId: d.id);
       if (mounted) context.pop();

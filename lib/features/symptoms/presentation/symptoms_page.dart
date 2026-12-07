@@ -11,6 +11,9 @@ import '../../auth/presentation/auth_providers.dart';
 import '../../household/presentation/household_providers.dart';
 import '../data/firebase_symptom_repository.dart';
 import '../domain/symptom.dart';
+import '../../../core/widgets/app_date_picker.dart';
+import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/async_view.dart';
 
 final symptomRepositoryProvider = Provider<SymptomRepository>((ref) => FirebaseSymptomRepository());
 
@@ -41,17 +44,13 @@ class SymptomsPage extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: const Text('Registrar síntoma'),
       ),
-      body: symptoms.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(child: Text('No se pudieron cargar los síntomas.')),
-        data: (list) => list.isEmpty
-            ? const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('Aún no hay síntomas registrados.', textAlign: TextAlign.center),
-                ),
-              )
-            : ListView(
+      body: AsyncView(
+        value: symptoms,
+        errorMessage: 'No se pudieron cargar los síntomas.',
+        onRetry: () => ref.invalidate(symptomsProvider(personId)),
+        isEmpty: (list) => list.isEmpty,
+        emptyMessage: 'Aún no hay síntomas registrados.',
+        data: (list) => ListView(
                 padding: const EdgeInsets.only(bottom: 96),
                 children: [
                   for (final s in list) _SymptomTile(personId: personId, symptom: s),
@@ -113,18 +112,14 @@ class _SymptomTileState extends ConsumerState<_SymptomTile> {
       if (action == 'end') {
         await repo.markEnded(widget.personId, widget.symptom.id, DateTime.now());
       } else if (action == 'delete') {
-        final ok = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('¿Eliminar este síntoma?'),
-            content: const Text('También se eliminará su nota de voz.'),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Eliminar')),
-            ],
-          ),
+        final ok = await showConfirmDialog(
+          context,
+          title: '¿Eliminar este síntoma?',
+          message: 'También se eliminará su nota de voz.',
+          confirmLabel: 'Eliminar',
+          destructive: true,
         );
-        if (ok == true) await repo.delete(widget.personId, widget.symptom);
+        if (ok) await repo.delete(widget.personId, widget.symptom);
       }
     } on SymptomException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
@@ -284,12 +279,7 @@ class _NewSymptomSheetState extends ConsumerState<_NewSymptomSheet> {
               icon: const Icon(Icons.event),
               label: Text('Empezó: ${_fmt(_onset)}'),
               onPressed: () async {
-                final d = await showDatePicker(
-                  context: context,
-                  firstDate: DateTime(DateTime.now().year - 5),
-                  lastDate: DateTime.now(),
-                  initialDate: _onset,
-                );
+                final d = await showAppDatePicker(context, initialDate: _onset, yearsBack: 5);
                 if (d != null) setState(() => _onset = d);
               },
             ),

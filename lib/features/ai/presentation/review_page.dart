@@ -6,6 +6,7 @@ import '../../documents/presentation/documents_providers.dart';
 import '../../household/presentation/household_providers.dart';
 import '../data/proposals_repository.dart';
 import '../domain/ai_proposal.dart';
+import '../../../core/widgets/async_view.dart';
 
 final proposalsRepositoryProvider = Provider((ref) => ProposalsRepository());
 
@@ -48,13 +49,13 @@ class ReviewPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Por revisar')),
-      body: proposals.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(child: Text('No se pudieron cargar las propuestas.')),
+      body: AsyncView(
+        value: proposals,
+        errorMessage: 'No se pudieron cargar las propuestas.',
+        onRetry: () => ref.invalidate(pendingProposalsProvider(personId)),
+        isEmpty: (list) => list.isEmpty,
+        emptyMessage: 'No hay nada pendiente por revisar.',
         data: (list) {
-          if (list.isEmpty) {
-            return const Center(child: Text('No hay nada pendiente por revisar.'));
-          }
           final byDoc = <String, List<AiProposal>>{};
           for (final p in list) {
             byDoc.putIfAbsent(p.documentId, () => []).add(p);

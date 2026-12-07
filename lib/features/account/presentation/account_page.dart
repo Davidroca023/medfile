@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../data/account_repository.dart';
 import 'my_data_export.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 
 final accountRepositoryProvider = Provider<AccountRepository>((ref) => AccountRepository());
 
@@ -23,21 +24,16 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   }
 
   Future<void> _download() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Descargar mis datos'),
-        content: const Text('Se arma un archivo .zip con tu historia y las que administras: resumen en PDF, '
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Descargar mis datos',
+      message: 'Se arma un archivo .zip con tu historia y las que administras: resumen en PDF, '
             'historia en FHIR, documentos originales, notas de voz y quién tiene acceso.\n\n'
             'Incluye los documentos sensibles (salud mental, genética…). Guárdalo en un lugar seguro y '
-            'compártelo solo con quien confíes.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Preparar archivo')),
-        ],
-      ),
+            'compártelo solo con quien confíes.',
+      confirmLabel: 'Preparar archivo',
     );
-    if (ok != true) return;
+    if (!ok) return;
     setState(() => _progress = 'Preparando…');
     try {
       await exportMyData(ref, onProgress: (done, total, label) {
