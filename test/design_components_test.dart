@@ -209,6 +209,18 @@ void main() {
     });
   });
 
+  group('PersonAvatar', () {
+    testWidgets('usa el color de la persona y es decorativo', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pump(tester, const Center(child: PersonAvatar(name: 'Tomás Pérez', colorIndex: 2)));
+      final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
+      expect(avatar.backgroundColor, BrandColors.coral);
+      expect(find.text('TP'), findsOneWidget);
+      expect(find.bySemanticsLabel('TP'), findsNothing);
+      handle.dispose();
+    });
+  });
+
   group('AiSuggestBadge', () {
     testWidgets('dice que es una sugerencia sin confirmar', (tester) async {
       final handle = tester.ensureSemantics();

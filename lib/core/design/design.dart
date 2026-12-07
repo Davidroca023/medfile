@@ -12,6 +12,7 @@ export 'components/confirm_dialog.dart';
 export 'components/empty_state.dart';
 export 'components/error_state.dart';
 export 'components/loading_state.dart';
+export 'components/person_avatar.dart';
 export 'components/person_card.dart';
 export 'components/proposal_card.dart';
 export 'components/record_tile.dart';

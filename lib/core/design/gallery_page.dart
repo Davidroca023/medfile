@@ -194,6 +194,7 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
                 ),
                 PersonCard(
                   name: 'Andrés Gómez',
+                  colorIndex: 1,
                   subtitle: '41 años · Cónyuge',
                   tags: const [StatusChip(label: 'Invitación pendiente', kind: StatusKind.warning)],
                   onTap: () {},
@@ -293,7 +294,18 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
       builder: (ctx) => Column(
         children: [
           PersonCard(name: 'Lucía Pérez', subtitle: '4 años · Hija', onTap: () => Navigator.pop(ctx)),
-          PersonCard(name: 'Tomás Pérez', subtitle: '9 años · Hijo', onTap: () => Navigator.pop(ctx)),
+          PersonCard(
+            name: 'Tomás Pérez',
+            subtitle: '9 años · Hijo',
+            colorIndex: 2,
+            onTap: () => Navigator.pop(ctx),
+          ),
+          PersonCard(
+            name: 'Rosa Gómez',
+            subtitle: '78 años · A cargo',
+            colorIndex: 3,
+            onTap: () => Navigator.pop(ctx),
+          ),
         ],
       ),
     );

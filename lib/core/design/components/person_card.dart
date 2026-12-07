@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens.dart';
+import 'person_avatar.dart';
 import 'status_chip.dart';
 
 /// Tarjeta de una persona del núcleo (Fase 3.2): iniciales, nombre, una línea de contexto
@@ -10,6 +11,7 @@ class PersonCard extends StatelessWidget {
     super.key,
     required this.name,
     this.subtitle,
+    this.colorIndex = 0,
     this.tags = const [],
     this.selected = false,
     this.trailing,
@@ -18,6 +20,9 @@ class PersonCard extends StatelessWidget {
 
   final String name;
   final String? subtitle;
+
+  /// Posición de la persona en el núcleo: define el color de su avatar ([PersonColors]).
+  final int colorIndex;
   final List<StatusChip> tags;
 
   /// Persona elegida en un selector: borde cobalto y anunciado como "seleccionada".
@@ -25,12 +30,8 @@ class PersonCard extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
 
-  /// Iniciales para el avatar: primera letra de las dos primeras palabras.
-  static String initialsOf(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2);
-    final letters = parts.map((p) => p.characters.first.toUpperCase()).join();
-    return letters.isEmpty ? '?' : letters;
-  }
+  /// Iniciales para el avatar; ver [PersonAvatar.initialsOf].
+  static String initialsOf(String name) => PersonAvatar.initialsOf(name);
 
   @override
   Widget build(BuildContext context) {
@@ -56,17 +57,7 @@ class PersonCard extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.md),
               child: Row(
                 children: [
-                  ExcludeSemantics(
-                    child: CircleAvatar(
-                      radius: 24,
-                      backgroundColor: scheme.primaryContainer,
-                      foregroundColor: scheme.onPrimaryContainer,
-                      child: Text(
-                        initialsOf(name),
-                        style: text.titleMedium?.copyWith(color: scheme.onPrimaryContainer),
-                      ),
-                    ),
-                  ),
+                  PersonAvatar(name: name, colorIndex: colorIndex, radius: 24),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: ExcludeSemantics(

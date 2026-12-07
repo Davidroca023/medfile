@@ -94,6 +94,31 @@ abstract final class AppColorSchemes {
   );
 }
 
+/// Colores de las personas del núcleo (avatares), como en el prototipo aprobado: cobalto,
+/// menta, coral, violeta y pizarra. Cada color trae su texto: blanco sobre los oscuros y tinta
+/// sobre menta y coral, porque el blanco no alcanza el contraste AA sobre ellos.
+abstract final class PersonColors {
+  static const List<({Color background, Color foreground})> palette = [
+    (background: BrandColors.cobalt, foreground: Color(0xFFFFFFFF)),
+    (background: BrandColors.mint, foreground: BrandColors.ink),
+    (background: BrandColors.coral, foreground: BrandColors.ink),
+    (background: Color(0xFF7A5AF8), foreground: Color(0xFFFFFFFF)),
+    (background: Color(0xFF5A607E), foreground: Color(0xFFFFFFFF)),
+  ];
+
+  /// Color por posición en el núcleo: las cinco primeras personas nunca repiten color.
+  static ({Color background, Color foreground}) forIndex(int index) => palette[index.abs() % palette.length];
+
+  /// Color estable a partir del id de la persona, para pantallas que no conocen la posición.
+  static ({Color background, Color foreground}) forId(String id) {
+    var hash = 0;
+    for (final unit in id.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    return forIndex(hash);
+  }
+}
+
 /// Un color de estado con su texto y su versión suave (contenedor).
 @immutable
 class StatusTone {

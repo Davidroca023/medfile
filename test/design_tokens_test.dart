@@ -158,4 +158,24 @@ void main() {
       expect(find.text('Cancelar'), findsOneWidget);
     });
   });
+
+  group('Colores de las personas', () {
+    test('cada avatar cumple AA entre iniciales y fondo', () {
+      for (final c in PersonColors.palette) {
+        expect(contrast(c.foreground, c.background), greaterThanOrEqualTo(4.5));
+      }
+    });
+
+    test('las cinco primeras personas tienen colores distintos y siguen el prototipo', () {
+      final firstFive = List.generate(5, (i) => PersonColors.forIndex(i).background).toSet();
+      expect(firstFive, hasLength(5));
+      expect(firstFive.take(3), [BrandColors.cobalt, BrandColors.mint, BrandColors.coral]);
+      expect(PersonColors.forIndex(5), PersonColors.forIndex(0));
+    });
+
+    test('el color por id es estable', () {
+      expect(PersonColors.forId('p_lucia'), PersonColors.forId('p_lucia'));
+      expect(PersonColors.palette, contains(PersonColors.forId('cualquier-id')));
+    });
+  });
 }

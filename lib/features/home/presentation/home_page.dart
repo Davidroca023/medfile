@@ -16,6 +16,7 @@ import '../../household/presentation/invitation_widgets.dart';
 import '../../identity/presentation/identity_providers.dart';
 import '../../notifications/push_service.dart';
 import '../../../core/design/components/async_view.dart';
+import '../../../core/design/components/person_avatar.dart';
 
 /// Inicio: personas del núcleo familiar.
 class HomePage extends ConsumerWidget {
@@ -120,9 +121,10 @@ class HomePage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Text('Tu núcleo familiar', style: Theme.of(context).textTheme.titleLarge),
             ),
-            for (final m in list)
+            for (final (i, m) in list.indexed)
               ListTile(
-                leading: CircleAvatar(child: Text(m.displayName.isEmpty ? '?' : m.displayName[0])),
+                // Cada persona con su color del núcleo, como en el prototipo (Fase 3).
+                leading: PersonAvatar(name: m.displayName, colorIndex: i),
                 title: Text(m.displayName),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
