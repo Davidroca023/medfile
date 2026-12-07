@@ -102,7 +102,7 @@ function buildFhirBundle(data, categoryLabels) {
     }));
   }
   // Síntomas reportados por la familia (D26). Sin nota de voz: esta página no la entrega.
-  const severity = { mild: 'Leve', moderate: 'Moderada', severe: 'Fuerte' };
+  const severity = { mild: 'Leve', moderate: 'Moderada', severe: 'Grave' };
   for (const s of r.symptoms || []) {
     const start = day(s.onset);
     add(clean({

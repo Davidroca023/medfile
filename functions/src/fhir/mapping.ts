@@ -117,7 +117,7 @@ const category = (code: string) => [{
   coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code }],
 }];
 
-export const SEVERITY_LABELS: Record<string, string> = { mild: 'Leve', moderate: 'Moderada', severe: 'Fuerte' };
+export const SEVERITY_LABELS: Record<string, string> = { mild: 'Leve', moderate: 'Moderada', severe: 'Grave' };
 
 /** Síntoma reportado por la familia → Observation (categoría survey). D26. */
 export function symptomObservation(s: RecordDoc, subject: Json, voiceRef: string | null): Json {
