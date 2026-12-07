@@ -26,7 +26,9 @@ import * as share from './share.js';
 import * as text from './text.js';
 import * as extract from './extract.js';
 import * as ai from './ai/providers.js';
-import { defineSecret } from 'firebase-functions/params';
+import { defineSecret, defineString } from 'firebase-functions/params';
+import * as mail from './mail/mailer.js';
+import * as invitationMail from './mail/invitation-mail.js';
 
 initializeApp();
 setGlobalOptions({ region: 'us-east1', maxInstances: 5 });
@@ -71,6 +73,45 @@ export const createPerson = onCall(CALLABLE, (req) =>
 
 export const inviteSpouse = onCall(CALLABLE, (req) =>
   run(() => invitations.inviteSpouse(db(), requireUid(req), req.auth?.token.email, req.data ?? {})));
+
+// ---------- Correo de invitación (Fase 2, entrega 2.1, D28) ----------
+
+// La clave de Resend vive solo en Secret Manager (invariante 3):
+//   firebase functions:secrets:set MAIL_API_KEY --project medfile-dev
+// Igual que con la IA, la CLI exige que exista todo secreto declarado aunque se publiquen otras
+// funciones; por eso el correo solo se declara con MAIL_ENABLED=on en functions/.env.<proyecto>.
+// MAIL_FROM (remitente, p. ej. "MedFile <invitaciones@dominio>") y APP_DOWNLOAD_URL (enlace de
+// descarga) son parámetros: se leen de ese mismo .env o la CLI los pide al publicar.
+const MAIL_ENABLED = process.env.MAIL_ENABLED === 'on';
+const mailKey = MAIL_ENABLED ? defineSecret('MAIL_API_KEY') : null;
+const mailFrom = MAIL_ENABLED ? defineString('MAIL_FROM') : null;
+const appDownloadUrl = MAIL_ENABLED ? defineString('APP_DOWNLOAD_URL') : null;
+
+// El proveedor se crea al enviar: si falta la clave o el remitente, el envío queda 'failed' sin romper nada.
+const mailer = (): { send: mail.SendMail; config: invitationMail.MailConfig } => ({
+  send: (m) => mail.resendProvider(mailKey!.value(), mailFrom!.value())(m),
+  config: { downloadUrl: appDownloadUrl!.value() },
+});
+
+/** Al crearse una invitación pendiente, se envía el correo. Solo se loguea el id y el resultado. */
+export const onInvitationCreated = !mailKey ? undefined : onDocumentCreated(
+  { document: 'households/{hid}/invitations/{id}', secrets: [mailKey] },
+  async (event) => {
+    const { send, config } = mailer();
+    const result = await invitationMail.sendInvitationEmail(db(), send, config, event.params.hid, event.params.id);
+    logger.info('onInvitationCreated', { invitationId: event.params.id, result });
+  },
+);
+
+export const resendInvitation = onCall({ ...CALLABLE, ...(mailKey ? { secrets: [mailKey] } : {}) }, (req) =>
+  run(async () => {
+    const uid = requireUid(req);
+    if (!mailKey) throw new HttpsError('failed-precondition', 'El envío de correos no está activado todavía.');
+    const { send, config } = mailer();
+    const r = await invitationMail.resendInvitation(db(), send, config, uid, req.data ?? {});
+    logger.info('resendInvitation', { invitationId: req.data?.invitationId, result: r.emailStatus });
+    return r;
+  }));
 
 export const acceptInvitations = onCall(CALLABLE, (req) =>
   run(() => invitations.acceptInvitations(db(), requireUid(req), req.auth?.token.email,
