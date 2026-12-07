@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 /// - [yearsAhead]: 0 = hasta hoy; más de 0 = hasta el 1 de enero de dentro de esos años.
 /// - [initialDate]: fecha inicial; se ajusta a los límites para no fallar.
 ///
-/// El idioma lo da la app: hoy no tiene `flutter_localizations`, así que el calendario usa el
-/// idioma por defecto de Material. Cambiarlo es un ajuste de la app entera, no de este selector.
+/// El idioma lo da la app: desde la Fase 3 es español de Colombia (`main.dart`), así que el
+/// calendario sale en español sin configurar nada aquí.
 Future<DateTime?> showAppDatePicker(
   BuildContext context, {
   DateTime? initialDate,
