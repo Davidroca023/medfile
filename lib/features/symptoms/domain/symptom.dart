@@ -2,13 +2,18 @@
 // el dictado del sistema podría enviar el audio a terceros (decisión de la Fase 2).
 import 'dart:typed_data';
 
+/// Severidad. Se guarda por nombre ('mild' | 'moderate' | 'severe'); la etiqueta visible es la
+/// misma que en alergias (Fase 2.2): Leve, Moderada, Grave.
 enum Severity {
   mild('Leve'),
   moderate('Moderada'),
-  severe('Fuerte');
+  severe('Grave');
 
   const Severity(this.label);
   final String label;
+
+  /// Lee el valor guardado en Firestore; si falta o no se reconoce, Leve.
+  static Severity fromStored(Object? raw) => Severity.values.asNameMap()[raw] ?? Severity.mild;
 }
 
 class Symptom {
