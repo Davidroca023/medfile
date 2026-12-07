@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../household/presentation/household_providers.dart';
 import '../domain/lab.dart';
+import 'lab_form_page.dart';
 import 'lab_providers.dart';
 
 String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
@@ -27,6 +28,11 @@ class LabsPage extends ConsumerWidget {
     final series = ref.watch(labSeriesProvider(personId));
     return Scaffold(
       appBar: AppBar(title: Text('Laboratorio${person == null ? '' : ' · ${person.fullName}'}')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => openLabForm(context, personId),
+        icon: const Icon(Icons.add),
+        label: const Text('Agregar resultado'),
+      ),
       body: series.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('No se pudieron cargar los resultados. ($e)')),
@@ -35,11 +41,13 @@ class LabsPage extends ConsumerWidget {
                 padding: EdgeInsets.all(24),
                 child: Text(
                   'Aún no hay resultados de laboratorio.\n\n'
-                  'Abre un examen en Documentos y usa "Leer con IA": cuando confirmes los valores en '
-                  '"Por revisar", aparecen aquí con su gráfica en el tiempo.',
+                  'Usa "Agregar resultado" para escribirlo a mano, o abre un examen en Documentos y usa '
+                  '"Leer con IA": cuando confirmes los valores en "Por revisar", aparecen aquí con su '
+                  'gráfica en el tiempo.',
                 ),
               )
             : ListView(
+                padding: const EdgeInsets.only(bottom: 88),
                 children: [
                   for (final s in list)
                     ListTile(
@@ -97,8 +105,13 @@ class LabTrendPage extends ConsumerWidget {
     final band = series.referenceBand;
     return Scaffold(
       appBar: AppBar(title: Text(series.name)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => openLabForm(context, personId, name: series.name, unit: series.mainUnit),
+        icon: const Icon(Icons.add),
+        label: const Text('Agregar resultado'),
+      ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: const EdgeInsets.only(bottom: 88),
         children: [
           if (plot.length >= 2)
             SizedBox(
@@ -134,6 +147,7 @@ class LabTrendPage extends ConsumerWidget {
                 _date(r.date),
                 if (r.rangeLabel != null) 'Ref. ${r.rangeLabel}',
                 r.flag.label,
+                if (r.manual) 'Escrito a mano',
               ].join(' · ')),
               leading: Icon(Icons.circle, size: 12, color: _flagColor(context, r.flag)),
               trailing: IconButton(

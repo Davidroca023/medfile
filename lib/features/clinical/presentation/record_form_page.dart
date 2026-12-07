@@ -12,6 +12,7 @@ import '../../documents/presentation/documents_providers.dart';
 import '../../documents/presentation/file_source.dart';
 import '../domain/clinical_record.dart';
 import 'clinical_providers.dart';
+import 'field_spec_input.dart';
 
 /// Formulario genérico para crear o editar un registro clínico.
 class RecordFormPage extends ConsumerStatefulWidget {
@@ -188,60 +189,12 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
     }
   }
 
-  Widget _field(FieldSpec f) {
-    final label = f.required ? '${f.label} *' : f.label;
-    switch (f.kind) {
-      case FieldKind.text:
-      case FieldKind.longText:
-        return TextField(
-          controller: _text[f.key],
-          maxLines: f.kind == FieldKind.longText ? 3 : 1,
-          maxLength: f.kind == FieldKind.longText ? 1000 : 120,
-          decoration: InputDecoration(labelText: label, hintText: f.hint, border: const OutlineInputBorder()),
-        );
-      case FieldKind.date:
-        final d = _values[f.key] as DateTime?;
-        return Row(children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.event),
-              label: Text(d == null ? label : '${f.label}: ${d.day}/${d.month}/${d.year}'),
-              onPressed: () async {
-                final now = DateTime.now();
-                final picked = await showDatePicker(
-                  context: context,
-                  firstDate: DateTime(now.year - 110),
-                  lastDate: DateTime(now.year + 5),
-                  initialDate: d ?? now,
-                  helpText: f.label,
-                );
-                if (picked != null) setState(() => _values[f.key] = picked);
-              },
-            ),
-          ),
-          if (d != null)
-            IconButton(
-              tooltip: 'Quitar fecha',
-              icon: const Icon(Icons.clear),
-              onPressed: () => setState(() => _values[f.key] = null),
-            ),
-        ]);
-      case FieldKind.choice:
-        return DropdownButtonFormField<String>(
-          initialValue: _values[f.key] as String?,
-          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
-          items: [for (final c in f.choices.entries) DropdownMenuItem(value: c.key, child: Text(c.value))],
-          onChanged: (v) => setState(() => _values[f.key] = v),
-        );
-      case FieldKind.toggle:
-        return SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(f.label),
-          value: _values[f.key] == true,
-          onChanged: (v) => setState(() => _values[f.key] = v),
-        );
-    }
-  }
+  Widget _field(FieldSpec f) => FieldSpecInput(
+        spec: f,
+        controller: _text[f.key],
+        value: _values[f.key],
+        onChanged: (v) => setState(() => _values[f.key] = v),
+      );
 
   @override
   Widget build(BuildContext context) {
