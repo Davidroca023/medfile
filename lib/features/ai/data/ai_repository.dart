@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import '../../../core/errors.dart';
 
 /// Lectura de documentos con IA (Fase 3.2). La IA es opcional por núcleo y está
 /// apagada por defecto; ver docs/cumplimiento-ia-y-datos.md.
@@ -21,7 +22,7 @@ class AiRepository {
               .call<Object?>(data))
           .data;
     } on FirebaseFunctionsException catch (e) {
-      throw AiException(e.message ?? 'No se pudo completar la operación.');
+      throw AiException(callableErrorMessage(e.code, e.message));
     }
   }
 

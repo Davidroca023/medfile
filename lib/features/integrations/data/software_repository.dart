@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../domain/software_access.dart';
+import '../../../core/errors.dart';
 
 /// Todo pasa por Cloud Functions: la app nunca lee proveedores, códigos ni tokens (D23).
 class SoftwareRepository {
@@ -15,7 +16,7 @@ class SoftwareRepository {
       return Map<String, dynamic>.from((r.data as Map?) ?? const {});
     } on FirebaseFunctionsException catch (e) {
       // Los mensajes del servidor están en español y no contienen datos médicos.
-      throw SoftwareException(e.message ?? 'No se pudo completar la operación.');
+      throw SoftwareException(callableErrorMessage(e.code, e.message));
     }
   }
 

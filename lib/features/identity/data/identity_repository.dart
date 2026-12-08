@@ -6,6 +6,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 import '../domain/admin_inbox.dart';
 import '../domain/identity_check.dart';
+import '../../../core/errors.dart';
 
 /// Verificación de identidad (D25). Las fotos se suben directo a Storage (las reglas solo dejan
 /// crear las tres de la propia cuenta); el resultado lo escribe siempre el servidor.
@@ -25,7 +26,7 @@ class IdentityRepository {
       return Map<String, dynamic>.from((r.data as Map?) ?? const {});
     } on FirebaseFunctionsException catch (e) {
       // Los mensajes del servidor están en español y no contienen datos personales.
-      throw IdentityException(e.message ?? 'No se pudo completar la operación.');
+      throw IdentityException(callableErrorMessage(e.code, e.message));
     }
   }
 

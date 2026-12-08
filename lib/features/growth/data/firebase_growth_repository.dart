@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../domain/growth.dart';
+import '../../../core/errors.dart';
 
 /// Medidas en persons/{pid}/observations (FHIR Observation): code, value, unit, date.
 class FirebaseGrowthRepository implements GrowthRepository {
@@ -62,9 +63,9 @@ class FirebaseGrowthRepository implements GrowthRepository {
     try {
       await batch.commit();
     } on FirebaseException catch (e) {
-      throw GrowthException(e.code == 'permission-denied'
-          ? 'No tienes permiso para registrar medidas de esta persona.'
-          : 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.');
+      throw GrowthException(dataErrorMessage(e.code,
+          permission: 'No tienes permiso para registrar medidas de esta persona.',
+          fallback: 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'));
     }
   }
 
@@ -72,8 +73,8 @@ class FirebaseGrowthRepository implements GrowthRepository {
   Future<void> delete(String personId, String id) async {
     try {
       await _col(personId).doc(id).delete();
-    } on FirebaseException {
-      throw const GrowthException('No se pudo eliminar la medida.');
+    } on FirebaseException catch (e) {
+      throw GrowthException(dataErrorMessage(e.code, fallback: 'No se pudo eliminar la medida.'));
     }
   }
 }

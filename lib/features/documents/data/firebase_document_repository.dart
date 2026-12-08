@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
+import '../../../core/errors.dart';
 
 /// Documentos en Firestore (persons/{pid}/documents) y archivos en Storage
 /// (persons/{pid}/documents/{docId}/{fileId}.{ext}), según la arquitectura §5 y §7.1.
@@ -95,9 +96,9 @@ class FirebaseDocumentRepository implements DocumentRepository {
         await _storage.ref(path).putData(file.bytes, SettableMetadata(contentType: file.mimeType));
       } on FirebaseException catch (e) {
         await ref.update({'status': DocumentStatus.error.name}).catchError((_) {});
-        throw DocumentException(e.code == 'unauthorized'
-            ? 'Storage rechazó el archivo (permiso del servidor). Avísale al administrador.'
-            : 'No se pudo subir el archivo. Revisa tu conexión e inténtalo de nuevo.');
+        throw DocumentException(dataErrorMessage(e.code,
+            permission: 'Storage rechazó el archivo (permiso del servidor). Avísale al administrador.',
+            fallback: 'No se pudo subir el archivo. Revisa tu conexión e inténtalo de nuevo.'));
       }
 
       // 3) Listo: la lista se actualiza en tiempo real.
@@ -116,9 +117,9 @@ class FirebaseDocumentRepository implements DocumentRepository {
       return ref.id;
     } on FirebaseException catch (e) {
       await ref.update({'status': DocumentStatus.error.name}).catchError((_) {});
-      throw DocumentException(e.code == 'permission-denied' || e.code == 'unauthorized'
-          ? 'No tienes permiso para agregar documentos a esta persona.'
-          : 'No se pudo subir el documento. Revisa tu conexión e inténtalo de nuevo.');
+      throw DocumentException(dataErrorMessage(e.code,
+          permission: 'No tienes permiso para agregar documentos a esta persona.',
+          fallback: 'No se pudo subir el documento. Revisa tu conexión e inténtalo de nuevo.'));
     }
   }
 
@@ -128,16 +129,16 @@ class FirebaseDocumentRepository implements DocumentRepository {
       final bytes = await _storage.ref(file.storagePath).getData(maxFileBytes);
       if (bytes == null) throw const DocumentException('El archivo está vacío.');
       return bytes;
-    } on FirebaseException {
-      throw const DocumentException('No se pudo abrir el archivo.');
+    } on FirebaseException catch (e) {
+      throw DocumentException(dataErrorMessage(e.code, fallback: 'No se pudo abrir el archivo.'));
     }
   }
 
   Future<void> _update(String personId, String documentId, Map<String, Object?> data) async {
     try {
       await _docs(personId).doc(documentId).update({...data, 'updatedAt': FieldValue.serverTimestamp()});
-    } on FirebaseException {
-      throw const DocumentException('No se pudo guardar el cambio.');
+    } on FirebaseException catch (e) {
+      throw DocumentException(dataErrorMessage(e.code, fallback: 'No se pudo guardar el cambio.'));
     }
   }
 
@@ -185,7 +186,7 @@ class FirebaseDocumentRepository implements DocumentRepository {
         await tmp.delete().catchError((_) => tmp);
       }
     } on FirebaseFunctionsException catch (e) {
-      throw DocumentException(e.message ?? 'No se pudo extraer el texto.');
+      throw DocumentException(callableErrorMessage(e.code, e.message, fallback: 'No se pudo extraer el texto.'));
     }
   }
 
@@ -195,8 +196,8 @@ class FirebaseDocumentRepository implements DocumentRepository {
       final bytes = await _storage.ref(textPath).getData(2 * 1024 * 1024);
       final json = jsonDecode(utf8.decode(bytes ?? Uint8List(0))) as Map<String, dynamic>;
       return (json['text'] as String?) ?? '';
-    } on FirebaseException {
-      throw const DocumentException('No se pudo leer el texto del documento.');
+    } on FirebaseException catch (e) {
+      throw DocumentException(dataErrorMessage(e.code, fallback: 'No se pudo leer el texto del documento.'));
     }
   }
 }
