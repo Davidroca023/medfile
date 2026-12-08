@@ -57,14 +57,14 @@ final people = <String, PersonSummary?>{
 ClinicalRecord rec(RecordType t, String id, Map<String, Object?> v) =>
     ClinicalRecord(id: id, type: t, values: v);
 
-List<Override> overrides({Map<String, List<MedicalDocument>> docs = const {}}) => [
+List<Override> overrides({Map<String, List<MedicalDocument>> docs = const {}, bool ai = false}) => [
   appInfoProvider.overrideWithValue(const AppInfo(flavor: Flavor.dev, firebaseProjectId: 'demo')),
   authStateProvider.overrideWith((ref) => Stream.value(const AuthUser(uid: 'u1'))),
   currentUidProvider.overrideWithValue('u1'),
   householdIdProvider.overrideWith((ref) => Stream.value('hogar-1')),
   householdMembersProvider.overrideWith((ref) => Stream.value(members)),
   householdNoticesProvider.overrideWith((ref) => Stream.value(const [])),
-  aiEnabledProvider.overrideWith((ref) => Stream.value(false)),
+  aiEnabledProvider.overrideWith((ref) => Stream.value(ai)),
   isAdminProvider.overrideWith((ref) => Stream.value(false)),
   personProvider.overrideWith((ref, pid) => Stream.value(people[pid])),
   personAccessProvider.overrideWith(
