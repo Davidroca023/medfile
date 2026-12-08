@@ -276,6 +276,21 @@ describe('identidad y verificación (D25)', () => {
     await assertFails(getDocs(collection(db(GUARDIAN), 'organizations')));
   });
 
+  test('el registro de acciones lo lee solo el administrador y nadie lo escribe desde un cliente', async () => {
+    await seedAdmin();
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'adminActions/a1'), {
+        actorUid: ADMIN, action: 'organization.status', targetType: 'organization', targetId: '900123456',
+        result: 'verified',
+      });
+    });
+    await assertSucceeds(getDocs(collection(db(ADMIN), 'adminActions')));
+    await assertFails(getDocs(collection(db(GUARDIAN), 'adminActions')));
+    await assertFails(getDoc(doc(db(OWNER), 'adminActions/a1')));
+    await assertFails(setDoc(doc(db(ADMIN), 'adminActions/a2'), { action: 'inventada' }));
+    await assertFails(updateDoc(doc(db(ADMIN), 'adminActions/a1'), { result: 'rejected' }));
+  });
+
   test('nadie se hace administrador desde la app; cada uno solo ve si lo es', async () => {
     await seedAdmin();
     await assertSucceeds(getDoc(doc(db(ADMIN), `admins/${ADMIN}`)));

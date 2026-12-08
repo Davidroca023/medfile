@@ -234,6 +234,27 @@ Todo en `lib/core/design/` (un solo import: `design.dart`). Guía de uso: `docs/
 - Pruebas: flujos de punta a punta con el router real y datos ficticios (`app_flows_test.dart`), la app con la IA
   apagada, y accesibilidad (nombre y 48 dp en lo tocable) en Salud, Acceso, Documentos y Por revisar.
 
+### Portal de administración "Bandeja de tareas" (Fase 5, D33)
+
+Aplicación web aparte (`lib/main_admin.dart`, carpeta `lib/admin/`) que comparte el código de la app
+(modelos, repositorios, reglas y funciones). No crea datos nuevos salvo el registro de acciones.
+
+- **Entrada:** inicio de sesión con Google (ventana emergente) y, además, `admins/{uid}`. Una cuenta que
+  no es administradora no ve nada; las reglas y las funciones vuelven a exigir `admins/{uid}` en cada lectura y acción.
+- **Bandeja:** junta lo que espera decisión: verificaciones de identidad (las más antiguas primero),
+  entidades y software en estado `pending`. Filtros por tipo. Cada tarea abre la misma revisión que ya existía en la app.
+- **Entidades / Software:** las listas de siempre, ahora en el portal.
+- **Registro:** `adminActions/{id}` con `{actorUid, action, targetType, targetId, result, at}`. Solo lo escriben
+  las funciones (`reviewIdentityCheck`, `upsertOrganization`, `setOrganizationStatus`, `setApiClientStatus`);
+  lo lee solo un administrador. Sin nombres, números de documento ni datos médicos.
+- **IA y costos:** espacio reservado; se llena en la Fase 6.4.
+- **Pantallas:** riel lateral desde 720 px y barra inferior en pantallas angostas.
+- **Publicación:** Firebase Hosting en un segundo sitio (pendiente de crear por el PO), con `noindex`.
+  App Check web (reCAPTCHA Enterprise) se activa solo si se compila con `APP_CHECK_WEB_KEY`.
+- Compilar: `flutter build web -t lib/main_admin.dart --dart-define=FLAVOR=dev`. Requiere antes registrar la
+  app web con `flutterfire configure`; sin eso el portal muestra cómo hacerlo en lugar de fallar.
+- El panel de Administración dentro de la app Android **se conserva** hasta que el PO apruebe el portal (5.5).
+
 ### Módulos que siguen independientes (D30)
 
 Se evaluó unificarlos con los registros clínicos genéricos (`RecordType`/`FieldSpec`) y se mantienen aparte
@@ -307,6 +328,7 @@ persons/{pid}                                   ← LA HISTORIA CLÍNICA VIVE AQ
 professionals/{id}          (no se usa: los médicos entran por su software, D22/D25)
 organizations/{nitBase}     name, nit, type: IPS|EPS|lab, status, verification   (solo administrador, D25)
 admins/{uid}                administradores de MedFile (se crean a mano en la consola)
+adminActions/{id}           registro de acciones del administrador (solo servidor escribe; lee un admin) (D33)
 identityChecks/{uid}        status: pending|approved|rejected|expired, level, reviewedAt, reviewedBy,
                             rejectReason; mientras está pendiente: requestId, fullName, identifier
                             (solo servidor; lo leen la propia cuenta y el administrador, D25)
@@ -626,6 +648,7 @@ ole: 'caregiver': ver, agregar y compartir). El cliente no puede escribir care. 
 | D30 | 2026-12-07 | **Fase 2, entregas 2.3–2.5: componentes compartidos** (`showAppDatePicker`, `showConfirmDialog`, `AsyncView`, `FieldSpecInput`, `RecordTile`, `ProposalCard`; ver §4) como base del Design System de la Fase 3, sin cambiar colores ni estilos. "Por revisar" muestra Confirmar, Corregir y Descartar en cada tarjeta: Confirmar hace lo mismo que antes "Guardar" sin cambios (laboratorio: `acceptLabResult` con los valores propuestos; resto: `ClinicalRepository.save` + `markAccepted`), Corregir abre el diálogo o formulario de siempre y Descartar marca `rejected`; el cliente no escribe nada nuevo. Crecimiento, síntomas y documentos siguen como módulos propios (§4). Pendiente Fase 3: `flutter_localizations` para que el calendario y los textos de Material salgan en español. | Menos código repetido y un solo lugar para el estilo y la accesibilidad; los módulos con lógica propia no se fuerzan a un molde genérico. |
 | D31 | 2026-12-07 | **Design System MyHealth (Fase 3)**, aprobado por el PO: tokens, tema Material 3 claro y oscuro (sigue al teléfono) y componentes en `lib/core/design/` (ver §4). Identidad Lazo: cobalto #3046D8 primario, menta (oscurecida a #0B7A6B para texto, la de marca no llega a AA), coral #FF7A59 como acento siempre con texto en tinta, tinta #121735 para texto y fondo #F6F7FB. Plus Jakarta Sans empaquetada (sin descargas) e iconos Material Symbols Outlined (paquete `material_symbols_icons`, aprobado). Español de Colombia con las traducciones de Material que trae `material_ui` (sin paquete nuevo). Cada persona del núcleo tiene un color de avatar por posición (cobalto, menta, coral, violeta, pizarra), como el prototipo. La barra inferior sigue el prototipo (el "+" en una columna fija) para que las etiquetas quepan en 360 dp. Accesibilidad desde el componente: contraste AA probado, 48 dp, `Semantics` y texto grande. Las pantallas no cambian de estructura (eso es la Fase 4); el PDF exportado conserva su paleta de impresión y el QR va siempre sobre blanco. | Un solo lugar para el estilo: cambiar un color o tamaño se hace una vez, y la guarda de pruebas evita volver a escribirlos a mano. |
 | D32 | 2026-12-08 | **Nueva navegación (Fase 4)**, aprobada por el PO: barra inferior Inicio, Salud, +, Documentos y Por revisar; una vista de Salud por persona y una página de Acceso (ver §4). Documentos y Por revisar de toda la familia combinan las lecturas por persona que la cuenta ya tiene (sin cambios de modelo ni de reglas). Las rutas de detalle `/persona/:pid/...` se conservan, al nivel superior para abrirse encima de la barra; `/salud` solo redirige. Formularios y listas usan los componentes del diseño (campo de fecha común `AppDateField`). El nombre visible sigue siendo MedFile hasta la revisión de marca. "Próximas vacunas" queda fuera porque no hay un dato que lo respalde. | La familia ve lo urgente primero y cada persona en una sola vista, sin perder ninguna función ni dirección de antes. |
+| D33 | 2026-12-08 | **Portal web de administración (Fase 5.1–5.3)**, según el plan aprobado por el PO: app web Flutter aparte (`lib/main_admin.dart`) que reutiliza repositorios y funciones; acceso con Google + `admins/{uid}`; bandeja única de pendientes (identidad, entidades, software); registro `adminActions` escrito solo por las funciones, sin datos personales ni médicos. El panel en la app Android se mantiene hasta aprobar el portal. | El administrador trabaja en pantalla grande con todo lo pendiente en un lugar y queda constancia de cada decisión. |
 
 ---
 

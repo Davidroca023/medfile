@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
+import '../domain/admin_inbox.dart';
 import '../domain/identity_check.dart';
 
 /// Verificación de identidad (D25). Las fotos se suben directo a Storage (las reglas solo dejan
@@ -138,4 +139,25 @@ class IdentityRepository {
 
   Future<void> setApiClientStatus(String clientId, String status) =>
       _call('setApiClientStatus', {'clientId': clientId, 'status': status});
+
+  /// Registro de acciones del administrador, lo más reciente primero (Fase 5.3).
+  Stream<List<AdminActionEntry>> watchAdminActions({int limit = 100}) => _db
+      .collection('adminActions')
+      .orderBy('at', descending: true)
+      .limit(limit)
+      .snapshots()
+      .map(
+        (s) => [
+          for (final d in s.docs)
+            AdminActionEntry(
+              id: d.id,
+              actorUid: (d.data()['actorUid'] as String?) ?? '',
+              action: (d.data()['action'] as String?) ?? '',
+              targetType: (d.data()['targetType'] as String?) ?? '',
+              targetId: (d.data()['targetId'] as String?) ?? '',
+              result: d.data()['result'] as String?,
+              at: (d.data()['at'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0),
+            ),
+        ],
+      );
 }
