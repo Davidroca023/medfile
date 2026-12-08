@@ -13,9 +13,12 @@ import '../../../core/design/components/record_tile.dart';
 
 /// Documentos de una persona: búsqueda, filtro por categoría y papelera (paso 1.4).
 class DocumentsPage extends ConsumerStatefulWidget {
-  const DocumentsPage({super.key, required this.personId});
+  const DocumentsPage({super.key, required this.personId, this.initialTrash = false});
 
   final String personId;
+
+  /// Abre directamente la papelera (desde Documentos de la familia, Fase 4.4).
+  final bool initialTrash;
 
   @override
   ConsumerState<DocumentsPage> createState() => _DocumentsPageState();
@@ -24,27 +27,30 @@ class DocumentsPage extends ConsumerStatefulWidget {
 class _DocumentsPageState extends ConsumerState<DocumentsPage> {
   String _query = '';
   String? _category;
-  bool _trash = false;
+  late bool _trash = widget.initialTrash;
 
   void _add() {
     showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          for (final (source, icon, label) in [
-            (FileSource.camera, Symbols.photo_camera, 'Tomar foto'),
-            (FileSource.gallery, Symbols.photo_library, 'Elegir de la galería'),
-            (FileSource.pdf, Symbols.picture_as_pdf, 'Elegir un PDF'),
-          ])
-            ListTile(
-              leading: Icon(icon),
-              title: Text(label),
-              onTap: () {
-                Navigator.pop(ctx);
-                context.push('/persona/${widget.personId}/documentos/nuevo?fuente=${source.name}');
-              },
-            ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (source, icon, label) in [
+              (FileSource.camera, Symbols.photo_camera, 'Tomar foto'),
+              (FileSource.gallery, Symbols.photo_library, 'Elegir de la galería'),
+              (FileSource.pdf, Symbols.picture_as_pdf, 'Elegir un PDF'),
+            ])
+              ListTile(
+                leading: Icon(icon),
+                title: Text(label),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.push('/persona/${widget.personId}/documentos/nuevo?fuente=${source.name}');
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -128,11 +134,13 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
                 final list = filterDocuments(all, category: _category, query: _query, trash: _trash);
                 if (list.isEmpty) {
                   return Center(
-                    child: Text(_trash
-                        ? 'La papelera está vacía.'
-                        : all.isEmpty
-                            ? 'Aún no hay documentos. Pulsa "Agregar".'
-                            : 'Ningún documento coincide con la búsqueda.'),
+                    child: Text(
+                      _trash
+                          ? 'La papelera está vacía.'
+                          : all.isEmpty
+                          ? 'Aún no hay documentos. Pulsa "Agregar".'
+                          : 'Ningún documento coincide con la búsqueda.',
+                    ),
                   );
                 }
                 return ListView.builder(

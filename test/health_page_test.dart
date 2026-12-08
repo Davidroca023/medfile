@@ -12,6 +12,7 @@ import 'package:medfile/features/auth/domain/auth_user.dart';
 import 'package:medfile/features/auth/presentation/auth_providers.dart';
 import 'package:medfile/features/clinical/domain/clinical_record.dart';
 import 'package:medfile/features/clinical/presentation/clinical_providers.dart';
+import 'package:medfile/features/documents/domain/medical_document.dart';
 import 'package:medfile/features/documents/presentation/documents_providers.dart';
 import 'package:medfile/features/growth/domain/growth.dart';
 import 'package:medfile/features/growth/presentation/growth_providers.dart';
@@ -56,7 +57,7 @@ final people = <String, PersonSummary?>{
 ClinicalRecord rec(RecordType t, String id, Map<String, Object?> v) =>
     ClinicalRecord(id: id, type: t, values: v);
 
-List<Override> overrides() => [
+List<Override> overrides({Map<String, List<MedicalDocument>> docs = const {}}) => [
   appInfoProvider.overrideWithValue(const AppInfo(flavor: Flavor.dev, firebaseProjectId: 'demo')),
   authStateProvider.overrideWith((ref) => Stream.value(const AuthUser(uid: 'u1'))),
   currentUidProvider.overrideWithValue('u1'),
@@ -117,7 +118,7 @@ List<Override> overrides() => [
   ),
   labSeriesProvider.overrideWith((ref, pid) => Stream.value(const <LabSeries>[])),
   symptomsProvider.overrideWith((ref, pid) => Stream.value(const [])),
-  documentsProvider.overrideWith((ref, pid) => Stream.value(const [])),
+  documentsProvider.overrideWith((ref, pid) => Stream.value(docs[pid] ?? const <MedicalDocument>[])),
 ];
 
 Future<void> pump(WidgetTester tester, Widget child) async {

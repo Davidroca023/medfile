@@ -7,7 +7,8 @@ import 'design/gallery_page.dart';
 import 'flavor.dart';
 import '../features/ai/presentation/review_page.dart';
 import '../features/shell/presentation/app_shell.dart';
-import '../features/shell/presentation/person_picker_page.dart';
+import '../features/ai/presentation/family_review_page.dart';
+import '../features/documents/presentation/family_documents_page.dart';
 import '../features/shell/presentation/shell_providers.dart';
 import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/sign_in_page.dart';
@@ -217,7 +218,8 @@ List<RouteBase> _personDetailRoutes() => [
   ),
   GoRoute(
     path: '/persona/:pid/documentos',
-    builder: (_, s) => DocumentsPage(personId: _pid(s)),
+    builder: (_, s) =>
+        DocumentsPage(personId: _pid(s), initialTrash: s.uri.queryParameters['papelera'] == '1'),
     routes: [
       GoRoute(
         path: 'nuevo',
@@ -263,28 +265,10 @@ List<RouteBase> _shellRoutes(bool showGallery) => [
         ],
       ),
       StatefulShellBranch(
-        routes: [
-          GoRoute(
-            path: Routes.documents,
-            builder: (_, _) => PersonPickerPage(
-              title: 'Documentos',
-              subtitle: 'Elige de quién quieres ver los documentos.',
-              pathFor: (pid) => '/persona/$pid/documentos',
-            ),
-          ),
-        ],
+        routes: [GoRoute(path: Routes.documents, builder: (_, _) => const FamilyDocumentsPage())],
       ),
       StatefulShellBranch(
-        routes: [
-          GoRoute(
-            path: Routes.review,
-            builder: (_, _) => PersonPickerPage(
-              title: 'Por revisar',
-              subtitle: 'Elige de quién quieres revisar lo que propuso la IA o lo importado.',
-              pathFor: (pid) => '/persona/$pid/por-revisar',
-            ),
-          ),
-        ],
+        routes: [GoRoute(path: Routes.review, builder: (_, _) => const FamilyReviewPage())],
       ),
     ],
   ),

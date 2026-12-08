@@ -7,6 +7,7 @@ import '../../../core/design/design.dart';
 import '../../household/presentation/household_providers.dart';
 import '../../identity/presentation/identity_providers.dart';
 import 'add_sheet.dart';
+import 'family_providers.dart';
 import 'shell_providers.dart';
 
 /// Entrada de la pestaña Salud (`/salud`): lleva a la última persona vista, a tu historia o a la
@@ -54,11 +55,15 @@ class AppShell extends ConsumerWidget {
         onSelected: (i) => _select(context, ref, i),
         onAdd: () => showAddSheet(context, personId: personId ?? ref.read(lastPersonIdProvider)),
         addLabel: 'Registrar',
-        destinations: const [
-          AppNavDestination(icon: Symbols.home, label: 'Inicio'),
-          AppNavDestination(icon: Symbols.favorite, label: 'Salud'),
-          AppNavDestination(icon: Symbols.folder, label: 'Documentos'),
-          AppNavDestination(icon: Symbols.fact_check, label: 'Por revisar'),
+        destinations: [
+          const AppNavDestination(icon: Symbols.home, label: 'Inicio'),
+          const AppNavDestination(icon: Symbols.favorite, label: 'Salud'),
+          const AppNavDestination(icon: Symbols.folder, label: 'Documentos'),
+          AppNavDestination(
+            icon: Symbols.fact_check,
+            label: 'Por revisar',
+            badgeCount: ref.watch(familyPendingCountProvider),
+          ),
         ],
       ),
     );
