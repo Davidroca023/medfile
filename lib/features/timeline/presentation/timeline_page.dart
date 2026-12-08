@@ -90,7 +90,7 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
             height: 56,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: AppSpacing.xs),
               children: [
                 for (final k in TimelineKind.values)
                   Padding(

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/design/design.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../auth/presentation/auth_providers.dart';
@@ -49,7 +50,8 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
 
   Future<void> _pick() async {
     try {
-      final f = await ref.read(appLockProvider.notifier)
+      final f = await ref
+          .read(appLockProvider.notifier)
           .withoutAutoLock(() => pickDocumentFile(widget.source));
       if (!mounted) return;
       if (f == null && _file == null) {
@@ -63,12 +65,15 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
   }
 
   Future<void> _pickDate() async {
-    final d = await showAppDatePicker(context, initialDate: _examDate, helpText: 'Fecha del examen o documento');
+    final d = await showAppDatePicker(
+      context,
+      initialDate: _examDate,
+      helpText: 'Fecha del examen o documento',
+    );
     if (d != null) setState(() => _examDate = d);
   }
 
-  bool get _valid =>
-      _file != null && _title.text.trim().isNotEmpty && _examDate != null && _category != null;
+  bool get _valid => _file != null && _title.text.trim().isNotEmpty && _examDate != null && _category != null;
 
   Future<void> _save() async {
     setState(() {
@@ -91,9 +96,9 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
       );
       // Texto para buscar por contenido (Fase 3.1), en segundo plano: si falla,
       // el documento ya quedó guardado y se puede reintentar desde el visor.
-      unawaited(repo
-          .extractText(personId: widget.personId, documentId: docId, file: file)
-          .catchError((Object _) {}));
+      unawaited(
+        repo.extractText(personId: widget.personId, documentId: docId, file: file).catchError((Object _) {}),
+      );
       if (mounted) context.pop();
     } on DocumentException catch (e) {
       _error = e.message;
@@ -117,7 +122,11 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
                 height: 180,
                 child: file.mimeType == 'application/pdf'
                     ? const Center(child: Icon(Symbols.picture_as_pdf, size: 96))
-                    : Image.memory(file.bytes, fit: BoxFit.contain),
+                    : Image.memory(
+                        file.bytes,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Vista previa del documento',
+                      ),
               )
             else
               const SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
@@ -163,10 +172,7 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
             ],
             const SizedBox(height: 16),
             AppTextField(label: 'Institución (opcional)', controller: _institution, maxLength: 120),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              InlineError(_error!),
-            ],
+            if (_error != null) ...[const SizedBox(height: 8), InlineError(_error!)],
             const SizedBox(height: 16),
             AppButton(
               label: 'Guardar',

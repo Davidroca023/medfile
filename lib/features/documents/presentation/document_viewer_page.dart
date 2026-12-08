@@ -55,9 +55,9 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
       context,
       title: 'Leer con IA',
       message: sensitive
-            ? 'Este documento es SENSIBLE (${d.categoryInfo.label}). Normalmente no se envía a la IA. '
+          ? 'Este documento es SENSIBLE (${d.categoryInfo.label}). Normalmente no se envía a la IA. '
                 '¿Quieres enviar su texto, sin datos de identificación, de todas formas?'
-            : 'Se enviará el texto de este documento, sin nombres ni datos de identificación, para '
+          : 'Se enviará el texto de este documento, sin nombres ni datos de identificación, para '
                 'proponer resultados, diagnósticos, medicamentos, alergias y vacunas. Tú revisarás todo antes de guardarlo.',
       confirmLabel: sensitive ? 'Enviar igualmente' : 'Leer',
     );
@@ -65,13 +65,18 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _readingAi = true);
     try {
-      final n = await ref.read(aiRepositoryProvider)
+      final n = await ref
+          .read(aiRepositoryProvider)
           .extract(personId: widget.personId, documentId: d.id, allowSensitive: sensitive);
-      messenger.showSnackBar(SnackBar(
-        content: Text(n == 0
-            ? 'La IA no encontró datos para proponer en este documento.'
-            : 'La IA propuso $n dato(s). Quedan "sin verificar" hasta que los revises.'),
-      ));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            n == 0
+                ? 'La IA no encontró datos para proponer en este documento.'
+                : 'La IA propuso $n dato(s). Quedan "sin verificar" hasta que los revises.',
+          ),
+        ),
+      );
     } on AiException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
@@ -97,7 +102,9 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
             extension: file.isPdf ? 'pdf' : (file.mimeType == 'image/png' ? 'png' : 'jpg'),
           ),
         );
-        messenger.showSnackBar(const SnackBar(content: Text('Texto extraído. Ya puedes buscar por su contenido.')));
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Texto extraído. Ya puedes buscar por su contenido.')),
+        );
         return;
       }
       final text = await repo.readText(d.textPath!);
@@ -144,7 +151,8 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
     controller.dispose();
     if (title == null) return;
     try {
-      await ref.read(documentRepositoryProvider)
+      await ref
+          .read(documentRepositoryProvider)
           .rename(personId: widget.personId, documentId: d.id, title: title);
     } on DocumentException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
@@ -175,7 +183,9 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
     if (d == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: Center(child: docs == null ? const CircularProgressIndicator() : const Text('Documento no encontrado.')),
+        body: Center(
+          child: docs == null ? const CircularProgressIndicator() : const Text('Documento no encontrado.'),
+        ),
       );
     }
     final file = d.files.isEmpty ? null : d.files.first;
@@ -201,21 +211,28 @@ class _DocumentViewerPageState extends ConsumerState<DocumentViewerPage> {
               onPressed: _readingAi ? null : () => _readWithAi(d),
             ),
           IconButton(tooltip: 'Renombrar', icon: const Icon(Symbols.edit), onPressed: () => _rename(d)),
-          IconButton(tooltip: 'Enviar a la papelera', icon: const Icon(Symbols.delete_outline), onPressed: () => _trash(d)),
+          IconButton(
+            tooltip: 'Enviar a la papelera',
+            icon: const Icon(Symbols.delete_outline),
+            onPressed: () => _trash(d),
+          ),
         ],
       ),
       body: file == null
           ? const Center(child: Text('Este documento no tiene archivo.'))
           : file.isPdf
-              ? PdfViewPinch(controller: _pdf!)
-              : FutureBuilder<Uint8List>(
-                  future: _bytes,
-                  builder: (_, snap) {
-                    if (snap.hasError) return const Center(child: Text('No se pudo abrir el archivo.'));
-                    if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-                    return InteractiveViewer(maxScale: 6, child: Center(child: Image.memory(snap.data!)));
-                  },
-                ),
+          ? PdfViewPinch(controller: _pdf!)
+          : FutureBuilder<Uint8List>(
+              future: _bytes,
+              builder: (_, snap) {
+                if (snap.hasError) return const Center(child: Text('No se pudo abrir el archivo.'));
+                if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+                return InteractiveViewer(
+                  maxScale: 6,
+                  child: Center(child: Image.memory(snap.data!, semanticLabel: 'Imagen del documento')),
+                );
+              },
+            ),
     );
   }
 }

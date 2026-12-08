@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_info.dart';
 import '../../../core/design/design.dart';
-import '../../../core/flavor.dart';
 import '../../../core/router.dart';
 import '../../ai/presentation/review_page.dart';
 import '../../clinical/domain/clinical_record.dart';
@@ -84,14 +83,6 @@ class HomePanel extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
                 child: PersonPanelCard(member: m, colorIndex: i, invitation: invitations[m.personId]),
-              ),
-            if (info.flavor == Flavor.dev)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.screen),
-                child: Text(
-                  'Ambiente: ${info.flavor.name} · Firebase: ${info.firebaseProjectId}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
               ),
           ],
         ),

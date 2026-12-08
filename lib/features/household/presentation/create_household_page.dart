@@ -95,16 +95,16 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
             Text('Tu núcleo agrupa a las personas cuya historia clínica gestionas.',
                 style: Theme.of(context).textTheme.bodyLarge),
             const SizedBox(height: 24),
-            TextField(
+            AppTextField(
+              label: 'Nombre del núcleo',
+              hint: 'p. ej. Familia Prueba',
+              required: true,
               controller: _householdName,
-              decoration: const InputDecoration(
-                labelText: 'Nombre del núcleo (p. ej. Familia Prueba)',
-              ),
               maxLength: 80,
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 16),
-            Text('Tus datos', style: Theme.of(context).textTheme.titleMedium),
+            Semantics(header: true, child: Text('Tus datos', style: Theme.of(context).textTheme.titleMedium)),
             const SizedBox(height: 8),
             PersonFormFields(
               nameLabel: 'Tu nombre completo',

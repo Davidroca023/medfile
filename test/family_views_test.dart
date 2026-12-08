@@ -5,6 +5,8 @@ import 'package:medfile/core/design/design.dart';
 import 'package:medfile/features/ai/presentation/family_review_page.dart';
 import 'package:medfile/features/documents/domain/medical_document.dart';
 import 'package:medfile/features/documents/presentation/family_documents_page.dart';
+import 'package:medfile/features/health/presentation/health_page.dart';
+import 'package:medfile/features/household/presentation/person_access_page.dart';
 
 import 'health_page_test.dart' as h;
 
@@ -93,5 +95,22 @@ void main() {
     // Ana no tiene pendientes: no aparece su grupo.
     expect(find.text('Ana Pérez'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  group('TalkBack (Fase 4.6): lo tocable tiene nombre y mide al menos 48 dp', () {
+    for (final (name, page) in [
+      ('Salud', const HealthPage(personId: 'p-lucia')),
+      ('Acceso', const PersonAccessPage(personId: 'p-ana')),
+      ('Documentos', const FamilyDocumentsPage()),
+      ('Por revisar', const FamilyReviewPage()),
+    ]) {
+      testWidgets(name, (tester) async {
+        final handle = tester.ensureSemantics();
+        await pump(tester, page);
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        handle.dispose();
+      });
+    }
   });
 }

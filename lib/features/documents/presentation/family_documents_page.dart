@@ -75,7 +75,7 @@ class _FamilyDocumentsPageState extends ConsumerState<FamilyDocumentsPage> {
               height: 56,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
@@ -110,7 +110,7 @@ class _FamilyDocumentsPageState extends ConsumerState<FamilyDocumentsPage> {
             height: 56,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),

@@ -101,7 +101,7 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
             height: 56,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: AppSpacing.xs),
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),

@@ -184,7 +184,7 @@ class _PhotoState extends State<_Photo> {
       }
       final bytes = snap.data;
       if (bytes == null) return const Text('No se pudo cargar la foto.');
-      return InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain));
+      return InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain, semanticLabel: 'Foto para revisión'));
     },
   );
 }
