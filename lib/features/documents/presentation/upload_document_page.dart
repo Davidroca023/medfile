@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design/design.dart';
+
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../auth/presentation/auth_providers.dart';
@@ -10,8 +13,6 @@ import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
 import 'file_source.dart';
-import '../../../core/design/components/app_date_picker.dart';
-import '../../../core/design/components/inline_error.dart';
 
 /// Elige el archivo (cámara, galería o PDF) y completa título, fecha, categoría e institución.
 class UploadDocumentPage extends ConsumerStatefulWidget {
@@ -49,7 +50,8 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
 
   Future<void> _pick() async {
     try {
-      final f = await ref.read(appLockProvider.notifier)
+      final f = await ref
+          .read(appLockProvider.notifier)
           .withoutAutoLock(() => pickDocumentFile(widget.source));
       if (!mounted) return;
       if (f == null && _file == null) {
@@ -63,12 +65,15 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
   }
 
   Future<void> _pickDate() async {
-    final d = await showAppDatePicker(context, initialDate: _examDate, helpText: 'Fecha del examen o documento');
+    final d = await showAppDatePicker(
+      context,
+      initialDate: _examDate,
+      helpText: 'Fecha del examen o documento',
+    );
     if (d != null) setState(() => _examDate = d);
   }
 
-  bool get _valid =>
-      _file != null && _title.text.trim().isNotEmpty && _examDate != null && _category != null;
+  bool get _valid => _file != null && _title.text.trim().isNotEmpty && _examDate != null && _category != null;
 
   Future<void> _save() async {
     setState(() {
@@ -91,9 +96,9 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
       );
       // Texto para buscar por contenido (Fase 3.1), en segundo plano: si falla,
       // el documento ya quedó guardado y se puede reintentar desde el visor.
-      unawaited(repo
-          .extractText(personId: widget.personId, documentId: docId, file: file)
-          .catchError((Object _) {}));
+      unawaited(
+        repo.extractText(personId: widget.personId, documentId: docId, file: file).catchError((Object _) {}),
+      );
       if (mounted) context.pop();
     } on DocumentException catch (e) {
       _error = e.message;
@@ -117,32 +122,31 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
                 height: 180,
                 child: file.mimeType == 'application/pdf'
                     ? const Center(child: Icon(Symbols.picture_as_pdf, size: 96))
-                    : Image.memory(file.bytes, fit: BoxFit.contain),
+                    : Image.memory(
+                        file.bytes,
+                        fit: BoxFit.contain,
+                        semanticLabel: 'Vista previa del documento',
+                      ),
               )
             else
               const SizedBox(height: 180, child: Center(child: CircularProgressIndicator())),
             const SizedBox(height: 8),
             TextButton(onPressed: _busy ? null : _pick, child: const Text('Cambiar archivo')),
             const SizedBox(height: 16),
-            TextField(
+            AppTextField(
+              label: 'Título',
+              required: true,
               controller: _title,
-              decoration: const InputDecoration(labelText: 'Título', border: OutlineInputBorder()),
               maxLength: 120,
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Symbols.event),
-              label: Text(_examDate == null
-                  ? 'Fecha del examen'
-                  : 'Fecha: ${_examDate!.day}/${_examDate!.month}/${_examDate!.year}'),
-            ),
+            AppDateField(label: 'Fecha del examen', value: _examDate, required: true, onPick: _pickDate),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Categoría', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'Categoría'),
               items: [
                 for (final c in documentCatalog)
                   DropdownMenuItem(
@@ -161,30 +165,20 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
                 key: ValueKey(category.id),
                 initialValue: _subtype,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Tipo (opcional)', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'Tipo (opcional)'),
                 items: [for (final s in category.subtypes) DropdownMenuItem(value: s, child: Text(s))],
                 onChanged: (v) => setState(() => _subtype = v),
               ),
             ],
             const SizedBox(height: 16),
-            TextField(
-              controller: _institution,
-              decoration: const InputDecoration(
-                labelText: 'Institución (opcional)',
-                border: OutlineInputBorder(),
-              ),
-              maxLength: 120,
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              InlineError(_error!),
-            ],
+            AppTextField(label: 'Institución (opcional)', controller: _institution, maxLength: 120),
+            if (_error != null) ...[const SizedBox(height: 8), InlineError(_error!)],
             const SizedBox(height: 16),
-            FilledButton(
+            AppButton(
+              label: 'Guardar',
+              busy: _busy,
+              expand: true,
               onPressed: _valid && !_busy ? _save : null,
-              child: _busy
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Guardar'),
             ),
           ],
         ),

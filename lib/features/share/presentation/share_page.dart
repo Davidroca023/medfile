@@ -229,7 +229,6 @@ class _NewLinkSheetState extends State<_NewLinkSheet> {
               decoration: const InputDecoration(
                 labelText: 'PIN (opcional, 4 a 8 números)',
                 helperText: 'Díselo al médico en persona, no lo envíes junto con el enlace.',
-                border: OutlineInputBorder(),
               ),
             ),
             if (_error != null) InlineError(_error!),

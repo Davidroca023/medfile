@@ -5,7 +5,9 @@ import 'package:material_symbols_icons/symbols.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../data/account_repository.dart';
 import 'my_data_export.dart';
-import '../../../core/design/components/confirm_dialog.dart';
+import '../../../core/app_info.dart';
+import '../../../core/design/design.dart';
+import '../../../core/flavor.dart';
 
 final accountRepositoryProvider = Provider<AccountRepository>((ref) => AccountRepository());
 
@@ -85,6 +87,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final busy = _progress != null;
+    final info = ref.watch(appInfoProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Mis datos y cuenta')),
       body: ListView(children: [
@@ -97,19 +100,29 @@ class _AccountPageState extends ConsumerState<AccountPage> {
           const LinearProgressIndicator(),
           Padding(padding: const EdgeInsets.all(16), child: Text(_progress!)),
         ],
+        const SectionHeader(title: 'Tus datos'),
         ListTile(
           leading: const Icon(Symbols.download),
           title: const Text('Descargar mis datos'),
           subtitle: const Text('Un .zip con tus historias, documentos y notas de voz'),
           onTap: busy ? null : _download,
         ),
-        const Divider(),
+        const SectionHeader(title: 'Tu cuenta'),
         ListTile(
           leading: Icon(Symbols.delete_forever, color: Theme.of(context).colorScheme.error),
           title: Text('Eliminar mi cuenta', style: TextStyle(color: Theme.of(context).colorScheme.error)),
           subtitle: const Text('Borra tu historia y tu cuenta de inmediato. No se puede deshacer.'),
           onTap: busy ? null : _delete,
         ),
+        // Solo en desarrollo: a qué proyecto de Firebase apunta la app (antes estaba en Inicio).
+        if (info.flavor == Flavor.dev)
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.screen),
+            child: Text(
+              'Ambiente: ${info.flavor.name} · Firebase: ${info.firebaseProjectId}',
+              style: text.bodySmall,
+            ),
+          ),
       ]),
     );
   }
@@ -170,7 +183,7 @@ class _DeleteConfirmPageState extends State<_DeleteConfirmPage> {
         TextField(
           controller: _word,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(labelText: 'Escribe ELIMINAR para confirmar', border: OutlineInputBorder()),
+          decoration: const InputDecoration(labelText: 'Escribe ELIMINAR para confirmar'),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 16),

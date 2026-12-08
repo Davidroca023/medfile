@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/design.dart';
+
 import '../domain/household.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
-import '../../../core/design/components/inline_error.dart';
 
 /// Agrega un menor al núcleo (los adultos se invitan, paso 1.2c).
 class AddPersonPage extends ConsumerStatefulWidget {
@@ -59,11 +60,11 @@ class _AddPersonPageState extends ConsumerState<AddPersonPage> {
               InlineError(_error!),
             ],
             const SizedBox(height: 24),
-            FilledButton(
+            AppButton(
+              label: 'Agregar',
+              busy: _busy,
+              expand: true,
               onPressed: _person != null && !_busy ? _submit : null,
-              child: _busy
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Agregar'),
             ),
           ],
         ),

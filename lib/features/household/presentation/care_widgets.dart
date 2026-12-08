@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design/design.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../auth/presentation/auth_providers.dart';
@@ -10,8 +12,6 @@ import '../../documents/presentation/file_source.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
-import '../../../core/design/components/confirm_dialog.dart';
-import '../../../core/design/components/inline_error.dart';
 
 String _fmt(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
@@ -241,11 +241,11 @@ class _AddCaredAdultPageState extends ConsumerState<AddCaredAdultPage> {
               InlineError(_error!),
             ],
             const SizedBox(height: 24),
-            FilledButton(
+            AppButton(
+              label: 'Agregar y subir respaldo',
+              busy: _busy,
+              expand: true,
               onPressed: _person != null && _basis != null && !_busy ? _submit : null,
-              child: _busy
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Agregar y subir respaldo'),
             ),
           ],
         ),

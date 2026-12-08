@@ -2,8 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../core/design/design.dart';
+
 import 'auth_providers.dart';
-import '../../../core/design/components/inline_error.dart';
 
 /// Pantalla de bloqueo: pide huella/rostro/PIN al aparecer.
 class UnlockPage extends ConsumerStatefulWidget {
@@ -52,7 +53,7 @@ class _UnlockPageState extends ConsumerState<UnlockPage> {
                 Icon(Symbols.lock_outline,
                     size: 72, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(height: 16),
-                Text('MedFile está bloqueado', style: textTheme.headlineSmall),
+                Semantics(header: true, child: Text('MedFile está bloqueado', style: textTheme.headlineSmall)),
                 const SizedBox(height: 8),
                 Text('Usa tu huella o el bloqueo del teléfono para continuar.',
                     textAlign: TextAlign.center, style: textTheme.bodyLarge),
@@ -61,10 +62,12 @@ class _UnlockPageState extends ConsumerState<UnlockPage> {
                   const InlineError('No se pudo verificar. Inténtalo de nuevo.'),
                 ],
                 const SizedBox(height: 32),
-                FilledButton.icon(
+                AppButton(
+                  label: 'Desbloquear',
+                  icon: Symbols.fingerprint,
+                  busy: _busy,
+                  expand: true,
                   onPressed: _busy ? null : _unlock,
-                  icon: const Icon(Symbols.fingerprint),
-                  label: const Text('Desbloquear'),
                 ),
               ],
             ),

@@ -1,17 +1,14 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design/design.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../household/domain/household.dart';
 import '../../household/presentation/household_providers.dart';
 import '../domain/growth.dart';
 import 'growth_providers.dart';
-import '../../../core/design/components/app_date_picker.dart';
-import '../../../core/design/components/confirm_dialog.dart';
-import '../../../core/design/components/async_view.dart';
-import '../../../core/design/tokens.dart';
-import '../../../core/design/components/inline_error.dart';
 
 /// Crecimiento de una persona: curvas de la OMS y sus medidas (Fase 2.2).
 class GrowthPage extends ConsumerWidget {
@@ -35,11 +32,7 @@ class GrowthPage extends ConsumerWidget {
           ),
         ),
         floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            builder: (_) => _AddMeasurementSheet(personId: personId),
-          ),
+          onPressed: () => showAddMeasurementSheet(context, personId),
           icon: const Icon(Symbols.add),
           label: const Text('Agregar medida'),
         ),
@@ -111,7 +104,7 @@ class _IndicatorView extends ConsumerWidget {
             height: 300,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 16, 24, 8),
-              child: _GrowthChart(table: table, birth: birth, measurements: measurements, indicator: indicator),
+              child: GrowthChart(table: table, birth: birth, measurements: measurements, indicator: indicator),
             ),
           ),
         if (sex != null && birth != null)
@@ -172,8 +165,9 @@ String _ageLabel(double months) {
   return mo == 0 ? '$y años' : '$y a $mo m';
 }
 
-class _GrowthChart extends StatelessWidget {
-  const _GrowthChart({required this.table, required this.birth, required this.measurements, required this.indicator});
+/// Curvas de la OMS con las medidas de la persona (también en la vista de Salud, Fase 4.3).
+class GrowthChart extends StatelessWidget {
+  const GrowthChart({super.key, required this.table, required this.birth, required this.measurements, required this.indicator});
 
   final LmsTable table;
   final DateTime birth;
@@ -256,6 +250,13 @@ class _GrowthChart extends StatelessWidget {
   }
 }
 
+/// Abre el formulario de medidas (también desde el botón + de la barra, Fase 4).
+Future<void> showAddMeasurementSheet(BuildContext context, String personId) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _AddMeasurementSheet(personId: personId),
+    );
+
 /// Formulario para registrar medidas de una misma fecha.
 class _AddMeasurementSheet extends ConsumerStatefulWidget {
   const _AddMeasurementSheet({required this.personId});
@@ -317,10 +318,10 @@ class _AddMeasurementSheetState extends ConsumerState<_AddMeasurementSheet> {
           const SizedBox(height: 8),
           const Text('Llena solo las medidas que tomaste ese día.'),
           const SizedBox(height: 16),
-          OutlinedButton.icon(
-            icon: const Icon(Symbols.event),
-            label: Text('Fecha: ${_date.day}/${_date.month}/${_date.year}'),
-            onPressed: () async {
+          AppDateField(
+            label: 'Fecha',
+            value: _date,
+            onPick: () async {
               final d = await showAppDatePicker(context, initialDate: _date, yearsBack: 20);
               if (d != null) setState(() => _date = d);
             },
@@ -332,7 +333,6 @@ class _AddMeasurementSheetState extends ConsumerState<_AddMeasurementSheet> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: '${i.label} (${i.unit})',
-                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -340,11 +340,11 @@ class _AddMeasurementSheetState extends ConsumerState<_AddMeasurementSheet> {
           if (_error != null)
             InlineError(_error!),
           const SizedBox(height: 8),
-          FilledButton(
+          AppButton(
+            label: 'Guardar',
+            busy: _busy,
+            expand: true,
             onPressed: _busy ? null : _save,
-            child: _busy
-                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Guardar'),
           ),
         ],
       ),

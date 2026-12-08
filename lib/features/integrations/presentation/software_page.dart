@@ -169,7 +169,6 @@ class _CodeDialogState extends State<_CodeDialog> {
           decoration: InputDecoration(
             labelText: 'Código (p. ej. BCDF-GHJK)',
             errorText: _error,
-            border: const OutlineInputBorder(),
           ),
         ),
         actions: [

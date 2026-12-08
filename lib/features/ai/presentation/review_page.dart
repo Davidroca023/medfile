@@ -28,9 +28,6 @@ class ReviewPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final proposals = ref.watch(pendingProposalsProvider(personId));
-    final docs = ref.watch(documentsProvider(personId)).value ?? const [];
-    final titleOf = {for (final d in docs) d.id: d.title};
-
     return Scaffold(
       appBar: AppBar(title: const Text('Por revisar')),
       body: AsyncView(
@@ -39,46 +36,65 @@ class ReviewPage extends ConsumerWidget {
         onRetry: () => ref.invalidate(pendingProposalsProvider(personId)),
         isEmpty: (list) => list.isEmpty,
         emptyMessage: 'No hay nada pendiente por revisar.',
-        data: (list) {
-          final byDoc = <String, List<AiProposal>>{};
-          for (final p in list) {
-            byDoc.putIfAbsent(p.documentId, () => []).add(p);
-          }
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 32),
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('Estos datos vienen de la lectura con IA de tus documentos o de un archivo FHIR que '
-                    'importaste. Pueden tener errores: confirma solo lo correcto.'),
-              ),
-              for (final e in byDoc.entries) ...[
-                if (e.value.first.isImport)
-                  ListTile(
-                    leading: const Icon(Symbols.file_download),
-                    title: Text(e.value.first.sourceLabel ?? 'Archivo FHIR'),
-                    subtitle: const Text('Archivo FHIR importado'),
-                  )
-                else
-                  ListTile(
-                    leading: const Icon(Symbols.description),
-                    title: Text(titleOf[e.key] ?? 'Documento'),
-                    trailing: TextButton(
-                      onPressed: () => context.push('/persona/$personId/documentos/${e.key}'),
-                      child: const Text('Ver documento'),
-                    ),
-                  ),
-                for (final p in e.value)
-                  _ProposalItem(
-                    personId: personId,
-                    proposal: p,
-                    origin: p.isImport ? (p.sourceLabel ?? 'Archivo FHIR') : (titleOf[p.documentId] ?? 'Documento'),
-                  ),
-              ],
-            ],
-          );
-        },
+        data: (list) => ListView(
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            const Padding(padding: EdgeInsets.all(16), child: Text(reviewIntro)),
+            PersonReviewItems(personId: personId, proposals: list),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+const reviewIntro =
+    'Estos datos vienen de la lectura con IA de tus documentos o de un archivo FHIR que '
+    'importaste. Pueden tener errores: confirma solo lo correcto.';
+
+/// Las propuestas de una persona agrupadas por documento o archivo de origen. La usan
+/// Por revisar de una persona y Por revisar de toda la familia (Fase 4.4).
+class PersonReviewItems extends ConsumerWidget {
+  const PersonReviewItems({super.key, required this.personId, required this.proposals});
+  final String personId;
+  final List<AiProposal> proposals;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final docs = ref.watch(documentsProvider(personId)).value ?? const [];
+    final titleOf = {for (final d in docs) d.id: d.title};
+    final byDoc = <String, List<AiProposal>>{};
+    for (final p in proposals) {
+      byDoc.putIfAbsent(p.documentId, () => []).add(p);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final e in byDoc.entries) ...[
+          if (e.value.first.isImport)
+            ListTile(
+              leading: const Icon(Symbols.file_download),
+              title: Text(e.value.first.sourceLabel ?? 'Archivo FHIR'),
+              subtitle: const Text('Archivo FHIR importado'),
+            )
+          else
+            ListTile(
+              leading: const Icon(Symbols.description),
+              title: Text(titleOf[e.key] ?? 'Documento'),
+              trailing: TextButton(
+                onPressed: () => context.push('/persona/$personId/documentos/${e.key}'),
+                child: const Text('Ver documento'),
+              ),
+            ),
+          for (final p in e.value)
+            _ProposalItem(
+              key: ValueKey(p.id),
+              personId: personId,
+              proposal: p,
+              origin: p.isImport ? (p.sourceLabel ?? 'Archivo FHIR') : (titleOf[p.documentId] ?? 'Documento'),
+            ),
+        ],
+      ],
     );
   }
 }
@@ -90,7 +106,7 @@ class ReviewPage extends ConsumerWidget {
 /// - Confirmar: laboratorio → acceptLabResult con los valores propuestos; resto → lo mismo que
 ///   "Guardar" en el formulario sin cambios (ClinicalRepository.save + markAccepted).
 class _ProposalItem extends ConsumerStatefulWidget {
-  const _ProposalItem({required this.personId, required this.proposal, required this.origin});
+  const _ProposalItem({super.key, required this.personId, required this.proposal, required this.origin});
   final String personId;
   final AiProposal proposal;
   final String origin;
@@ -113,25 +129,28 @@ class _ProposalItemState extends ConsumerState<_ProposalItem> {
     } on ClinicalException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('${e.message} Usa "Corregir" para completarlo.')));
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.')),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _confirm() => _run((messenger) async {
-        final repo = ref.read(proposalsRepositoryProvider);
-        if (p.type == ProposalType.labResult) {
-          await repo.acceptLabResult(personId, p);
-          messenger.showSnackBar(const SnackBar(content: Text('Resultado guardado como verificado.')));
-          return;
-        }
-        final rt = p.type.recordType!;
-        final id = await ref.read(clinicalRepositoryProvider)
-            .save(personId, rt, p.toFormValues(), sourceDocId: p.isImport ? null : p.documentId);
-        await repo.markAccepted(personId, p.id, 'persons/$personId/${rt.collection}/$id');
-        messenger.showSnackBar(SnackBar(content: Text('Guardado en ${rt.plural}.')));
-      });
+    final repo = ref.read(proposalsRepositoryProvider);
+    if (p.type == ProposalType.labResult) {
+      await repo.acceptLabResult(personId, p);
+      messenger.showSnackBar(const SnackBar(content: Text('Resultado guardado como verificado.')));
+      return;
+    }
+    final rt = p.type.recordType!;
+    final id = await ref
+        .read(clinicalRepositoryProvider)
+        .save(personId, rt, p.toFormValues(), sourceDocId: p.isImport ? null : p.documentId);
+    await repo.markAccepted(personId, p.id, 'persons/$personId/${rt.collection}/$id');
+    messenger.showSnackBar(SnackBar(content: Text('Guardado en ${rt.plural}.')));
+  });
 
   Future<void> _edit() async {
     if (p.type == ProposalType.labResult) {
@@ -141,33 +160,38 @@ class _ProposalItemState extends ConsumerState<_ProposalItem> {
       );
       if (edited == null || !mounted) return;
       await _run((messenger) async {
-        await ref.read(proposalsRepositoryProvider).acceptLabResult(personId, p, value: edited.$1, unit: edited.$2);
+        await ref
+            .read(proposalsRepositoryProvider)
+            .acceptLabResult(personId, p, value: edited.$1, unit: edited.$2);
         messenger.showSnackBar(const SnackBar(content: Text('Resultado guardado como verificado.')));
       });
       return;
     }
     // Abre el formulario del registro ya lleno, para corregir antes de guardar.
-    await context.push('/persona/$personId/registros/${p.type.recordType!.name}/nuevo', extra: {
-      'prefill': p.toFormValues(),
-      'proposalId': p.id,
-      'sourceDocId': p.isImport ? null : p.documentId,
-    });
+    await context.push(
+      '/persona/$personId/registros/${p.type.recordType!.name}/nuevo',
+      extra: {
+        'prefill': p.toFormValues(),
+        'proposalId': p.id,
+        'sourceDocId': p.isImport ? null : p.documentId,
+      },
+    );
   }
 
   Future<void> _discard() => _run((_) => ref.read(proposalsRepositoryProvider).reject(personId, p.id));
 
   @override
   Widget build(BuildContext context) => ProposalCard(
-        kindLabel: p.type.label,
-        imported: p.isImport,
-        title: p.title,
-        summary: p.summary,
-        origin: widget.origin,
-        busy: _busy,
-        onConfirm: _confirm,
-        onEdit: _edit,
-        onDiscard: _discard,
-      );
+    kindLabel: p.type.label,
+    imported: p.isImport,
+    title: p.title,
+    summary: p.summary,
+    origin: widget.origin,
+    busy: _busy,
+    onConfirm: _confirm,
+    onEdit: _edit,
+    onDiscard: _discard,
+  );
 }
 
 class _LabDialog extends StatefulWidget {
@@ -203,7 +227,10 @@ class _LabDialogState extends State<_LabDialog> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(labelText: 'Valor'),
           ),
-          TextField(controller: _unit, decoration: const InputDecoration(labelText: 'Unidad')),
+          TextField(
+            controller: _unit,
+            decoration: const InputDecoration(labelText: 'Unidad'),
+          ),
           if (p.values['refText'] != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),

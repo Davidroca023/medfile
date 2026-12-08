@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../domain/household.dart';
-import '../../../core/design/components/app_date_picker.dart';
+import '../../../core/design/design.dart';
 
 /// Campos comunes para crear una Persona: nombre, fecha de nacimiento y sexo al nacer.
 class PersonFormFields extends StatefulWidget {
@@ -51,25 +50,20 @@ class _PersonFormFieldsState extends State<PersonFormFields> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        AppTextField(
+          label: widget.nameLabel,
+          required: true,
           controller: _name,
-          decoration: InputDecoration(labelText: widget.nameLabel, border: const OutlineInputBorder()),
           textCapitalization: TextCapitalization.words,
           maxLength: 100,
           onChanged: (_) => _notify(),
         ),
         const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _pickDate,
-          icon: const Icon(Symbols.cake),
-          label: Text(date == null
-              ? 'Fecha de nacimiento'
-              : 'Nació el ${date.day}/${date.month}/${date.year}'),
-        ),
+        AppDateField(label: 'Fecha de nacimiento', value: date, required: true, onPick: _pickDate),
         const SizedBox(height: 16),
         DropdownButtonFormField<SexAtBirth>(
           initialValue: _sex,
-          decoration: const InputDecoration(labelText: 'Sexo al nacer', border: OutlineInputBorder()),
+          decoration: const InputDecoration(labelText: 'Sexo al nacer'),
           items: [
             for (final s in SexAtBirth.values) DropdownMenuItem(value: s, child: Text(s.label)),
           ],

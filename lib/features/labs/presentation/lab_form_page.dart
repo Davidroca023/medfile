@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/design.dart';
+
 import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/field_spec_input.dart';
 import '../domain/lab.dart';
 import 'lab_providers.dart';
-import '../../../core/design/components/inline_error.dart';
 
 /// Agregar a mano un resultado de laboratorio (Fase 2.2). Queda marcado como fuente manual.
 class LabFormPage extends ConsumerStatefulWidget {
@@ -93,11 +94,11 @@ class _LabFormPageState extends ConsumerState<LabFormPage> {
               const SizedBox(height: 12),
             ],
             const SizedBox(height: 12),
-            FilledButton(
+            AppButton(
+              label: 'Guardar',
+              busy: _busy,
+              expand: true,
               onPressed: _busy ? null : _save,
-              child: _busy
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Guardar'),
             ),
           ],
         ),

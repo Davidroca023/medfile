@@ -6,12 +6,13 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../core/design/design.dart';
+
 import '../../household/domain/household.dart';
 import '../../household/presentation/household_providers.dart';
 import '../../household/presentation/id_document_widgets.dart';
 import '../domain/identity_check.dart';
 import 'identity_providers.dart';
-import '../../../core/design/components/async_view.dart';
 
 /// Toma una foto con la cámara y la deja solo en memoria: nunca en la galería (invariante 5).
 Future<Uint8List?> _takePhoto({required bool selfie}) async {
@@ -128,12 +129,12 @@ class _VerifyIdentityPageState extends ConsumerState<VerifyIdentityPage> {
                 ])
                   _PhotoSlot(label: label, icon: icon, bytes: _photos[key], onTap: _busy ? null : () => _take(key)),
                 const SizedBox(height: 16),
-                FilledButton.icon(
+                AppButton(
+                  label: 'Enviar para revisión',
+                  icon: Symbols.send,
+                  busy: _busy,
+                  expand: true,
                   onPressed: _busy || _photos.length < 3 || uid == null ? null : () => _submit(uid),
-                  icon: _busy
-                      ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Symbols.send),
-                  label: const Text('Enviar para revisión'),
                 ),
               ],
             ],

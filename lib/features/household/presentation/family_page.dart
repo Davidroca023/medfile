@@ -144,7 +144,7 @@ class _LinkSheetState extends State<_LinkSheet> {
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
             initialValue: _other,
-            decoration: const InputDecoration(labelText: 'Persona', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: 'Persona'),
             items: [for (final m in widget.others) DropdownMenuItem(value: m.personId, child: Text(m.displayName))],
             onChanged: (v) => setState(() => _other = v),
           ),
@@ -153,7 +153,6 @@ class _LinkSheetState extends State<_LinkSheet> {
             initialValue: _relation,
             decoration: InputDecoration(
               labelText: 'Es ___ de ${widget.person.fullName}',
-              border: const OutlineInputBorder(),
             ),
             items: [for (final r in Relation.values) DropdownMenuItem(value: r, child: Text(r.label))],
             onChanged: (v) => setState(() {

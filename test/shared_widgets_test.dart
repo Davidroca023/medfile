@@ -13,18 +13,28 @@ class _Opener extends StatelessWidget {
   const _Opener(this.open);
   final Future<void> Function(BuildContext) open;
   @override
-  Widget build(BuildContext context) =>
-      Center(child: ElevatedButton(onPressed: () => open(context), child: const Text('Abrir')));
+  Widget build(BuildContext context) => Center(
+    child: ElevatedButton(onPressed: () => open(context), child: const Text('Abrir')),
+  );
 }
 
 void main() {
   group('showConfirmDialog', () {
     Future<bool?> run(WidgetTester tester, {bool destructive = false, String? message = 'Mensaje'}) async {
       bool? result;
-      await tester.pumpWidget(app(_Opener((ctx) async {
-        result = await showConfirmDialog(ctx,
-            title: '¿Eliminar esto?', message: message, confirmLabel: 'Eliminar', destructive: destructive);
-      })));
+      await tester.pumpWidget(
+        app(
+          _Opener((ctx) async {
+            result = await showConfirmDialog(
+              ctx,
+              title: '¿Eliminar esto?',
+              message: message,
+              confirmLabel: 'Eliminar',
+              destructive: destructive,
+            );
+          }),
+        ),
+      );
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
       return result;
@@ -32,9 +42,18 @@ void main() {
 
     testWidgets('muestra título, mensaje y botones; confirmar devuelve true', (tester) async {
       bool? result;
-      await tester.pumpWidget(app(_Opener((ctx) async {
-        result = await showConfirmDialog(ctx, title: '¿Eliminar esto?', message: 'Mensaje', confirmLabel: 'Eliminar');
-      })));
+      await tester.pumpWidget(
+        app(
+          _Opener((ctx) async {
+            result = await showConfirmDialog(
+              ctx,
+              title: '¿Eliminar esto?',
+              message: 'Mensaje',
+              confirmLabel: 'Eliminar',
+            );
+          }),
+        ),
+      );
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
       expect(find.text('¿Eliminar esto?'), findsOneWidget);
@@ -48,9 +67,13 @@ void main() {
 
     testWidgets('cancelar o tocar fuera devuelve false', (tester) async {
       bool? result;
-      await tester.pumpWidget(app(_Opener((ctx) async {
-        result = await showConfirmDialog(ctx, title: 'T', confirmLabel: 'Sí', cancelLabel: 'No, gracias');
-      })));
+      await tester.pumpWidget(
+        app(
+          _Opener((ctx) async {
+            result = await showConfirmDialog(ctx, title: 'T', confirmLabel: 'Sí', cancelLabel: 'No, gracias');
+          }),
+        ),
+      );
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('No, gracias'));
@@ -64,7 +87,9 @@ void main() {
       expect(result, isFalse);
     });
 
-    testWidgets('accesibilidad: el diálogo se anuncia con su título y la acción destructiva lo avisa', (tester) async {
+    testWidgets('accesibilidad: el diálogo se anuncia con su título y la acción destructiva lo avisa', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await run(tester, destructive: true);
       expect(find.bySemanticsLabel('¿Eliminar esto?'), findsWidgets);
@@ -82,9 +107,17 @@ void main() {
 
   group('showAppDatePicker', () {
     testWidgets('no permite fechas futuras por defecto y respeta los años hacia atrás', (tester) async {
-      await tester.pumpWidget(app(_Opener((ctx) async {
-        await showAppDatePicker(ctx, initialDate: DateTime.now().add(const Duration(days: 400)), yearsBack: 5);
-      })));
+      await tester.pumpWidget(
+        app(
+          _Opener((ctx) async {
+            await showAppDatePicker(
+              ctx,
+              initialDate: DateTime.now().add(const Duration(days: 400)),
+              yearsBack: 5,
+            );
+          }),
+        ),
+      );
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
       final dialog = tester.widget<DatePickerDialog>(find.byType(DatePickerDialog));
@@ -96,9 +129,13 @@ void main() {
     });
 
     testWidgets('con yearsAhead permite fechas futuras y muestra el texto de ayuda', (tester) async {
-      await tester.pumpWidget(app(_Opener((ctx) async {
-        await showAppDatePicker(ctx, yearsAhead: 5, helpText: 'Fecha de aplicación');
-      })));
+      await tester.pumpWidget(
+        app(
+          _Opener((ctx) async {
+            await showAppDatePicker(ctx, yearsAhead: 5, helpText: 'Fecha de aplicación');
+          }),
+        ),
+      );
       await tester.tap(find.text('Abrir'));
       await tester.pumpAndSettle();
       final dialog = tester.widget<DatePickerDialog>(find.byType(DatePickerDialog));
@@ -108,15 +145,47 @@ void main() {
     });
   });
 
+  group('AppDateField', () {
+    testWidgets('muestra la fecha, abre el calendario y se puede quitar', (tester) async {
+      var picks = 0;
+      var cleared = false;
+      await tester.pumpWidget(
+        app(
+          AppDateField(
+            label: 'Fecha del examen',
+            value: DateTime(2026, 3, 9),
+            required: true,
+            onPick: () => picks++,
+            onClear: () => cleared = true,
+          ),
+        ),
+      );
+      expect(find.text('9/3/2026'), findsOneWidget);
+      expect(find.bySemanticsLabel('Fecha del examen: 9/3/2026'), findsOneWidget);
+      await tester.tap(find.text('9/3/2026'));
+      expect(picks, 1);
+      await tester.tap(find.byTooltip('Quitar fecha'));
+      expect(cleared, isTrue);
+    });
+
+    testWidgets('sin fecha muestra la invitación a elegir', (tester) async {
+      await tester.pumpWidget(app(AppDateField(label: 'Fecha', value: null, onPick: () {})));
+      expect(find.bySemanticsLabel('Fecha: sin fecha'), findsOneWidget);
+      expect(find.byTooltip('Quitar fecha'), findsNothing);
+    });
+  });
+
   group('AsyncView', () {
-    Widget view(AsyncValue<List<int>> v, {VoidCallback? onRetry}) => app(AsyncView<List<int>>(
-          value: v,
-          errorMessage: 'No se pudieron cargar los datos.',
-          onRetry: onRetry,
-          isEmpty: (l) => l.isEmpty,
-          emptyMessage: 'Aún no hay datos.',
-          data: (l) => Text('${l.length} datos'),
-        ));
+    Widget view(AsyncValue<List<int>> v, {VoidCallback? onRetry}) => app(
+      AsyncView<List<int>>(
+        value: v,
+        errorMessage: 'No se pudieron cargar los datos.',
+        onRetry: onRetry,
+        isEmpty: (l) => l.isEmpty,
+        emptyMessage: 'Aún no hay datos.',
+        data: (l) => Text('${l.length} datos'),
+      ),
+    );
 
     testWidgets('cargando: indicador con etiqueta accesible', (tester) async {
       final handle = tester.ensureSemantics();
@@ -135,8 +204,9 @@ void main() {
 
     testWidgets('error: mensaje en español, sin detalles técnicos, y Reintentar si aplica', (tester) async {
       var retried = 0;
-      await tester.pumpWidget(view(AsyncValue.error(StateError('detalle interno'), StackTrace.empty),
-          onRetry: () => retried++));
+      await tester.pumpWidget(
+        view(AsyncValue.error(StateError('detalle interno'), StackTrace.empty), onRetry: () => retried++),
+      );
       expect(find.text('No se pudieron cargar los datos.'), findsOneWidget);
       expect(find.textContaining('detalle interno'), findsNothing);
       await tester.tap(find.text('Reintentar'));
@@ -147,20 +217,28 @@ void main() {
     });
 
     testWidgets('estado vacío propio y mensaje de error por tipo', (tester) async {
-      await tester.pumpWidget(app(AsyncView<List<int>>(
-        value: const AsyncValue.data([]),
-        errorMessage: 'x',
-        isEmpty: (l) => l.isEmpty,
-        empty: () => const Text('Vacío propio'),
-        data: (_) => const Text('datos'),
-      )));
+      await tester.pumpWidget(
+        app(
+          AsyncView<List<int>>(
+            value: const AsyncValue.data([]),
+            errorMessage: 'x',
+            isEmpty: (l) => l.isEmpty,
+            empty: () => const Text('Vacío propio'),
+            data: (_) => const Text('datos'),
+          ),
+        ),
+      );
       expect(find.text('Vacío propio'), findsOneWidget);
-      await tester.pumpWidget(app(AsyncView<int>(
-        value: AsyncValue.error(ArgumentError('x'), StackTrace.empty),
-        errorMessage: 'genérico',
-        errorMessageFor: (e) => 'No se pudo cargar (${e.runtimeType}).',
-        data: (_) => const Text('datos'),
-      )));
+      await tester.pumpWidget(
+        app(
+          AsyncView<int>(
+            value: AsyncValue.error(ArgumentError('x'), StackTrace.empty),
+            errorMessage: 'genérico',
+            errorMessageFor: (e) => 'No se pudo cargar (${e.runtimeType}).',
+            data: (_) => const Text('datos'),
+          ),
+        ),
+      );
       expect(find.text('No se pudo cargar (ArgumentError).'), findsOneWidget);
     });
   });

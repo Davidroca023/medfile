@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design/design.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../ai/data/ai_repository.dart';
@@ -14,8 +16,6 @@ import '../../documents/presentation/file_source.dart';
 import '../domain/clinical_record.dart';
 import 'clinical_providers.dart';
 import 'field_spec_input.dart';
-import '../../../core/design/components/confirm_dialog.dart';
-import '../../../core/design/components/inline_error.dart';
 
 /// Formulario genérico para crear o editar un registro clínico.
 class RecordFormPage extends ConsumerStatefulWidget {
@@ -257,7 +257,6 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
               isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Documento de soporte (opcional)',
-                border: OutlineInputBorder(),
               ),
               items: [
                 const DropdownMenuItem<String?>(value: null, child: Text('Ninguno')),
@@ -270,11 +269,11 @@ class _RecordFormPageState extends ConsumerState<RecordFormPage> {
               InlineError(_error!),
             ],
             const SizedBox(height: 24),
-            FilledButton(
+            AppButton(
+              label: 'Guardar',
+              busy: _busy,
+              expand: true,
               onPressed: _busy ? null : _save,
-              child: _busy
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Guardar'),
             ),
           ],
         ),

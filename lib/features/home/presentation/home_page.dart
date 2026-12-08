@@ -16,6 +16,9 @@ import '../../household/presentation/household_providers.dart';
 import '../../household/presentation/invitation_widgets.dart';
 import '../../identity/presentation/identity_providers.dart';
 import '../../notifications/push_service.dart';
+import '../../shell/presentation/profile_menu.dart';
+import 'home_panel.dart';
+import '../../shell/presentation/shell_providers.dart';
 import '../../../core/design/components/async_view.dart';
 import '../../../core/design/components/person_avatar.dart';
 
@@ -25,17 +28,23 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Diseño MyHealth (Fase 4.2): Inicio como panel. Esta pantalla queda como diseño anterior (dev).
+    if (!ref.watch(legacyDesignProvider)) return const HomePanel();
     final info = ref.watch(appInfoProvider);
     final members = ref.watch(householdMembersProvider);
     final invitations = ref.watch(pendingInvitationsProvider).value ?? const {};
     ref.watch(aiEnabledProvider); // mantiene actualizado el menú de opciones
     final isAdmin = ref.watch(isAdminProvider).value ?? false;
     ref.watch(pushRegistrationProvider); // registra este teléfono para avisos (D20)
+    final legacy = ref.watch(legacyDesignProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: Text(info.flavor.appTitle),
-        actions: [
+        // Diseño MyHealth (Fase 4.1): menú de perfil. El diseño anterior conserva el menú ⋮.
+        actions: !legacy
+            ? const [ProfileMenuButton(), SizedBox(width: 8)]
+            : [
           PopupMenuButton<String>(
             tooltip: 'Opciones',
             onSelected: (v) {
@@ -44,6 +53,7 @@ class HomePage extends ConsumerWidget {
               if (v == 'account') context.push(Routes.account);
               if (v == 'admin') context.push(Routes.admin);
               if (v == 'gallery') context.push(DesignGalleryPage.route);
+              if (v == 'modern') ref.read(legacyDesignProvider.notifier).set(false);
             },
             itemBuilder: (_) => [
               CheckedPopupMenuItem(
@@ -56,6 +66,8 @@ class HomePage extends ConsumerWidget {
               if (isAdmin) const PopupMenuItem(value: 'admin', child: Text('Administración')),
               if (info.flavor == Flavor.dev)
                 const PopupMenuItem(value: 'gallery', child: Text('Galería de diseño (dev)')),
+              if (info.flavor == Flavor.dev)
+                const PopupMenuItem(value: 'modern', child: Text('Volver al diseño nuevo (dev)')),
             ],
           ),
           IconButton(

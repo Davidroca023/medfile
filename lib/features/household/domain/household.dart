@@ -157,6 +157,7 @@ class PersonSummary {
     this.sexAtBirth = '',
     this.canManage = false,
     this.canShare = false,
+    this.canWrite = false,
     this.lifecycle = 'independent',
     this.isMe = false,
     this.parentsDecision,
@@ -179,6 +180,9 @@ class PersonSummary {
 
   /// Puede crear enlaces temporales para el médico (permiso 'share').
   final bool canShare;
+
+  /// Puede agregar y editar registros (permiso 'write'). Decide qué personas ofrece el botón +.
+  final bool canWrite;
 
   /// 'dependent' | 'transition_pending' | 'independent' (lo escribe el servidor).
   final String lifecycle;
