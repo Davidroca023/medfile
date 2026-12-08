@@ -53,13 +53,22 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
       only: _selected.isEmpty ? null : _selected,
     );
 
-    final children = <Widget>[];
-    String? currentHeader;
-    for (final e in entries) {
+    Widget item(BuildContext context, int i) {
+      final e = entries[i];
       final header = monthHeader(e.date);
-      if (header != currentHeader) {
-        currentHeader = header;
-        children.add(
+      final date = '${e.date.day}/${e.date.month}/${e.date.year}';
+      final tile = RecordTile(
+        icon: timelineIcon(e.kind),
+        title: e.title,
+        // La fecha va una sola vez aunque el subtítulo del registro ya la traiga.
+        subtitleParts: [date, ...e.subtitle.split(' · ').where((x) => x != date)],
+        onTap: () => context.push(e.route),
+      );
+      // El encabezado del mes va antes del primer registro de ese mes.
+      if (i > 0 && monthHeader(entries[i - 1].date) == header) return tile;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
             child: Text(
@@ -68,17 +77,8 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                   ?.copyWith(color: Theme.of(context).colorScheme.primary),
             ),
           ),
-        );
-      }
-      final date = '${e.date.day}/${e.date.month}/${e.date.year}';
-      children.add(
-        RecordTile(
-          icon: timelineIcon(e.kind),
-          title: e.title,
-          // La fecha va una sola vez aunque el subtítulo del registro ya la traiga.
-          subtitleParts: [date, ...e.subtitle.split(' · ').where((x) => x != date)],
-          onTap: () => context.push(e.route),
-        ),
+          tile,
+        ],
       );
     }
 
@@ -110,7 +110,12 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                 ? const Center(child: CircularProgressIndicator())
                 : entries.isEmpty
                 ? const EmptyState(icon: Symbols.timeline, title: 'Aún no hay nada con fecha para mostrar')
-                : ListView(padding: const EdgeInsets.only(bottom: 24), children: children),
+                : PagedListView(
+                    key: ValueKey(([for (final k in _selected) k.name]..sort()).join(',')),
+                    padding: const EdgeInsets.only(bottom: 24),
+                    itemCount: entries.length,
+                    itemBuilder: item,
+                  ),
           ),
         ],
       ),
