@@ -39,6 +39,7 @@ import '../features/health/presentation/health_page.dart';
 import '../features/identity/presentation/admin_page.dart';
 import '../features/account/presentation/account_page.dart';
 import '../features/identity/presentation/verify_identity_page.dart';
+import '../features/onboarding/presentation/onboarding.dart';
 
 abstract final class Routes {
   static const signIn = '/login';
@@ -46,6 +47,9 @@ abstract final class Routes {
   static const home = '/';
   static const loading = '/cargando';
   static const createHousehold = '/crear-nucleo';
+
+  /// Paso 3 del primer uso (IA opcional), justo después de crear el núcleo (Fase 7.1).
+  static const welcomeAi = '/bienvenida/ia';
   static const addPerson = '/agregar-persona';
   static const inviteSpouse = '/invitar';
   static const addCaredAdult = '/agregar-adulto-a-cargo';
@@ -73,6 +77,7 @@ String? resolveRedirect({
   required bool signedIn,
   required bool locked,
   bool? hasHousehold,
+  bool welcomeAi = false,
 }) {
   String? goTo(String target) => location == target ? null : target;
 
@@ -84,7 +89,9 @@ String? resolveRedirect({
 
   // Con núcleo: cualquier pantalla de la app, salvo las de acceso.
   const gates = {Routes.signIn, Routes.unlock, Routes.loading, Routes.createHousehold};
-  return gates.contains(location) ? Routes.home : null;
+  if (!gates.contains(location)) return null;
+  // Recién creado el núcleo, el primer uso termina con el paso de la IA opcional.
+  return welcomeAi ? Routes.welcomeAi : Routes.home;
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -93,6 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(authStateProvider, (_, _) => refresh.value++);
   ref.listen(appLockProvider, (_, _) => refresh.value++);
   ref.listen(householdIdProvider, (_, _) => refresh.value++);
+  ref.listen(welcomeAiPendingProvider, (_, _) => refresh.value++);
 
   // Interruptor "Diseño anterior" (Fase 4, solo dev): cambia el árbol de rutas, con las mismas direcciones.
   final legacy = ref.watch(legacyDesignProvider);
@@ -111,6 +119,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         signedIn: auth.value != null,
         locked: ref.read(appLockProvider),
         hasHousehold: household.hasValue ? household.value != null : null,
+        welcomeAi: ref.read(welcomeAiPendingProvider),
       );
     },
     routes: legacy ? _legacyRoutes(showGallery) : _shellRoutes(showGallery),
@@ -129,6 +138,7 @@ List<RouteBase> _standaloneRoutes(bool showGallery) => [
   GoRoute(path: Routes.signIn, builder: (_, _) => const SignInPage()),
   GoRoute(path: Routes.unlock, builder: (_, _) => const UnlockPage()),
   GoRoute(path: Routes.createHousehold, builder: (_, _) => const CreateHouseholdPage()),
+  GoRoute(path: Routes.welcomeAi, builder: (_, _) => const WelcomeAiPage()),
   GoRoute(path: Routes.addPerson, builder: (_, _) => const AddPersonPage()),
   GoRoute(path: Routes.inviteSpouse, builder: (_, _) => const InviteSpousePage()),
   GoRoute(path: Routes.addCaredAdult, builder: (_, _) => const AddCaredAdultPage()),
