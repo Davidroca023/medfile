@@ -6,6 +6,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 
 import { createDependent, createHousehold } from '../src/household.js';
 import { extractDocument, pseudonymize, setAiEnabled, type CallModel, type Extraction } from '../src/extract.js';
+import { dayKey, resolveDailyLimit, DEFAULT_DAILY_LIMIT } from '../src/ai/usage.js';
 
 const app = initializeApp({ projectId: 'demo-medfile' }, 'tests-extract');
 const db = getFirestore(app);
@@ -59,6 +60,7 @@ describe('extractDocument', () => {
     await expect(extractDocument(db, model, readText, 'uid-papa', { personId, documentId: 'lab' }, now))
       .rejects.toMatchObject({ code: 'failed-precondition' });
     expect(called).toBe(false);
+    expect((await db.collection('aiUsageDaily').get()).size).toBe(0);
   });
 
   test('solo un acudiente activa la IA, y queda registrado el consentimiento', async () => {
@@ -118,5 +120,59 @@ describe('extractDocument', () => {
     const model: CallModel = async () => ({ extraction: empty, model: 'x', inputTokens: 1, outputTokens: 1 });
     await expect(extractDocument(db, model, readText, 'uid-extrano', { personId, documentId: 'lab' }, now))
       .rejects.toMatchObject({ code: 'permission-denied' });
+  });
+});
+
+describe('uso y límite diario de IA (Fase 6.4)', () => {
+  const ok: CallModel = async () => ({ extraction: empty, model: 'claude-haiku-5-5', inputTokens: 1000, outputTokens: 200 });
+  const cost = (_m: string, i: number, o: number) => (i * 0.1 + o * 0.5) / 1_000_000;
+
+  test('registra llamadas, tokens y costo por familia y día, sin datos de la persona', async () => {
+    const { householdId, personId } = await setup();
+    await setAiEnabled(db, 'uid-papa', { householdId, enabled: true }, now);
+    await extractDocument(db, ok, readText, 'uid-papa', { personId, documentId: 'lab' }, now, { estimateCost: cost });
+    await extractDocument(db, ok, readText, 'uid-papa', { personId, documentId: 'lab' }, now, { estimateCost: cost });
+
+    const usage = (await db.doc(`aiUsageDaily/${householdId}_${dayKey(now)}`).get()).data()!;
+    expect(usage).toMatchObject({
+      householdId, date: '2026-12-02', calls: 2, inputTokens: 2000, outputTokens: 400, kinds: { extractDocument: 2 },
+    });
+    expect(usage.costUsd).toBeCloseTo(0.0004, 8);
+    const text = JSON.stringify(usage);
+    expect(text).not.toMatch(/prueba|hemoglobina/i);
+    expect(text).not.toContain(personId);
+  });
+
+  test('sobre el límite el servidor rechaza sin llamar al modelo', async () => {
+    const { householdId, personId } = await setup();
+    await setAiEnabled(db, 'uid-papa', { householdId, enabled: true }, now);
+    let calls = 0;
+    const counted: CallModel = async (t) => { calls++; return ok(t); };
+    await extractDocument(db, counted, readText, 'uid-papa', { personId, documentId: 'lab' }, now, { dailyLimit: 1 });
+    await expect(extractDocument(db, counted, readText, 'uid-papa', { personId, documentId: 'lab' }, now, { dailyLimit: 1 }))
+      .rejects.toMatchObject({ code: 'resource-exhausted' });
+    expect(calls).toBe(1);
+
+    // Al día siguiente (hora de Colombia) vuelve a poder.
+    const tomorrow = new Date('2026-12-03T06:00:00Z');
+    await expect(extractDocument(db, counted, readText, 'uid-papa', { personId, documentId: 'lab' }, tomorrow, { dailyLimit: 1 }))
+      .resolves.toEqual({ proposals: 0 });
+  });
+
+  test('un error del modelo cuenta la llamada y el error', async () => {
+    const { householdId, personId } = await setup();
+    await setAiEnabled(db, 'uid-papa', { householdId, enabled: true }, now);
+    const failing: CallModel = async () => { throw new Error('caída'); };
+    await expect(extractDocument(db, failing, readText, 'uid-papa', { personId, documentId: 'lab' }, now)).rejects.toThrow();
+    const usage = (await db.doc(`aiUsageDaily/${householdId}_${dayKey(now)}`).get()).data()!;
+    expect(usage).toMatchObject({ calls: 1, errors: 1 });
+  });
+
+  test('límite configurable y día en hora de Colombia', () => {
+    expect(resolveDailyLimit({ dailyLimitPerHousehold: 5 })).toBe(5);
+    expect(resolveDailyLimit({ dailyLimitPerHousehold: -1 })).toBe(DEFAULT_DAILY_LIMIT);
+    expect(resolveDailyLimit(undefined)).toBe(DEFAULT_DAILY_LIMIT);
+    expect(dayKey(new Date('2026-12-03T04:59:00Z'))).toBe('2026-12-02');
+    expect(dayKey(new Date('2026-12-03T05:00:00Z'))).toBe('2026-12-03');
   });
 });

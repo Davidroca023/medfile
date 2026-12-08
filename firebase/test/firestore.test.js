@@ -291,6 +291,21 @@ describe('identidad y verificación (D25)', () => {
     await assertFails(updateDoc(doc(db(ADMIN), 'adminActions/a1'), { result: 'rejected' }));
   });
 
+  test('el uso de IA lo lee solo el administrador y nadie lo escribe desde un cliente', async () => {
+    await seedAdmin();
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'aiUsageDaily/h1_2026-12-08'), {
+        householdId: 'h1', date: '2026-12-08', calls: 3, inputTokens: 100, outputTokens: 20, costUsd: 0.001,
+      });
+    });
+    await assertSucceeds(getDocs(collection(db(ADMIN), 'aiUsageDaily')));
+    await assertFails(getDocs(collection(db(GUARDIAN), 'aiUsageDaily')));
+    await assertFails(getDoc(doc(db(GUARDIAN), 'aiUsageDaily/h1_2026-12-08')));
+    // Ni siquiera la propia familia puede bajar su contador para saltarse el límite.
+    await assertFails(setDoc(doc(db(GUARDIAN), 'aiUsageDaily/h1_2026-12-08'), { calls: 0 }));
+    await assertFails(updateDoc(doc(db(ADMIN), 'aiUsageDaily/h1_2026-12-08'), { calls: 0 }));
+  });
+
   test('nadie se hace administrador desde la app; cada uno solo ve si lo es', async () => {
     await seedAdmin();
     await assertSucceeds(getDoc(doc(db(ADMIN), `admins/${ADMIN}`)));

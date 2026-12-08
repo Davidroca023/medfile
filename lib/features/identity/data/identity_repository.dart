@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
+import '../../ai/domain/ai_usage.dart';
 import '../domain/admin_inbox.dart';
 import '../domain/identity_check.dart';
 import '../../../core/errors.dart';
@@ -140,6 +141,33 @@ class IdentityRepository {
 
   Future<void> setApiClientStatus(String clientId, String status) =>
       _call('setApiClientStatus', {'clientId': clientId, 'status': status});
+
+  /// Uso de IA por familia y día de los últimos [days] días (Fase 6.4). Solo administradores.
+  Stream<List<AiUsageDay>> watchAiUsage({int days = 30, DateTime? now}) {
+    final since = colombiaDay((now ?? DateTime.now()).subtract(Duration(days: days - 1)));
+    num n(Object? v) => v is num ? v : 0;
+    return _db
+        .collection('aiUsageDaily')
+        .where('date', isGreaterThanOrEqualTo: since)
+        .orderBy('date', descending: true)
+        .limit(2000)
+        .snapshots()
+        .map(
+          (s) => [
+            for (final d in s.docs)
+              AiUsageDay(
+                householdId: (d.data()['householdId'] as String?) ?? '',
+                date: (d.data()['date'] as String?) ?? '',
+                calls: n(d.data()['calls']).toInt(),
+                errors: n(d.data()['errors']).toInt(),
+                inputTokens: n(d.data()['inputTokens']).toInt(),
+                outputTokens: n(d.data()['outputTokens']).toInt(),
+                costUsd: n(d.data()['costUsd']).toDouble(),
+                unpricedCalls: n(d.data()['unpricedCalls']).toInt(),
+              ),
+          ],
+        );
+  }
 
   /// Registro de acciones del administrador, lo más reciente primero (Fase 5.3).
   Stream<List<AdminActionEntry>> watchAdminActions({int limit = 100}) => _db

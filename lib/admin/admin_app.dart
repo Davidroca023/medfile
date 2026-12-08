@@ -10,6 +10,7 @@ import '../features/identity/domain/admin_inbox.dart';
 import '../features/identity/domain/identity_check.dart';
 import '../features/identity/presentation/admin_page.dart';
 import '../features/identity/presentation/identity_providers.dart';
+import 'ai_usage_view.dart';
 
 const _locale = Locale('es', 'CO');
 
@@ -204,11 +205,7 @@ class _AdminShellState extends ConsumerState<AdminShell> {
       AdminSection.organizations => const AdminOrganizationsList(),
       AdminSection.software => const AdminSoftwareList(),
       AdminSection.log => AdminLogView(myUid: widget.user.uid),
-      AdminSection.ai => const EmptyState(
-        icon: Symbols.monitoring,
-        title: 'IA y costos',
-        message: 'Aquí se verá el uso y el costo de la IA por día cuando se active (Fase 6).',
-      ),
+      AdminSection.ai => const AdminAiUsageView(),
     };
     Widget icon(AdminSection s) => s == AdminSection.inbox && pending > 0
         ? Badge(label: Text('$pending'), child: Icon(s.icon))

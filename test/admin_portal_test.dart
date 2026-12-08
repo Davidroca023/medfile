@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:medfile/admin/admin_app.dart';
 import 'package:medfile/core/app_info.dart';
 import 'package:medfile/core/flavor.dart';
+import 'package:medfile/features/ai/domain/ai_usage.dart';
 import 'package:medfile/features/auth/domain/auth_user.dart';
 import 'package:medfile/features/auth/presentation/auth_providers.dart';
 import 'package:medfile/features/identity/domain/admin_inbox.dart';
@@ -39,6 +40,26 @@ const _software = [
   ApiClientInfo(id: 's2', name: 'Otro', nit: '1', status: 'active'),
 ];
 
+const _usage = [
+  AiUsageDay(
+    householdId: 'hogar-aaaaaaaaaa',
+    date: '2026-12-08',
+    calls: 3,
+    inputTokens: 3000,
+    outputTokens: 600,
+    costUsd: 0.0006,
+  ),
+  AiUsageDay(householdId: 'hogar-bbbb', date: '2026-12-08', calls: 1, errors: 1, costUsd: 0),
+  AiUsageDay(
+    householdId: 'hogar-aaaaaaaaaa',
+    date: '2026-12-07',
+    calls: 2,
+    inputTokens: 2000,
+    outputTokens: 400,
+    costUsd: 0.0004,
+  ),
+];
+
 List<Override> adminOverrides({AuthUser? user = const AuthUser(uid: 'admin1'), bool admin = true}) => [
   appInfoProvider.overrideWithValue(const AppInfo(flavor: Flavor.dev, firebaseProjectId: 'demo')),
   authStateProvider.overrideWith((ref) => Stream.value(user)),
@@ -46,6 +67,7 @@ List<Override> adminOverrides({AuthUser? user = const AuthUser(uid: 'admin1'), b
   pendingChecksProvider.overrideWith((ref) => Stream.value(_checks)),
   organizationsProvider.overrideWith((ref) => Stream.value(_orgs)),
   apiClientsProvider.overrideWith((ref) => Stream.value(_software)),
+  aiUsageProvider.overrideWith((ref) => Stream.value(_usage)),
   adminActionsProvider.overrideWith(
     (ref) => Stream.value([
       AdminActionEntry(
@@ -109,6 +131,26 @@ void main() {
     });
   });
 
+  group('uso de IA', () {
+    test('suma por día y ordena familias por gasto', () {
+      final days = totalsByDay(_usage);
+      expect(days.map((d) => d.date), ['2026-12-08', '2026-12-07']);
+      expect(days.first.calls, 4);
+      expect(days.first.errors, 1);
+      expect(days.first.households, 2);
+      expect(days.first.tokens, 3600);
+      final top = topHouseholds(_usage);
+      expect(top.first.$1, 'hogar-aaaaaaaaaa');
+      expect(top.first.$2, 5);
+      expect(top.first.$3, closeTo(0.001, 1e-9));
+    });
+
+    test('día de Colombia y formato de dólares', () {
+      expect(colombiaDay(DateTime.utc(2026, 12, 9, 4, 59)), '2026-12-08');
+      expect(usd(0.0123), 'US\$ 0,0123');
+    });
+  });
+
   group('portal de administración', () {
     testWidgets('sin sesión pide iniciar con Google', (tester) async {
       await _pump(tester, adminOverrides(user: null));
@@ -152,6 +194,21 @@ void main() {
       await _pump(tester, adminOverrides());
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
+    });
+
+    testWidgets('IA y costos muestra el uso por día y las familias sin nombres', (tester) async {
+      tester.view.physicalSize = const Size(1280, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pump(tester, adminOverrides());
+      await tester.tap(find.text('IA y costos').first);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('Costo 30 días'), findsOneWidget);
+      expect(find.text('US\$ 0,0010'), findsWidgets);
+      expect(find.text('2026-12-07'), findsOneWidget);
+      expect(find.text('Núcleo hogar-aa…'), findsOneWidget);
     });
   });
 }

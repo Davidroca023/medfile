@@ -247,7 +247,7 @@ Aplicación web aparte (`lib/main_admin.dart`, carpeta `lib/admin/`) que compart
 - **Registro:** `adminActions/{id}` con `{actorUid, action, targetType, targetId, result, at}`. Solo lo escriben
   las funciones (`reviewIdentityCheck`, `upsertOrganization`, `setOrganizationStatus`, `setApiClientStatus`);
   lo lee solo un administrador. Sin nombres, números de documento ni datos médicos.
-- **IA y costos:** espacio reservado; se llena en la Fase 6.4.
+- **IA y costos:** llamadas de hoy, costo de 30 días, uso por día y familias con más gasto (por identificador), D36.
 - **Pantallas:** riel lateral desde 720 px y barra inferior en pantallas angostas.
 - **Publicación:** Firebase Hosting en un segundo sitio (pendiente de crear por el PO), con `noindex`.
   App Check web (reCAPTCHA Enterprise) se activa solo si se compila con `APP_CHECK_WEB_KEY`.
@@ -329,6 +329,7 @@ professionals/{id}          (no se usa: los médicos entran por su software, D22
 organizations/{nitBase}     name, nit, type: IPS|EPS|lab, status, verification   (solo administrador, D25)
 admins/{uid}                administradores de MedFile (se crean a mano en la consola)
 adminActions/{id}           registro de acciones del administrador (solo servidor escribe; lee un admin) (D33)
+aiUsageDaily/{hid}_{fecha}  uso de IA por núcleo y día: llamadas, tokens, costo (solo servidor escribe; lee un admin) (D36)
 identityChecks/{uid}        status: pending|approved|rejected|expired, level, reviewedAt, reviewedBy,
                             rejectReason; mientras está pendiente: requestId, fullName, identifier
                             (solo servidor; lo leen la propia cuenta y el administrador, D25)
@@ -651,6 +652,7 @@ ole: 'caregiver': ver, agregar y compartir). El cliente no puede escribir care. 
 | D33 | 2026-12-08 | **Portal web de administración (Fase 5.1–5.3)**, según el plan aprobado por el PO: app web Flutter aparte (`lib/main_admin.dart`) que reutiliza repositorios y funciones; acceso con Google + `admins/{uid}`; bandeja única de pendientes (identidad, entidades, software); registro `adminActions` escrito solo por las funciones, sin datos personales ni médicos. El panel en la app Android se mantiene hasta aprobar el portal. | El administrador trabaja en pantalla grande con todo lo pendiente en un lugar y queda constancia de cada decisión. |
 | D34 | 2026-12-08 | **Listas largas por páginas en pantalla (Fase 6.1)**: documentos (de la persona y de la familia), línea de tiempo y la historia de cada examen de laboratorio muestran 50 elementos y un botón "Ver más" (`PagedListView` del sistema de diseño). Las consultas siguen leyendo toda la historia, que Firestore guarda en caché, para que la búsqueda, la papelera y los resúmenes de Salud sigan completos. Paginar la consulta exigiría búsqueda en el servidor; queda como opción si una familia supera los límites de la 7.5. Pendiente de confirmación del PO. | La pantalla no construye cientos de filas a la vez y nada cambia en datos, reglas ni búsqueda. |
 | D35 | 2026-12-08 | **Lógica fuera de las pantallas y errores comunes (Fase 6.2)**: lo urgente de Inicio (`urgentItems`) y el resumen "De un vistazo" de Salud (`HealthSummary`) pasan a `lib/features/health/domain/health_summary.dart`, en Dart puro y con tests unitarios; las pantallas solo los dibujan. Los repositorios traducen los errores de Firebase con `lib/core/errors.dart`: sin conexión, sin permiso y sesión cerrada se dicen igual en toda la app; de las funciones solo se muestra el mensaje del servidor en los códigos de negocio (los de `internal` no sirven a la persona). Cada pantalla conserva su texto propio como respaldo. | Un solo lugar para cada cálculo y cada mensaje, más fácil de probar, sin cambiar lo que ve la persona salvo el aviso de sin conexión. |
+| D36 | 2026-12-08 | **Uso y costo de IA con límite diario por familia (Fase 6.4)**: antes de cada llamada al modelo, `extractDocument` aparta un cupo en `aiUsageDaily/{hid}_{AAAA-MM-DD}` (día de Colombia) y rechaza con `resource-exhausted` si la familia llegó al límite, sin llamar al modelo. Después suma tokens, costo estimado (`estimateCostUsd`) y errores. Solo conteos por núcleo: ni texto, ni personas, ni documentos. Límite por defecto 30 lecturas por familia y día, ajustable sin publicar en `config/ai.dailyLimitPerHousehold`. Reglas: lo lee solo un administrador y nadie lo escribe desde un cliente. El portal lo muestra en "IA y costos". | El costo de la IA queda acotado por familia y visible antes de tener datos reales. |
 
 ---
 

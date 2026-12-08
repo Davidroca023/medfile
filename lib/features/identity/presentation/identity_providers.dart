@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../household/presentation/household_providers.dart';
 import '../data/identity_repository.dart';
+import '../../ai/domain/ai_usage.dart';
 import '../domain/admin_inbox.dart';
 import '../domain/identity_check.dart';
 
@@ -46,4 +47,9 @@ final apiClientsProvider = StreamProvider.autoDispose<List<ApiClientInfo>>(
 /// Registro de acciones del administrador (Fase 5.3).
 final adminActionsProvider = StreamProvider.autoDispose<List<AdminActionEntry>>(
   (ref) => ref.watch(identityRepositoryProvider).watchAdminActions(),
+);
+
+/// Uso de IA de los últimos 30 días (Fase 6.4).
+final aiUsageProvider = StreamProvider.autoDispose<List<AiUsageDay>>(
+  (ref) => ref.watch(identityRepositoryProvider).watchAiUsage(),
 );

@@ -26,6 +26,7 @@ import * as share from './share.js';
 import * as text from './text.js';
 import * as extract from './extract.js';
 import * as ai from './ai/providers.js';
+import { resolveDailyLimit } from './ai/usage.js';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import * as mail from './mail/mailer.js';
 import * as invitationMail from './mail/invitation-mail.js';
@@ -187,10 +188,12 @@ const anthropicKey = AI_EXTRACTION ? defineSecret('ANTHROPIC_API_KEY') : null;
 // Proveedor y modelo intercambiables sin publicar de nuevo: documento config/ai en Firestore
 // ({ provider, model, effort, baseUrl }); si no existe, se usa ai.DEFAULT_AI_CONFIG (Claude Haiku 5.5).
 // Solo proveedores aprobados (ai.APPROVED_PROVIDERS) pueden recibir datos reales.
-async function aiProvider(): Promise<{ call: extract.CallModel; config: ai.AiConfig }> {
-  const config = ai.resolveConfig((await db().doc('config/ai').get()).data() ?? ai.DEFAULT_AI_CONFIG);
+// El límite diario por familia sale del mismo documento (dailyLimitPerHousehold, Fase 6.4).
+async function aiProvider(): Promise<{ call: extract.CallModel; config: ai.AiConfig; dailyLimit: number }> {
+  const raw = (await db().doc('config/ai').get()).data();
+  const config = ai.resolveConfig(raw ?? ai.DEFAULT_AI_CONFIG);
   const call = ai.createProvider(config, { anthropic: anthropicKey?.value() }, { requireApproved: true });
-  return { call, config };
+  return { call, config, dailyLimit: resolveDailyLimit(raw) };
 }
 export const setAiEnabled = onCall(CALLABLE, (req) =>
   run(() => extract.setAiEnabled(db(), requireUid(req), req.data ?? {})));
@@ -199,11 +202,11 @@ export const extractDocument = !anthropicKey ? undefined : onCall(
   { ...CALLABLE, secrets: [anthropicKey], timeoutSeconds: 300, memory: '512MiB', maxInstances: 3 },
   (req) => run(async () => {
     const uid = requireUid(req);
-    const { call, config } = await aiProvider();
+    const { call, config, dailyLimit } = await aiProvider();
     const res = await extract.extractDocument(db(), call, async (path) => {
       const [bytes] = await getStorage().bucket().file(path).download();
       return (JSON.parse(bytes.toString('utf8')) as { text?: string }).text ?? '';
-    }, uid, req.data ?? {});
+    }, uid, req.data ?? {}, new Date(), { dailyLimit, estimateCost: ai.estimateCostUsd });
     // Solo metadatos: nunca el texto ni lo extraído (invariante 4).
     logger.info('extractDocument', {
       documentId: req.data?.documentId, proposals: res.proposals, provider: config.provider, model: config.model,
