@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design/design.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 import 'package:material_symbols_icons/symbols.dart';
@@ -12,11 +14,6 @@ import '../../auth/presentation/auth_providers.dart';
 import '../../household/presentation/household_providers.dart';
 import '../data/firebase_symptom_repository.dart';
 import '../domain/symptom.dart';
-import '../../../core/design/components/app_date_picker.dart';
-import '../../../core/design/components/confirm_dialog.dart';
-import '../../../core/design/components/async_view.dart';
-import '../../../core/design/components/record_tile.dart';
-import '../../../core/design/components/inline_error.dart';
 
 final symptomRepositoryProvider = Provider<SymptomRepository>((ref) => FirebaseSymptomRepository());
 
@@ -265,15 +262,13 @@ class _NewSymptomSheetState extends ConsumerState<_NewSymptomSheet> {
           children: [
             Text('Registrar síntoma', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
-            TextField(
+            AppTextField(
+              label: '¿Qué siente?',
+              required: true,
               controller: _description,
+              hint: 'p. ej. dolor de garganta y fiebre de 38 °C',
               maxLines: 3,
               maxLength: 500,
-              decoration: const InputDecoration(
-                labelText: '¿Qué siente?',
-                hintText: 'p. ej. dolor de garganta y fiebre de 38 °C',
-                border: OutlineInputBorder(),
-              ),
             ),
             const SizedBox(height: 8),
             SegmentedButton<Severity>(
@@ -282,10 +277,10 @@ class _NewSymptomSheetState extends ConsumerState<_NewSymptomSheet> {
               onSelectionChanged: (v) => setState(() => _severity = v.first),
             ),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              icon: const Icon(Symbols.event),
-              label: Text('Empezó: ${_fmt(_onset)}'),
-              onPressed: () async {
+            AppDateField(
+              label: 'Empezó',
+              value: _onset,
+              onPick: () async {
                 final d = await showAppDatePicker(context, initialDate: _onset, yearsBack: 5);
                 if (d != null) setState(() => _onset = d);
               },
@@ -305,11 +300,11 @@ class _NewSymptomSheetState extends ConsumerState<_NewSymptomSheet> {
               InlineError(_error!),
             ],
             const SizedBox(height: 16),
-            FilledButton(
+            AppButton(
+              label: 'Guardar',
+              busy: _busy,
+              expand: true,
               onPressed: _busy ? null : _save,
-              child: _busy
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Guardar'),
             ),
           ],
         ),

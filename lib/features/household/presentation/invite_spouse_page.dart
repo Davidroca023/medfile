@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/design/design.dart';
+
 import '../domain/household.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
-import '../../../core/design/components/inline_error.dart';
 
 /// Invita al cónyuge: se crea su Persona y una invitación; el servidor le envía un correo
 /// con las instrucciones, y la invitación se acepta cuando inicia sesión en MedFile con ese correo.
@@ -79,7 +80,6 @@ class _InviteSpousePageState extends ConsumerState<InviteSpousePage> {
               autocorrect: false,
               decoration: const InputDecoration(
                 labelText: 'Correo de Google del adulto invitado',
-                border: OutlineInputBorder(),
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -93,11 +93,11 @@ class _InviteSpousePageState extends ConsumerState<InviteSpousePage> {
               InlineError(_error!),
             ],
             const SizedBox(height: 24),
-            FilledButton(
+            AppButton(
+              label: 'Crear invitación',
+              busy: _busy,
+              expand: true,
               onPressed: _valid && !_busy ? _submit : null,
-              child: _busy
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Crear invitación'),
             ),
           ],
         ),

@@ -170,7 +170,7 @@ class _DeleteConfirmPageState extends State<_DeleteConfirmPage> {
         TextField(
           controller: _word,
           textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(labelText: 'Escribe ELIMINAR para confirmar', border: OutlineInputBorder()),
+          decoration: const InputDecoration(labelText: 'Escribe ELIMINAR para confirmar'),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 16),

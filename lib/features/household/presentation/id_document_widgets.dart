@@ -52,7 +52,7 @@ class _IdDocumentDialogState extends State<_IdDocumentDialog> {
         DropdownButtonFormField<IdType>(
           initialValue: _type,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Tipo', border: OutlineInputBorder()),
+          decoration: const InputDecoration(labelText: 'Tipo'),
           items: [for (final t in IdType.values) DropdownMenuItem(value: t, child: Text(t.label))],
           onChanged: (v) => setState(() => _type = v ?? _type),
         ),
@@ -63,7 +63,6 @@ class _IdDocumentDialogState extends State<_IdDocumentDialog> {
             labelText: 'Número',
             helperText: 'Sin puntos ni espacios',
             errorText: _error,
-            border: const OutlineInputBorder(),
           ),
           keyboardType: _type == IdType.PA ? TextInputType.text : TextInputType.number,
           maxLength: 20,

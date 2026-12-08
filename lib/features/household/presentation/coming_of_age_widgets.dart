@@ -56,7 +56,7 @@ class _InviteDialogState extends State<_InviteDialog> {
             controller: _email,
             keyboardType: TextInputType.emailAddress,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Su correo de Google', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: 'Su correo de Google'),
           ),
         ]),
         actions: [

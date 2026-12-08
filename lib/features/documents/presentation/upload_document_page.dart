@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design/design.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../auth/presentation/auth_providers.dart';
@@ -10,8 +12,6 @@ import '../domain/document_catalog.dart';
 import '../domain/medical_document.dart';
 import 'documents_providers.dart';
 import 'file_source.dart';
-import '../../../core/design/components/app_date_picker.dart';
-import '../../../core/design/components/inline_error.dart';
 
 /// Elige el archivo (cámara, galería o PDF) y completa título, fecha, categoría e institución.
 class UploadDocumentPage extends ConsumerStatefulWidget {
@@ -124,25 +124,20 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
             const SizedBox(height: 8),
             TextButton(onPressed: _busy ? null : _pick, child: const Text('Cambiar archivo')),
             const SizedBox(height: 16),
-            TextField(
+            AppTextField(
+              label: 'Título',
+              required: true,
               controller: _title,
-              decoration: const InputDecoration(labelText: 'Título', border: OutlineInputBorder()),
               maxLength: 120,
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Symbols.event),
-              label: Text(_examDate == null
-                  ? 'Fecha del examen'
-                  : 'Fecha: ${_examDate!.day}/${_examDate!.month}/${_examDate!.year}'),
-            ),
+            AppDateField(label: 'Fecha del examen', value: _examDate, required: true, onPick: _pickDate),
             const SizedBox(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _category,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Categoría', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: 'Categoría'),
               items: [
                 for (final c in documentCatalog)
                   DropdownMenuItem(
@@ -161,30 +156,23 @@ class _UploadDocumentPageState extends ConsumerState<UploadDocumentPage> {
                 key: ValueKey(category.id),
                 initialValue: _subtype,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Tipo (opcional)', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'Tipo (opcional)'),
                 items: [for (final s in category.subtypes) DropdownMenuItem(value: s, child: Text(s))],
                 onChanged: (v) => setState(() => _subtype = v),
               ),
             ],
             const SizedBox(height: 16),
-            TextField(
-              controller: _institution,
-              decoration: const InputDecoration(
-                labelText: 'Institución (opcional)',
-                border: OutlineInputBorder(),
-              ),
-              maxLength: 120,
-            ),
+            AppTextField(label: 'Institución (opcional)', controller: _institution, maxLength: 120),
             if (_error != null) ...[
               const SizedBox(height: 8),
               InlineError(_error!),
             ],
             const SizedBox(height: 16),
-            FilledButton(
+            AppButton(
+              label: 'Guardar',
+              busy: _busy,
+              expand: true,
               onPressed: _valid && !_busy ? _save : null,
-              child: _busy
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Guardar'),
             ),
           ],
         ),

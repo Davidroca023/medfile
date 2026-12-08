@@ -10,16 +10,17 @@ import '../../growth/presentation/growth_providers.dart';
 import '../../household/presentation/household_providers.dart';
 import '../../symptoms/presentation/symptoms_page.dart' show symptomsProvider;
 import '../domain/timeline.dart';
+import '../../../core/design/design.dart';
 
 IconData timelineIcon(TimelineKind k) => switch (k) {
-      TimelineKind.document => Symbols.description,
-      TimelineKind.allergy => Symbols.warning_amber,
-      TimelineKind.medication => Symbols.medication,
-      TimelineKind.condition => Symbols.assignment,
-      TimelineKind.immunization => Symbols.vaccines,
-      TimelineKind.measurement => Symbols.show_chart,
-      TimelineKind.symptom => Symbols.sick,
-    };
+  TimelineKind.document => Symbols.description,
+  TimelineKind.allergy => Symbols.warning_amber,
+  TimelineKind.medication => Symbols.medication,
+  TimelineKind.condition => Symbols.assignment,
+  TimelineKind.immunization => Symbols.vaccines,
+  TimelineKind.measurement => Symbols.show_chart,
+  TimelineKind.symptom => Symbols.sick,
+};
 
 /// Todo lo de una persona ordenado por fecha, con filtros por tipo.
 class TimelinePage extends ConsumerStatefulWidget {
@@ -58,21 +59,27 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
       final header = monthHeader(e.date);
       if (header != currentHeader) {
         currentHeader = header;
-        children.add(Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(header[0].toUpperCase() + header.substring(1),
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
-        ));
+        children.add(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text(
+              header[0].toUpperCase() + header.substring(1),
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.primary),
+            ),
+          ),
+        );
       }
-      children.add(ListTile(
-        leading: Icon(timelineIcon(e.kind)),
-        title: Text(e.title),
-        subtitle: Text([
-          '${e.date.day}/${e.date.month}/${e.date.year}',
-          if (e.subtitle.isNotEmpty) e.subtitle,
-        ].join(' · ')),
-        onTap: () => context.push(e.route),
-      ));
+      final date = '${e.date.day}/${e.date.month}/${e.date.year}';
+      children.add(
+        RecordTile(
+          icon: timelineIcon(e.kind),
+          title: e.title,
+          // La fecha va una sola vez aunque el subtítulo del registro ya la traiga.
+          subtitleParts: [date, ...e.subtitle.split(' · ').where((x) => x != date)],
+          onTap: () => context.push(e.route),
+        ),
+      );
     }
 
     return Scaffold(
@@ -102,13 +109,8 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
             child: loading && entries.isEmpty
                 ? const Center(child: CircularProgressIndicator())
                 : entries.isEmpty
-                    ? const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Text('Aún no hay nada con fecha para mostrar.', textAlign: TextAlign.center),
-                        ),
-                      )
-                    : ListView(padding: const EdgeInsets.only(bottom: 24), children: children),
+                ? const EmptyState(icon: Symbols.timeline, title: 'Aún no hay nada con fecha para mostrar')
+                : ListView(padding: const EdgeInsets.only(bottom: 24), children: children),
           ),
         ],
       ),

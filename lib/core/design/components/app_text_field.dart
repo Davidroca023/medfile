@@ -22,6 +22,8 @@ class AppTextField extends StatelessWidget {
     this.enabled = true,
     this.maxLines = 1,
     this.minLines,
+    this.maxLength,
+    this.textCapitalization = TextCapitalization.none,
     this.prefixIcon,
     this.suffix,
     this.autofillHints,
@@ -43,6 +45,10 @@ class AppTextField extends StatelessWidget {
   final bool enabled;
   final int? maxLines;
   final int? minLines;
+
+  /// Límite de caracteres (muestra el contador, como antes en los formularios).
+  final int? maxLength;
+  final TextCapitalization textCapitalization;
   final IconData? prefixIcon;
   final Widget? suffix;
   final Iterable<String>? autofillHints;
@@ -63,6 +69,8 @@ class AppTextField extends StatelessWidget {
         enabled: enabled,
         maxLines: obscureText ? 1 : maxLines,
         minLines: minLines,
+        maxLength: maxLength,
+        textCapitalization: textCapitalization,
         autofillHints: autofillHints,
         decoration: InputDecoration(
           // El "*" es visual; el lector de pantalla dice el nombre y "Obligatorio".

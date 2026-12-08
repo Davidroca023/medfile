@@ -1,12 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design/design.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../domain/household.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
-import '../../../core/design/components/inline_error.dart';
 
 /// Primer ingreso: crea el núcleo familiar y la Persona del propio usuario.
 class CreateHouseholdPage extends ConsumerStatefulWidget {
@@ -98,7 +99,6 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
               controller: _householdName,
               decoration: const InputDecoration(
                 labelText: 'Nombre del núcleo (p. ej. Familia Prueba)',
-                border: OutlineInputBorder(),
               ),
               maxLength: 80,
               onChanged: (_) => setState(() {}),
@@ -115,11 +115,11 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
               InlineError(_error!),
             ],
             const SizedBox(height: 24),
-            FilledButton(
+            AppButton(
+              label: 'Crear núcleo',
+              busy: _busy,
+              expand: true,
               onPressed: _valid && !_busy ? _submit : null,
-              child: _busy
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Crear núcleo'),
             ),
           ],
         ),

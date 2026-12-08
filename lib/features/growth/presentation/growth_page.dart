@@ -1,17 +1,14 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/design/design.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../household/domain/household.dart';
 import '../../household/presentation/household_providers.dart';
 import '../domain/growth.dart';
 import 'growth_providers.dart';
-import '../../../core/design/components/app_date_picker.dart';
-import '../../../core/design/components/confirm_dialog.dart';
-import '../../../core/design/components/async_view.dart';
-import '../../../core/design/tokens.dart';
-import '../../../core/design/components/inline_error.dart';
 
 /// Crecimiento de una persona: curvas de la OMS y sus medidas (Fase 2.2).
 class GrowthPage extends ConsumerWidget {
@@ -321,10 +318,10 @@ class _AddMeasurementSheetState extends ConsumerState<_AddMeasurementSheet> {
           const SizedBox(height: 8),
           const Text('Llena solo las medidas que tomaste ese día.'),
           const SizedBox(height: 16),
-          OutlinedButton.icon(
-            icon: const Icon(Symbols.event),
-            label: Text('Fecha: ${_date.day}/${_date.month}/${_date.year}'),
-            onPressed: () async {
+          AppDateField(
+            label: 'Fecha',
+            value: _date,
+            onPick: () async {
               final d = await showAppDatePicker(context, initialDate: _date, yearsBack: 20);
               if (d != null) setState(() => _date = d);
             },
@@ -336,7 +333,6 @@ class _AddMeasurementSheetState extends ConsumerState<_AddMeasurementSheet> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: '${i.label} (${i.unit})',
-                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -344,11 +340,11 @@ class _AddMeasurementSheetState extends ConsumerState<_AddMeasurementSheet> {
           if (_error != null)
             InlineError(_error!),
           const SizedBox(height: 8),
-          FilledButton(
+          AppButton(
+            label: 'Guardar',
+            busy: _busy,
+            expand: true,
             onPressed: _busy ? null : _save,
-            child: _busy
-                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Guardar'),
           ),
         ],
       ),

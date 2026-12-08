@@ -3,19 +3,19 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+import '../../../core/design/design.dart';
+
 import '../../household/presentation/household_providers.dart';
 import '../domain/clinical_record.dart';
 import 'clinical_providers.dart';
-import '../../../core/design/components/async_view.dart';
-import '../../../core/design/components/record_tile.dart';
 
 IconData recordIcon(RecordType t) => switch (t) {
-      RecordType.allergy => Symbols.warning_amber,
-      RecordType.medication => Symbols.medication,
-      RecordType.condition => Symbols.assignment,
-      RecordType.immunization => Symbols.vaccines,
-      RecordType.familyHistory => Symbols.family_restroom,
-    };
+  RecordType.allergy => Symbols.warning_amber,
+  RecordType.medication => Symbols.medication,
+  RecordType.condition => Symbols.assignment,
+  RecordType.immunization => Symbols.vaccines,
+  RecordType.familyHistory => Symbols.family_restroom,
+};
 
 /// Lista de un tipo de registro (p. ej. alergias) de una persona.
 class RecordsPage extends ConsumerWidget {
@@ -42,21 +42,25 @@ class RecordsPage extends ConsumerWidget {
         errorMessage: 'No se pudieron cargar los registros.',
         onRetry: () => ref.invalidate(clinicalRecordsProvider((personId, type))),
         isEmpty: (list) => list.isEmpty,
-        emptyMessage: 'Aún no hay registros de ${type.plural.toLowerCase()}. Pulsa "Agregar".',
+        empty: () => EmptyState(
+          icon: recordIcon(type),
+          title: 'Sin registros de ${type.plural.toLowerCase()}',
+          message: 'Agrega el primero con el botón de abajo.',
+        ),
         data: (list) => ListView.builder(
-                padding: const EdgeInsets.only(bottom: 96),
-                itemCount: list.length,
-                itemBuilder: (_, i) {
-                  final r = list[i];
-                  return RecordTile(
-                    icon: recordIcon(type),
-                    title: r.title,
-                    subtitleParts: [r.subtitle],
-                    hasAttachment: r.sourceDocId != null,
-                    onTap: () => context.push('$base/${r.id}'),
-                  );
-                },
-              ),
+          padding: const EdgeInsets.only(bottom: 96),
+          itemCount: list.length,
+          itemBuilder: (_, i) {
+            final r = list[i];
+            return RecordTile(
+              icon: recordIcon(type),
+              title: r.title,
+              subtitleParts: [r.subtitle],
+              hasAttachment: r.sourceDocId != null,
+              onTap: () => context.push('$base/${r.id}'),
+            );
+          },
+        ),
       ),
     );
   }

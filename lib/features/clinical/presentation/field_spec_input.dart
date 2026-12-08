@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
 import '../domain/clinical_record.dart';
-import '../../../core/design/components/app_date_picker.dart';
+import '../../../core/design/design.dart';
 
 /// Un campo de formulario descrito por un [FieldSpec]. Lo usan el formulario de registros
 /// clínicos y el de resultados de laboratorio (Fase 2.2), para que todos se vean y se comporten igual.
@@ -25,36 +24,30 @@ class FieldSpecInput extends StatelessWidget {
     switch (f.kind) {
       case FieldKind.text:
       case FieldKind.longText:
-        return TextField(
+        return AppTextField(
+          label: f.label,
+          required: f.required,
           controller: controller,
+          hint: f.hint,
           maxLines: f.kind == FieldKind.longText ? 3 : 1,
           maxLength: f.kind == FieldKind.longText ? 1000 : 120,
-          decoration: InputDecoration(labelText: label, hintText: f.hint, border: const OutlineInputBorder()),
         );
       case FieldKind.date:
         final d = value as DateTime?;
-        return Row(children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              icon: const Icon(Symbols.event),
-              label: Text(d == null ? label : '${f.label}: ${d.day}/${d.month}/${d.year}'),
-              onPressed: () async {
-                final picked = await showAppDatePicker(context, initialDate: d, yearsAhead: 5, helpText: f.label);
-                if (picked != null) onChanged(picked);
-              },
-            ),
-          ),
-          if (d != null)
-            IconButton(
-              tooltip: 'Quitar fecha',
-              icon: const Icon(Symbols.clear),
-              onPressed: () => onChanged(null),
-            ),
-        ]);
+        return AppDateField(
+          label: f.label,
+          value: d,
+          required: f.required,
+          onPick: () async {
+            final picked = await showAppDatePicker(context, initialDate: d, yearsAhead: 5, helpText: f.label);
+            if (picked != null) onChanged(picked);
+          },
+          onClear: () => onChanged(null),
+        );
       case FieldKind.choice:
         return DropdownButtonFormField<String>(
           initialValue: value as String?,
-          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label),
           items: [for (final c in f.choices.entries) DropdownMenuItem(value: c.key, child: Text(c.value))],
           onChanged: onChanged,
         );
