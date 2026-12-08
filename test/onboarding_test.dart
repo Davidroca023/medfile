@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Paso 1 de 3'), findsOneWidget);
     expect(find.text('Quién lo ve'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Empezar'));
+    await tester.scrollUntilVisible(find.text('Empezar'), 300, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Empezar'));
     await tester.pumpAndSettle();
