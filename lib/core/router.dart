@@ -32,7 +32,9 @@ import '../features/household/presentation/create_household_page.dart';
 import '../features/household/presentation/family_page.dart';
 import '../features/household/presentation/household_providers.dart';
 import '../features/household/presentation/invite_spouse_page.dart';
+import '../features/household/presentation/person_access_page.dart';
 import '../features/household/presentation/person_detail_page.dart';
+import '../features/health/presentation/health_page.dart';
 import '../features/identity/presentation/admin_page.dart';
 import '../features/account/presentation/account_page.dart';
 import '../features/identity/presentation/verify_identity_page.dart';
@@ -144,6 +146,10 @@ List<RouteBase> _standaloneRoutes(bool showGallery) => [
 /// Van al nivel superior para abrirse encima de cualquier pestaña y volver a ella al cerrar.
 List<RouteBase> _personDetailRoutes() => [
   GoRoute(
+    path: '/persona/:pid/acceso',
+    builder: (_, s) => PersonAccessPage(personId: _pid(s)),
+  ),
+  GoRoute(
     path: '/persona/:pid/por-revisar',
     builder: (_, s) => ReviewPage(personId: _pid(s)),
   ),
@@ -252,7 +258,7 @@ List<RouteBase> _shellRoutes(bool showGallery) => [
           GoRoute(path: Routes.health, redirect: healthTabRedirect),
           GoRoute(
             path: '/persona/:pid',
-            builder: (_, s) => PersonDetailPage(personId: _pid(s)),
+            builder: (_, s) => HealthPage(personId: _pid(s)),
           ),
         ],
       ),

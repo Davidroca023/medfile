@@ -14,7 +14,7 @@ import '../../../core/design/tokens.dart';
 
 String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
-Color _flagColor(BuildContext context, LabFlag f) => switch (f) {
+Color labFlagColor(BuildContext context, LabFlag f) => switch (f) {
       LabFlag.low || LabFlag.high => AppStatusColors.of(context).warning.color,
       LabFlag.normal => AppStatusColors.of(context).success.color,
       LabFlag.unknown => Theme.of(context).colorScheme.onSurfaceVariant,
@@ -71,7 +71,7 @@ class LabsPage extends ConsumerWidget {
                             style: Theme.of(context)
                                 .textTheme
                                 .labelLarge
-                                ?.copyWith(color: _flagColor(context, s.latest.flag))),
+                                ?.copyWith(color: labFlagColor(context, s.latest.flag))),
                       ]),
                       onTap: () => context.push(
                           '/persona/$personId/laboratorio/${Uri.encodeComponent(s.latest.key)}'),
@@ -127,7 +127,7 @@ class LabTrendPage extends ConsumerWidget {
               height: 280,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(8, 24, 24, 8),
-                child: _TrendChart(results: plot, low: band.low, high: band.high),
+                child: LabTrendChart(results: plot, low: band.low, high: band.high),
               ),
             )
           else
@@ -158,7 +158,7 @@ class LabTrendPage extends ConsumerWidget {
                 r.flag.label,
                 if (r.manual) 'Escrito a mano',
               ].join(' · ')),
-              leading: Icon(Symbols.circle, size: 12, color: _flagColor(context, r.flag)),
+              leading: Icon(Symbols.circle, size: 12, color: labFlagColor(context, r.flag)),
               trailing: IconButton(
                 tooltip: 'Eliminar',
                 icon: const Icon(Symbols.delete_outline),
@@ -191,8 +191,9 @@ class LabTrendPage extends ConsumerWidget {
   }
 }
 
-class _TrendChart extends StatelessWidget {
-  const _TrendChart({required this.results, this.low, this.high});
+/// Evolución de un examen con la banda del rango de referencia (también en Salud, Fase 4.3).
+class LabTrendChart extends StatelessWidget {
+  const LabTrendChart({super.key, required this.results, this.low, this.high});
 
   final List<LabResult> results;
   final double? low;

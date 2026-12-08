@@ -107,7 +107,7 @@ class _IndicatorView extends ConsumerWidget {
             height: 300,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 16, 24, 8),
-              child: _GrowthChart(table: table, birth: birth, measurements: measurements, indicator: indicator),
+              child: GrowthChart(table: table, birth: birth, measurements: measurements, indicator: indicator),
             ),
           ),
         if (sex != null && birth != null)
@@ -168,8 +168,9 @@ String _ageLabel(double months) {
   return mo == 0 ? '$y años' : '$y a $mo m';
 }
 
-class _GrowthChart extends StatelessWidget {
-  const _GrowthChart({required this.table, required this.birth, required this.measurements, required this.indicator});
+/// Curvas de la OMS con las medidas de la persona (también en la vista de Salud, Fase 4.3).
+class GrowthChart extends StatelessWidget {
+  const GrowthChart({super.key, required this.table, required this.birth, required this.measurements, required this.indicator});
 
   final LmsTable table;
   final DateTime birth;
