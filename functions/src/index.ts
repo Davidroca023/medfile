@@ -30,6 +30,7 @@ import { resolveDailyLimit } from './ai/usage.js';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import * as mail from './mail/mailer.js';
 import * as invitationMail from './mail/invitation-mail.js';
+import { appCheckEnforced } from './app-check.js';
 
 initializeApp();
 setGlobalOptions({ region: 'us-east1', maxInstances: 5 });
@@ -43,9 +44,10 @@ const clientIp = (raw: { headers: Record<string, unknown> }) =>
 // Las callable deben poder invocarse desde la app; la seguridad la aplica cada función
 // (sesión obligatoria y permisos sobre la historia). Declararlo hace que cada publicación
 // vuelva a fijar el permiso de invocación en Cloud Run.
-// App Check (Fase 6.4): con APP_CHECK_ENFORCE=on en functions/.env.<proyecto>, solo la app legítima
-// puede llamar a las callable. La página del médico (openShareLink) queda fuera: la protegen el token y el PIN.
-const CALLABLE = { invoker: 'public' as const, enforceAppCheck: process.env.APP_CHECK_ENFORCE === 'on' };
+// App Check (Fase 6.4, D42): solo la app legítima puede llamar a las callable. Es obligatorio salvo
+// APP_CHECK_ENFORCE=off en functions/.env.<proyecto>, para que un proyecto sin .env (prod) no quede abierto.
+// La página del médico (openShareLink) queda fuera: la protegen el token y el PIN.
+const CALLABLE = { invoker: 'public' as const, enforceAppCheck: appCheckEnforced(process.env.APP_CHECK_ENFORCE) };
 
 function requireUid(req: CallableRequest): string {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Debes iniciar sesión.');
@@ -237,12 +239,28 @@ export const confirmCareEvidence = onCall(CALLABLE, (req) =>
 export const confirmCareReview = onCall(CALLABLE, (req) =>
   run(() => care.confirmCareReview(db(), requireUid(req), req.data ?? {})));
 /** Avisos al teléfono (D20): texto genérico, sin nombres ni datos médicos. */
-const sendPush: notify.SendPush = async (tokens, message, data) => {
-  const res = await getMessaging().sendEachForMulticast({
-    tokens, notification: message, data, android: { priority: 'normal' },
-  });
-  const gone = ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'];
-  return res.responses.flatMap((r, i) => (!r.success && gone.includes(r.error?.code ?? '') ? [tokens[i]] : []));
+// D41: el registro nuevo (FID) va por `fids`; el clásico (token), mientras existan teléfonos con la
+// versión anterior de la app, por `tokens`. Se devuelven los que FCM dice que ya no existen.
+const PUSH_GONE = [
+  'messaging/installation-id-not-registered',
+  'messaging/registration-token-not-registered',
+  'messaging/invalid-registration-token',
+];
+const sendPush: notify.SendPush = async ({ fids, tokens }, message, data) => {
+  const base = { notification: message, data, android: { priority: 'normal' as const } };
+  const gone = (ids: string[], res: { responses: { success: boolean; error?: { code: string } }[] }) =>
+    res.responses.flatMap((r, i) => (!r.success && PUSH_GONE.includes(r.error?.code ?? '') ? [ids[i]] : []));
+  const invalid: notify.PushTargets = { fids: [], tokens: [] };
+  // sendEachForMulticast admite hasta 500 destinos por llamada.
+  for (let i = 0; i < fids.length; i += 500) {
+    const part = fids.slice(i, i + 500);
+    invalid.fids.push(...gone(part, await getMessaging().sendEachForMulticast({ ...base, fids: part })));
+  }
+  for (let i = 0; i < tokens.length; i += 500) {
+    const part = tokens.slice(i, i + 500);
+    invalid.tokens.push(...gone(part, await getMessaging().sendEachForMulticast({ ...base, tokens: part })));
+  }
+  return invalid;
 };
 
 export const onNoticeCreated = onDocumentCreated('households/{hid}/notices/{nid}', async (event) => {

@@ -47,7 +47,8 @@ decisión o acción del PO antes de empezar.
 - [x] Reporte de errores (Crashlytics) sin datos médicos (D24).
 - [x] Límite de solicitudes en la API pública y en los enlaces del médico (D24).
 - [x] Copias de seguridad de Firestore: semanal (lunes), retención 8 días (D24).
-- [ ] Migrar los avisos push al registro nuevo de firebase_messaging (FID) cuando firebase-admin lo soporte.
+- [x] Migrar los avisos push al registro nuevo de firebase_messaging (FID) (D41, Fase 8.3a). App Check
+      obligatorio por defecto en las callable (D42).
 - [ ] Prueba de penetración externa antes de crecer. ⚠️ costo.
 
 ## 6.5 Lanzamiento para otras familias (producción) ⚠️ costos y legal
