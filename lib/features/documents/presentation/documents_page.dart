@@ -141,7 +141,8 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
                     message: !_trash && all.isEmpty ? 'Usa "Agregar" para subir el primero.' : null,
                   );
                 }
-                return ListView.builder(
+                return PagedListView(
+                  key: ValueKey((_category, _query, _trash)),
                   padding: const EdgeInsets.only(bottom: 96),
                   itemCount: list.length,
                   itemBuilder: (_, i) {

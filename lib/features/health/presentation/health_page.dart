@@ -14,6 +14,7 @@ import '../../export/domain/history_report.dart' show ageLabel;
 import '../../growth/domain/growth.dart';
 import '../../growth/presentation/growth_page.dart' show GrowthChart;
 import '../../growth/presentation/growth_providers.dart';
+import '../domain/health_summary.dart';
 import '../../household/domain/household.dart';
 import '../../household/presentation/care_widgets.dart';
 import '../../household/presentation/coming_of_age_widgets.dart';
@@ -164,47 +165,45 @@ class _HealthBody extends ConsumerWidget {
     final documents = ref.watch(documentsProvider(pid)).value ?? const [];
     final pending = ref.watch(pendingProposalsProvider(pid)).value?.length ?? 0;
 
-    final activeMeds = meds.where((m) => m.values['active'] == true).toList();
-    final activeConditions = conditions.where((c) => c.values['status'] != 'resolved').toList();
-    final severe = [
-      for (final a in allergies)
-        if (a.values['severity'] == 'severe') a.title,
-    ];
-    final birth = DateTime.tryParse(person.birthDate);
-    final now = DateTime.now();
-    final months = birth == null ? null : ageInMonths(birth, now);
-    final minor = months != null && months < 18 * 12;
-
-    Measurement? latest(GrowthIndicator i) => measurements
-        .where((m) => m.indicator == i)
-        .fold<Measurement?>(null, (best, m) => best == null || m.date.isAfter(best.date) ? m : best);
+    final summary = HealthSummary.compute(
+      birthDate: person.birthDate,
+      now: DateTime.now(),
+      medications: meds,
+      allergies: allergies,
+      conditions: conditions,
+      vaccines: vaccines,
+      measurements: measurements,
+    );
+    final activeMeds = summary.activeMedications;
+    final severe = summary.severeAllergies;
+    final minor = summary.isMinor;
 
     final kpis = minor
         ? [
             _Kpi(
               icon: Symbols.height,
               label: 'Talla',
-              value: _measureValue(latest(GrowthIndicator.height)),
-              detail: _measureDate(latest(GrowthIndicator.height)),
+              value: _measureValue(summary.latestHeight),
+              detail: _measureDate(summary.latestHeight),
             ),
             _Kpi(
               icon: Symbols.monitor_weight,
               label: 'Peso',
-              value: _measureValue(latest(GrowthIndicator.weight)),
-              detail: _measureDate(latest(GrowthIndicator.weight)),
+              value: _measureValue(summary.latestWeight),
+              detail: _measureDate(summary.latestWeight),
             ),
             _Kpi(icon: Symbols.medication, label: 'Medicamentos activos', value: '${activeMeds.length}'),
-            _Kpi(icon: Symbols.vaccines, label: 'Vacunas registradas', value: '${vaccines.length}'),
+            _Kpi(icon: Symbols.vaccines, label: 'Vacunas registradas', value: '${summary.vaccineCount}'),
           ]
         : [
             _Kpi(icon: Symbols.medication, label: 'Medicamentos activos', value: '${activeMeds.length}'),
             _Kpi(
               icon: Symbols.assignment,
               label: 'Diagnósticos activos',
-              value: '${activeConditions.length}',
+              value: '${summary.activeConditions.length}',
             ),
-            _Kpi(icon: Symbols.warning, label: 'Alergias', value: '${allergies.length}'),
-            _Kpi(icon: Symbols.vaccines, label: 'Vacunas registradas', value: '${vaccines.length}'),
+            _Kpi(icon: Symbols.warning, label: 'Alergias', value: '${summary.allergyCount}'),
+            _Kpi(icon: Symbols.vaccines, label: 'Vacunas registradas', value: '${summary.vaccineCount}'),
           ];
 
     final timeline = buildTimeline(

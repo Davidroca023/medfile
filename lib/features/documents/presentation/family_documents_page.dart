@@ -146,7 +146,8 @@ class _FamilyDocumentsPageState extends ConsumerState<FamilyDocumentsPage> {
                     title: ids.isEmpty ? 'Aún no hay documentos' : 'Nada coincide con la búsqueda',
                     message: ids.isEmpty ? 'Usa "Agregar" para subir el primero.' : null,
                   )
-                : ListView.builder(
+                : PagedListView(
+                    key: ValueKey((selected, _category, _query)),
                     padding: const EdgeInsets.only(bottom: 96),
                     itemCount: list.length,
                     itemBuilder: (_, i) {

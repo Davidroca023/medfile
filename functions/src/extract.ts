@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { Firestore, Timestamp } from 'firebase-admin/firestore';
 
 import { DomainError } from './household.js';
+import { DEFAULT_DAILY_LIMIT, recordAiUsage, reserveAiCall } from './ai/usage.js';
 
 // El proveedor y el modelo se eligen en ai/providers.ts (configuración en Firestore: config/ai).
 
@@ -138,6 +139,10 @@ export async function setAiEnabled(
 export async function extractDocument(
   db: Firestore, callModel: CallModel, readText: ReadText, uid: string,
   raw: { personId?: unknown; documentId?: unknown; allowSensitive?: unknown }, now = new Date(),
+  opts: {
+    dailyLimit?: number;
+    estimateCost?: (model: string, inputTokens: number, outputTokens: number) => number | null;
+  } = {},
 ): Promise<{ proposals: number }> {
   const personId = typeof raw?.personId === 'string' ? raw.personId : '';
   const docId = typeof raw?.documentId === 'string' ? raw.documentId : '';
@@ -169,14 +174,23 @@ export async function extractDocument(
   const names = members.docs.map((d) => String(d.data().displayName ?? '')).filter(Boolean);
   const safe = pseudonymize(text, names);
 
+  // Límite diario por familia (Fase 6.4): se aparta antes de llamar al modelo.
+  await reserveAiCall(db, person.householdId, 'extractDocument', opts.dailyLimit ?? DEFAULT_DAILY_LIMIT, now);
   await docRef.update({ 'processing.status': 'queued' });
   let result: ModelResult;
   try {
     result = await callModel(safe);
   } catch (e) {
     await docRef.update({ 'processing.status': 'error' });
+    await recordAiUsage(db, person.householdId, 'error', now);
     throw e;
   }
+  await recordAiUsage(db, person.householdId, {
+    model: result.model,
+    inputTokens: result.inputTokens,
+    outputTokens: result.outputTokens,
+    costUsd: opts.estimateCost?.(result.model, result.inputTokens, result.outputTokens) ?? null,
+  }, now);
 
   const ts = Timestamp.fromDate(now);
   const batch = db.batch();

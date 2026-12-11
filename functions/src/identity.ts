@@ -127,6 +127,8 @@ export async function reviewIdentityCheck(
       }
     }
   }
+  await logAdminAction(db, adminUid, approve ? 'identity.approve' : 'identity.reject',
+    { type: 'identityCheck', id: uid, result: approve ? 'approved' : reason }, now);
   return { status: approve ? 'approved' : 'rejected', consentsUpdated };
 }
 
@@ -159,6 +161,28 @@ export async function purgeIdentityUploads(db: Firestore, files: IdentityFiles, 
     }
   }
   return removed;
+}
+
+// ---------- Registro de acciones del administrador (Fase 5.3) ----------
+
+export type AdminAction =
+  | 'identity.approve' | 'identity.reject'
+  | 'organization.upsert' | 'organization.status'
+  | 'apiClient.status';
+
+/**
+ * Deja constancia de quién hizo qué y cuándo. Solo identificadores y el resultado (estado o código de
+ * motivo): nunca nombres, números de documento ni datos clínicos. Lo escribe solo el servidor.
+ */
+export async function logAdminAction(
+  db: Firestore, adminUid: string, action: AdminAction,
+  target: { type: 'identityCheck' | 'organization' | 'apiClient'; id: string; result?: string | null },
+  now = new Date(),
+): Promise<void> {
+  await db.collection('adminActions').add({
+    actorUid: adminUid, action, targetType: target.type, targetId: target.id,
+    result: target.result ?? null, at: Timestamp.fromDate(now),
+  });
 }
 
 // ---------- Nivel 3: entidades y proveedores de software ----------
@@ -198,6 +222,8 @@ export async function upsertOrganization(
     name, nit: `${nit.base}-${nit.dv}`, type, updatedAt: Timestamp.fromDate(now), updatedBy: adminUid,
     ...(exists ? {} : { status: 'pending', verification: null, createdAt: Timestamp.fromDate(now) }),
   }, { merge: true });
+  await logAdminAction(db, adminUid, 'organization.upsert',
+    { type: 'organization', id: nit.base, result: exists ? 'updated' : 'created' }, now);
   return { id: nit.base };
 }
 
@@ -215,6 +241,7 @@ export async function setOrganizationStatus(
       ? { level: 3, method: 'rues', verifiedAt: Timestamp.fromDate(now), verifiedBy: adminUid } : null,
     updatedAt: Timestamp.fromDate(now), updatedBy: adminUid,
   });
+  await logAdminAction(db, adminUid, 'organization.status', { type: 'organization', id: ref.id, result: status }, now);
 }
 
 /** Verificar o suspender un proveedor de software (D23). Suspender corta sus accesos de inmediato. */
@@ -227,4 +254,5 @@ export async function setApiClientStatus(
   const ref = db.doc(`apiClients/${str(raw?.clientId)}`);
   if (!str(raw?.clientId) || !(await ref.get()).exists) throw new DomainError('not-found', 'El software no existe.');
   await ref.update({ status, statusChangedAt: Timestamp.fromDate(now), statusChangedBy: adminUid });
+  await logAdminAction(db, adminUid, 'apiClient.status', { type: 'apiClient', id: ref.id, result: status }, now);
 }

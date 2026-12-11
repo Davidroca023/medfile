@@ -148,6 +148,42 @@ describe('entidades y proveedores (nivel 3)', () => {
   });
 });
 
+describe('registro de acciones del administrador (Fase 5.3)', () => {
+  // Todas llevan la misma hora de prueba: se ordenan por acción para comparar.
+  const actions = async () => (await db.collection('adminActions').get()).docs.map((d) => d.data())
+    .sort((a, b) => String(a.action).localeCompare(String(b.action)));
+
+  test('cada decisión deja quién, qué, cuándo y el resultado, sin nombres ni documentos', async () => {
+    const m = memoryFiles(threePhotos(USER, 'sol12345'));
+    await submitIdentityCheck(db, m.api, USER, { requestId: 'sol12345' }, now);
+    await reviewIdentityCheck(db, m.api, ADMIN, { uid: USER, approve: false, reason: 'unreadable' }, now);
+    const { id } = await upsertOrganization(db, ADMIN, { name: 'IPS Ficticia', nit: '800197268-4', type: 'IPS' }, now);
+    await setOrganizationStatus(db, ADMIN, { id, status: 'verified' }, now);
+    await db.doc('apiClients/mf_1').set({ name: 'Software ficticio', status: 'pending' });
+    await setApiClientStatus(db, ADMIN, { clientId: 'mf_1', status: 'verified' }, now);
+
+    const log = await actions();
+    expect(log.map((a) => [a.action, a.targetId, a.result])).toEqual([
+      ['apiClient.status', 'mf_1', 'verified'],
+      ['identity.reject', USER, 'unreadable'],
+      ['organization.status', '800197268', 'verified'],
+      ['organization.upsert', '800197268', 'created'],
+    ]);
+    for (const a of log) {
+      expect(a.actorUid).toBe(ADMIN);
+      expect(a.at).toBeDefined();
+      // Solo identificadores: ni el nombre de la persona ni el de la entidad.
+      expect(JSON.stringify(a)).not.toMatch(/Ficticia|ficticio|1023/);
+    }
+  });
+
+  test('una acción rechazada no deja registro', async () => {
+    await expect(upsertOrganization(db, USER, { name: 'IPS Ficticia', nit: '800197268-4', type: 'IPS' }, now))
+      .rejects.toThrow(/administrador/);
+    expect(await actions()).toEqual([]);
+  });
+});
+
 describe('documento en FHIR', () => {
   test('Patient.identifier con el tipo colombiano', () => {
     expect(patientIdentifier({ type: 'CC', number: '52000111' })).toEqual([{

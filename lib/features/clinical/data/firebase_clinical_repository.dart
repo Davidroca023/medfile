@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../domain/clinical_record.dart';
+import '../../../core/errors.dart';
 
 /// persons/{pid}/{allergies|medications|conditions|immunizations}/{id}
 class FirebaseClinicalRepository implements ClinicalRepository {
@@ -67,9 +68,9 @@ class FirebaseClinicalRepository implements ClinicalRepository {
       await _col(personId, type).doc(id).update(data);
       return id;
     } on FirebaseException catch (e) {
-      throw ClinicalException(e.code == 'permission-denied'
-          ? 'No tienes permiso para modificar los registros de esta persona.'
-          : 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.');
+      throw ClinicalException(dataErrorMessage(e.code,
+          permission: 'No tienes permiso para modificar los registros de esta persona.',
+          fallback: 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'));
     }
   }
 
@@ -77,8 +78,8 @@ class FirebaseClinicalRepository implements ClinicalRepository {
   Future<void> delete(String personId, RecordType type, String id) async {
     try {
       await _col(personId, type).doc(id).delete();
-    } on FirebaseException {
-      throw const ClinicalException('No se pudo eliminar el registro.');
+    } on FirebaseException catch (e) {
+      throw ClinicalException(dataErrorMessage(e.code, fallback: 'No se pudo eliminar el registro.'));
     }
   }
 }

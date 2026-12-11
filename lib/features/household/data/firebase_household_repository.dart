@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../domain/household.dart';
+import '../../../core/errors.dart';
 
 /// Lectura directa de Firestore; las escrituras pasan por Cloud Functions,
 /// porque solo el servidor crea personas y consentimientos (arquitectura §6).
@@ -125,7 +126,7 @@ class FirebaseHouseholdRepository implements HouseholdRepository {
       return result.data;
     } on FirebaseFunctionsException catch (e) {
       // Los mensajes del servidor ya están en español y no contienen datos médicos.
-      throw HouseholdException(e.message ?? 'No se pudo completar la operación.');
+      throw HouseholdException(callableErrorMessage(e.code, e.message));
     }
   }
 

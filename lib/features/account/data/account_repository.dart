@@ -1,4 +1,5 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import '../../../core/errors.dart';
 
 /// Una historia en el plan de borrado (D27).
 class DeletionEntry {
@@ -43,7 +44,7 @@ class AccountRepository {
           .call<Object?>(data);
       return Map<String, dynamic>.from((r.data as Map?) ?? const {});
     } on FirebaseFunctionsException catch (e) {
-      throw AccountException(e.message ?? 'No se pudo completar la operación.');
+      throw AccountException(callableErrorMessage(e.code, e.message));
     }
   }
 

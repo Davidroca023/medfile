@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../domain/share_link.dart';
+import '../../../core/errors.dart';
 
 class FirebaseShareRepository implements ShareRepository {
   FirebaseShareRepository({FirebaseFirestore? firestore, FirebaseFunctions? functions})
@@ -37,7 +38,7 @@ class FirebaseShareRepository implements ShareRepository {
     try {
       return (await _functions.httpsCallable(name).call<Object?>(data)).data;
     } on FirebaseFunctionsException catch (e) {
-      throw ShareException(e.message ?? 'No se pudo completar la operación.');
+      throw ShareException(callableErrorMessage(e.code, e.message));
     }
   }
 

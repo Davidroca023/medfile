@@ -178,6 +178,20 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Registro de acciones del administrador (Fase 5.3): lo lee solo el administrador
+    // y lo escribe solo el servidor. Lleva identificadores y resultados, nunca datos clínicos.
+    match /adminActions/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Uso de IA por familia y día (Fase 6.4): conteos, tokens y costo, sin datos clínicos.
+    // Lo escribe solo el servidor; lo lee solo el administrador (portal, "IA y costos").
+    match /aiUsageDaily/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // ---------- Auditoría ----------
 
     match /accessLog/{logId} {

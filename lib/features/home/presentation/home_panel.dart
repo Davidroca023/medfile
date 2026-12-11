@@ -10,6 +10,7 @@ import '../../ai/presentation/review_page.dart';
 import '../../clinical/domain/clinical_record.dart';
 import '../../clinical/presentation/clinical_providers.dart';
 import '../../export/domain/history_report.dart' show ageLabel;
+import '../../health/domain/health_summary.dart';
 import '../../household/domain/household.dart';
 import '../../household/presentation/care_widgets.dart';
 import '../../household/presentation/coming_of_age_widgets.dart';
@@ -132,7 +133,7 @@ String roleLabel(HouseholdMember m) => switch (m.role) {
   MemberRole.cared => 'Adulto a cargo',
 };
 
-/// Lo urgente de una persona, en el orden en que pide atención.
+/// Lo urgente de una persona como etiquetas; el cálculo vive en `urgentItems` (dominio, Fase 6.2).
 List<StatusChip> urgentChips({
   required PersonSummary? person,
   required HouseholdMember member,
@@ -140,25 +141,28 @@ List<StatusChip> urgentChips({
   int activeMedications = 0,
   List<String> severeAllergies = const [],
 }) => [
-  if (member.invited) const StatusChip(label: 'Invitación pendiente', kind: StatusKind.warning),
-  for (final a in severeAllergies)
-    StatusChip(label: 'Alergia grave: $a', kind: StatusKind.error, icon: Symbols.warning),
-  if (person?.parentsDecision == 'pending')
-    const StatusChip(label: 'Decidir acceso a los 18', kind: StatusKind.warning, icon: Symbols.cake),
-  if (person?.careStatus == 'evidence_pending')
-    const StatusChip(label: 'Falta el respaldo del cuidado', kind: StatusKind.warning),
-  if (person?.careStatus == 'review_overdue')
-    const StatusChip(label: 'Revisión del cuidado vencida', kind: StatusKind.error),
-  if (pendingReview > 0)
+  for (final item in urgentItems(
+    person: person,
+    member: member,
+    pendingReview: pendingReview,
+    activeMedications: activeMedications,
+    severeAllergies: severeAllergies,
+  ))
     StatusChip(
-      label: pendingReview == 1 ? '1 por revisar' : '$pendingReview por revisar',
-      kind: StatusKind.info,
-      icon: Symbols.fact_check,
-    ),
-  if (activeMedications > 0)
-    StatusChip(
-      label: activeMedications == 1 ? '1 medicamento activo' : '$activeMedications medicamentos activos',
-      icon: Symbols.medication,
+      label: item.label,
+      kind: switch (item.level) {
+        UrgencyLevel.neutral => StatusKind.neutral,
+        UrgencyLevel.info => StatusKind.info,
+        UrgencyLevel.warning => StatusKind.warning,
+        UrgencyLevel.error => StatusKind.error,
+      },
+      icon: switch (item.kind) {
+        UrgentKind.severeAllergy => Symbols.warning,
+        UrgentKind.comingOfAge => Symbols.cake,
+        UrgentKind.pendingReview => Symbols.fact_check,
+        UrgentKind.medications => Symbols.medication,
+        _ => null,
+      },
     ),
 ];
 
@@ -195,11 +199,8 @@ class PersonPanelCard extends ConsumerWidget {
       person: person,
       member: member,
       pendingReview: pending,
-      activeMedications: meds.where((m) => m.values['active'] == true).length,
-      severeAllergies: [
-        for (final a in allergies)
-          if (a.values['severity'] == 'severe') a.title,
-      ],
+      activeMedications: activeMedicationsOf(meds).length,
+      severeAllergies: severeAllergyNames(allergies),
     );
 
     return Column(

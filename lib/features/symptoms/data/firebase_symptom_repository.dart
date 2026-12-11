@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import '../domain/symptom.dart';
+import '../../../core/errors.dart';
 
 /// persons/{pid}/symptoms/{id} y el audio en Storage persons/{pid}/symptoms/{id}/audio.m4a
 class FirebaseSymptomRepository implements SymptomRepository {
@@ -59,9 +60,9 @@ class FirebaseSymptomRepository implements SymptomRepository {
         'createdAt': FieldValue.serverTimestamp(),
       });
     } on FirebaseException catch (e) {
-      throw SymptomException(e.code == 'permission-denied' || e.code == 'unauthorized'
-          ? 'No tienes permiso para registrar síntomas de esta persona.'
-          : 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.');
+      throw SymptomException(dataErrorMessage(e.code,
+          permission: 'No tienes permiso para registrar síntomas de esta persona.',
+          fallback: 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.'));
     }
   }
 
@@ -69,8 +70,8 @@ class FirebaseSymptomRepository implements SymptomRepository {
   Future<void> markEnded(String personId, String id, DateTime end) async {
     try {
       await _col(personId).doc(id).update({'endDate': Timestamp.fromDate(end)});
-    } on FirebaseException {
-      throw const SymptomException('No se pudo guardar el cambio.');
+    } on FirebaseException catch (e) {
+      throw SymptomException(dataErrorMessage(e.code, fallback: 'No se pudo guardar el cambio.'));
     }
   }
 
@@ -79,8 +80,8 @@ class FirebaseSymptomRepository implements SymptomRepository {
     try {
       await _col(personId).doc(s.id).delete();
       // La nota de voz la borra el servidor (función onSymptomDeleted).
-    } on FirebaseException {
-      throw const SymptomException('No se pudo eliminar el síntoma.');
+    } on FirebaseException catch (e) {
+      throw SymptomException(dataErrorMessage(e.code, fallback: 'No se pudo eliminar el síntoma.'));
     }
   }
 
@@ -90,8 +91,8 @@ class FirebaseSymptomRepository implements SymptomRepository {
       final bytes = await _storage.ref(path).getData(5 * 1024 * 1024);
       if (bytes == null) throw const SymptomException('La nota de voz está vacía.');
       return bytes;
-    } on FirebaseException {
-      throw const SymptomException('No se pudo reproducir la nota de voz.');
+    } on FirebaseException catch (e) {
+      throw SymptomException(dataErrorMessage(e.code, fallback: 'No se pudo reproducir la nota de voz.'));
     }
   }
 }

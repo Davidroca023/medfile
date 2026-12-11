@@ -11,6 +11,7 @@ import 'lab_providers.dart';
 import '../../../core/design/components/confirm_dialog.dart';
 import '../../../core/design/components/async_view.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/components/paged_list_view.dart';
 
 String _date(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
@@ -112,6 +113,7 @@ class LabTrendPage extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final plot = series.plottable;
     final band = series.referenceBand;
+    final newestFirst = series.results.reversed.toList();
     return Scaffold(
       appBar: AppBar(title: Text(series.name)),
       floatingActionButton: FloatingActionButton.extended(
@@ -119,9 +121,10 @@ class LabTrendPage extends ConsumerWidget {
         icon: const Icon(Symbols.add),
         label: const Text('Agregar resultado'),
       ),
-      body: ListView(
+      body: PagedListView(
         padding: const EdgeInsets.only(bottom: 88),
-        children: [
+        itemCount: newestFirst.length,
+        leading: [
           if (plot.length >= 2)
             SizedBox(
               height: 280,
@@ -149,43 +152,45 @@ class LabTrendPage extends ConsumerWidget {
             ),
           ),
           const Divider(height: 32),
-          for (final r in series.results.reversed)
-            ListTile(
-              title: Text(r.valueLabel),
-              subtitle: Text([
-                _date(r.date),
-                if (r.rangeLabel != null) 'Ref. ${r.rangeLabel}',
-                r.flag.label,
-                if (r.manual) 'Escrito a mano',
-              ].join(' · ')),
-              leading: Icon(Symbols.circle, size: 12, color: labFlagColor(context, r.flag)),
-              trailing: IconButton(
-                tooltip: 'Eliminar',
-                icon: const Icon(Symbols.delete_outline),
-                onPressed: () async {
-                  final ok = await showConfirmDialog(
-                    context,
-                    title: '¿Eliminar este resultado?',
-                    message: 'El documento original no se borra.',
-                    confirmLabel: 'Eliminar',
-                    destructive: true,
-                  );
-                  if (!ok) return;
-                  try {
-                    await ref.read(labRepositoryProvider).delete(personId, r.id);
-                  } catch (_) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(const SnackBar(content: Text('No se pudo eliminar el resultado.')));
-                    }
-                  }
-                },
-              ),
-              onTap: r.sourceDocId == null
-                  ? null
-                  : () => context.push('/persona/$personId/documentos/${r.sourceDocId}'),
-            ),
         ],
+        itemBuilder: (context, i) {
+          final r = newestFirst[i];
+          return ListTile(
+            title: Text(r.valueLabel),
+            subtitle: Text([
+              _date(r.date),
+              if (r.rangeLabel != null) 'Ref. ${r.rangeLabel}',
+              r.flag.label,
+              if (r.manual) 'Escrito a mano',
+            ].join(' · ')),
+            leading: Icon(Symbols.circle, size: 12, color: labFlagColor(context, r.flag)),
+            trailing: IconButton(
+              tooltip: 'Eliminar',
+              icon: const Icon(Symbols.delete_outline),
+              onPressed: () async {
+                final ok = await showConfirmDialog(
+                  context,
+                  title: '¿Eliminar este resultado?',
+                  message: 'El documento original no se borra.',
+                  confirmLabel: 'Eliminar',
+                  destructive: true,
+                );
+                if (!ok) return;
+                try {
+                  await ref.read(labRepositoryProvider).delete(personId, r.id);
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(const SnackBar(content: Text('No se pudo eliminar el resultado.')));
+                  }
+                }
+              },
+            ),
+            onTap: r.sourceDocId == null
+                ? null
+                : () => context.push('/persona/$personId/documentos/${r.sourceDocId}'),
+          );
+        },
       ),
     );
   }

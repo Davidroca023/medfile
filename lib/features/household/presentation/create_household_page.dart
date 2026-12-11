@@ -6,6 +6,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../../auth/presentation/auth_providers.dart';
 import '../domain/household.dart';
+import '../../onboarding/presentation/onboarding.dart';
 import 'household_providers.dart';
 import 'person_form.dart';
 
@@ -22,6 +23,7 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
   PersonInput? _self;
   bool _busy = false;
   bool _checkingInvites = true;
+  bool _introDone = false;
   String? _error;
 
   @override
@@ -53,14 +55,23 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
       _busy = true;
       _error = null;
     });
+    // Paso 3 del primer uso: el router lo abre en cuanto el núcleo queda vinculado. Se marca antes
+    // de llamar porque el vínculo puede llegar antes que la respuesta; sin núcleo no tiene efecto.
+    ref.read(welcomeAiPendingProvider.notifier).set(true);
+    // Tampoco se pide huella al terminar el primer uso: ya entró con Google en esta sesión (D39).
+    ref.read(appLockProvider.notifier).unlockAfterOnboarding();
     try {
       await ref.read(householdRepositoryProvider)
           .createHousehold(name: _householdName.text, self: _self!);
       // El router lleva al inicio cuando el servidor vincula el núcleo a la cuenta.
     } on HouseholdException catch (e) {
       _error = e.message;
+      ref.read(welcomeAiPendingProvider.notifier).set(false);
+      ref.read(appLockProvider.notifier).lock();
     } catch (_) {
       _error = 'No se pudo crear el núcleo. Revisa tu conexión e inténtalo de nuevo.';
+      ref.read(welcomeAiPendingProvider.notifier).set(false);
+      ref.read(appLockProvider.notifier).lock();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -77,8 +88,27 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
         ])),
       );
     }
+    if (!_introDone) {
+      return Scaffold(
+        appBar: AppBar(
+          actions: [
+            IconButton(
+              tooltip: 'Cerrar sesión',
+              icon: const Icon(Symbols.logout),
+              onPressed: () => ref.read(authRepositoryProvider).signOut(),
+            ),
+          ],
+        ),
+        body: SafeArea(child: WelcomeIntro(onContinue: () => setState(() => _introDone = true))),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Volver',
+          icon: const Icon(Symbols.arrow_back),
+          onPressed: () => setState(() => _introDone = false),
+        ),
         title: const Text('Crea tu núcleo familiar'),
         actions: [
           IconButton(
@@ -92,6 +122,8 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            const OnboardingStep(step: 2),
+            const SizedBox(height: 24),
             Text('Tu núcleo agrupa a las personas cuya historia clínica gestionas.',
                 style: Theme.of(context).textTheme.bodyLarge),
             const SizedBox(height: 24),
