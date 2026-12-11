@@ -81,8 +81,14 @@ void main() {
       expect(go(Routes.createHousehold, signedIn: true, locked: false), Routes.home);
     });
 
-    test('el bloqueo tiene prioridad sobre el núcleo', () {
+    test('con núcleo, el bloqueo tiene prioridad sobre cualquier pantalla', () {
       expect(go(Routes.addPerson, signedIn: true, locked: true), Routes.unlock);
+    });
+
+    test('el primer uso, sin núcleo todavía, no pide huella (D39)', () {
+      expect(go(Routes.unlock, signedIn: true, locked: true, hasHousehold: false), Routes.createHousehold);
+      expect(go(Routes.createHousehold, signedIn: true, locked: true, hasHousehold: false), isNull);
+      expect(go(Routes.home, signedIn: true, locked: true, hasHousehold: null), Routes.loading);
     });
 
     test('mientras no se sabe la sesión, espera cargando', () {
@@ -126,6 +132,12 @@ void main() {
 
     test('empieza bloqueada', () {
       expect(container.read(appLockProvider), isTrue);
+    });
+
+    test('al crear el núcleo en el primer uso queda desbloqueada sin pedir huella (D39)', () {
+      container.read(appLockProvider.notifier).unlockAfterOnboarding();
+      expect(container.read(appLockProvider), isFalse);
+      expect(device.calls, 0);
     });
 
     test('se desbloquea solo si la verificación del dispositivo es exitosa', () async {

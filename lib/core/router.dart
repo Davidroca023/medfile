@@ -83,9 +83,10 @@ String? resolveRedirect({
 
   if (!authKnown) return goTo(Routes.loading);
   if (!signedIn) return goTo(Routes.signIn);
-  if (locked) return goTo(Routes.unlock);
   if (hasHousehold == null) return goTo(Routes.loading);
+  // Sin núcleo todavía no hay datos de salud: el primer uso no pide huella (D39).
   if (!hasHousehold) return goTo(Routes.createHousehold);
+  if (locked) return goTo(Routes.unlock);
 
   // Con núcleo: cualquier pantalla de la app, salvo las de acceso.
   const gates = {Routes.signIn, Routes.unlock, Routes.loading, Routes.createHousehold};

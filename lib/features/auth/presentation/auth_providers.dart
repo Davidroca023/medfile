@@ -75,6 +75,13 @@ class AppLockController extends Notifier<bool> {
     }
   }
 
+  /// Al crear el núcleo en el primer uso (D39): la persona acaba de entrar con Google y está
+  /// creando su núcleo, así que no se le pide huella hasta el próximo ingreso o tras 20 minutos.
+  void unlockAfterOnboarding() {
+    state = false;
+    _lastActivity = _now();
+  }
+
   Future<bool> unlock() async {
     final ok = await ref
         .read(deviceAuthenticatorProvider)

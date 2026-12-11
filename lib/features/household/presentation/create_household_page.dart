@@ -58,6 +58,8 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
     // Paso 3 del primer uso: el router lo abre en cuanto el núcleo queda vinculado. Se marca antes
     // de llamar porque el vínculo puede llegar antes que la respuesta; sin núcleo no tiene efecto.
     ref.read(welcomeAiPendingProvider.notifier).set(true);
+    // Tampoco se pide huella al terminar el primer uso: ya entró con Google en esta sesión (D39).
+    ref.read(appLockProvider.notifier).unlockAfterOnboarding();
     try {
       await ref.read(householdRepositoryProvider)
           .createHousehold(name: _householdName.text, self: _self!);
@@ -65,9 +67,11 @@ class _CreateHouseholdPageState extends ConsumerState<CreateHouseholdPage> {
     } on HouseholdException catch (e) {
       _error = e.message;
       ref.read(welcomeAiPendingProvider.notifier).set(false);
+      ref.read(appLockProvider.notifier).lock();
     } catch (_) {
       _error = 'No se pudo crear el núcleo. Revisa tu conexión e inténtalo de nuevo.';
       ref.read(welcomeAiPendingProvider.notifier).set(false);
+      ref.read(appLockProvider.notifier).lock();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
