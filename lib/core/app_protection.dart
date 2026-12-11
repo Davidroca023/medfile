@@ -6,11 +6,17 @@ import 'flavor.dart';
 
 /// App Check (Fase 6.4): solo la app legítima puede usar Firestore, Storage y Functions.
 /// En dev se usa el proveedor de depuración (token registrado en la consola); en prod, Play Integrity.
-Future<void> activateAppCheck(Flavor flavor) => FirebaseAppCheck.instance.activate(
-      providerAndroid: flavor == Flavor.dev || kDebugMode
-          ? const AndroidDebugProvider()
-          : const AndroidPlayIntegrityProvider(),
-    );
+/// La renovación automática del token se deja explícita (D42): por defecto depende de la bandera
+/// general de recolección de datos de Firebase, y si alguien la apagara las llamadas empezarían a fallar.
+Future<void> activateAppCheck(Flavor flavor) async {
+  final appCheck = FirebaseAppCheck.instance;
+  await appCheck.activate(
+    providerAndroid: flavor == Flavor.dev || kDebugMode
+        ? const AndroidDebugProvider()
+        : const AndroidPlayIntegrityProvider(),
+  );
+  await appCheck.setTokenAutoRefreshEnabled(true);
+}
 
 /// Error sin su mensaje: solo el tipo. Los mensajes pueden contener datos de la persona
 /// (títulos, nombres), y a Crashlytics nunca llegan datos médicos (invariante 4).

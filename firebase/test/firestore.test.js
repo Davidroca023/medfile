@@ -332,6 +332,9 @@ describe('users/{uid}', () => {
   test('cada quien registra sus propios teléfonos para avisos, no los de otros (D20)', async () => {
     await assertSucceeds(updateDoc(doc(db(GUARDIAN), `users/${GUARDIAN}`), { fcmTokens: ['token-ficticio'] }));
     await assertFails(updateDoc(doc(db(STRANGER), `users/${GUARDIAN}`), { fcmTokens: ['token-intruso'] }));
+    // Registro nuevo por FID (D41): mismas reglas.
+    await assertSucceeds(updateDoc(doc(db(GUARDIAN), `users/${GUARDIAN}`), { fcmFids: ['fid-ficticio'] }));
+    await assertFails(updateDoc(doc(db(STRANGER), `users/${GUARDIAN}`), { fcmFids: ['fid-intruso'] }));
   });
 });
 

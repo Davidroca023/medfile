@@ -41,8 +41,16 @@ export async function recipientsFor(db: Firestore, notice: { type?: string; pers
   return [...uids];
 }
 
-/** Envía a todos los teléfonos y devuelve los tokens que ya no sirven. */
-export type SendPush = (tokens: string[], message: PushMessage, data: Record<string, string>) => Promise<string[]>;
+/**
+ * Destinos de un aviso (D41): `fids` es el registro nuevo de FCM (users/{uid}.fcmFids) y `tokens` el
+ * clásico (users/{uid}.fcmTokens), que se sigue atendiendo mientras haya teléfonos con la versión anterior.
+ */
+export interface PushTargets { fids: string[]; tokens: string[] }
+
+/** Envía a todos los teléfonos y devuelve, separados igual, los destinos que ya no sirven. */
+export type SendPush = (targets: PushTargets, message: PushMessage, data: Record<string, string>) => Promise<PushTargets>;
+
+const FIELD = { fids: 'fcmFids', tokens: 'fcmTokens' } as const;
 
 export async function notifyNotice(
   db: Firestore,
@@ -52,17 +60,27 @@ export async function notifyNotice(
   const message = messageFor(notice);
   if (!message) return { recipients: 0, sent: 0, removed: 0 };
   const uids = await recipientsFor(db, notice);
-  const byToken = new Map<string, string>();
+  const owner = { fids: new Map<string, string>(), tokens: new Map<string, string>() };
   for (const uid of uids) {
-    const tokens = (await db.doc(`users/${uid}`).get()).data()?.fcmTokens;
-    if (Array.isArray(tokens)) for (const t of tokens) if (typeof t === 'string') byToken.set(t, uid);
+    const data = (await db.doc(`users/${uid}`).get()).data();
+    for (const kind of ['fids', 'tokens'] as const) {
+      const list = data?.[FIELD[kind]];
+      if (Array.isArray(list)) for (const t of list) if (typeof t === 'string' && t) owner[kind].set(t, uid);
+    }
   }
-  const tokens = [...byToken.keys()];
-  if (tokens.length === 0) return { recipients: uids.length, sent: 0, removed: 0 };
+  const targets: PushTargets = { fids: [...owner.fids.keys()], tokens: [...owner.tokens.keys()] };
+  const total = targets.fids.length + targets.tokens.length;
+  if (total === 0) return { recipients: uids.length, sent: 0, removed: 0 };
   // Solo identificadores para abrir la pantalla correcta; nada médico.
-  const invalid = await send(tokens, message, { type: notice.type ?? '', personId: notice.personId ?? '' });
-  for (const t of invalid) {
-    await db.doc(`users/${byToken.get(t)}`).update({ fcmTokens: FieldValue.arrayRemove(t) });
+  const invalid = await send(targets, message, { type: notice.type ?? '', personId: notice.personId ?? '' });
+  let removed = 0;
+  for (const kind of ['fids', 'tokens'] as const) {
+    for (const t of invalid[kind]) {
+      const uid = owner[kind].get(t);
+      if (!uid) continue;
+      await db.doc(`users/${uid}`).update({ [FIELD[kind]]: FieldValue.arrayRemove(t) });
+      removed++;
+    }
   }
-  return { recipients: uids.length, sent: tokens.length - invalid.length, removed: invalid.length };
+  return { recipients: uids.length, sent: total - removed, removed };
 }

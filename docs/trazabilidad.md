@@ -26,7 +26,7 @@ Estados: **Automática** (corre en CI) · **Manual** (la haces tú en el teléfo
 | R19 | Una familia no ve datos de otra | `firebase/test/isolation.test.js` (todas las colecciones y Storage) | Automática |
 | R20 | Cuotas en el servidor | IA: `functions/test/extract.test.ts` (límite diario). Archivos, documentos y personas: — | Parcial; resto pendiente (7.5) |
 | R21 | Pruebas en CI | CI con tres trabajos: app Flutter, reglas y Cloud Functions | Automática |
-| R22 | Pendientes de seguridad | Sin datos médicos: `functions/test/privacy-guard.test.ts`, `test/privacy_guard_test.dart` (D40). Pentest y App Check en prod: — | Parcial; pentest pendiente |
+| R22 | Pendientes de seguridad | Sin datos médicos: `functions/test/privacy-guard.test.ts`, `test/privacy_guard_test.dart` (D40). App Check obligatorio por defecto: `functions/test/app-check.test.ts` (D42). Pentest: — | Parcial; pentest pendiente |
 | R23 | Legal y marca | Revisión del abogado | Pendiente |
 | R24 | Play Store | Prueba cerrada aprobada | Pendiente |
 | R25 | Correo de invitación | `functions/test/invitation-mail.test.ts`, `functions/test/mail-template.test.ts`, `test/invitation_test.dart`; reglas: el cliente no escribe el estado | Automática + Manual |
@@ -41,6 +41,7 @@ Estados: **Automática** (corre en CI) · **Manual** (la haces tú en el teléfo
 | Invitar a un adulto y reenviar el correo | `functions/test/invitations.test.ts`, `test/invitation_test.dart` |
 | Subir un documento | Manual en el teléfono: el selector de archivos y la cámara son nativos y no corren en las pruebas de widgets |
 | Eliminar la cuenta y descargar los datos | `functions/test/account.test.ts`, `test/my_data_test.dart` |
+| Aviso al teléfono por FID y por token clásico (D41) | `functions/test/notify.test.ts` (envía a ambos, limpia cada campo), `firebase/test/firestore.test.js` (`fcmFids` solo del propio usuario); llegada real: manual |
 
 ## Lo que sigue siendo manual
 
@@ -48,3 +49,4 @@ Estados: **Automática** (corre en CI) · **Manual** (la haces tú en el teléfo
 - TalkBack recorriendo Inicio.
 - Prueba con 3 personas que no conocen la app (R18).
 - Correo real de invitación (R25).
+- Aviso real en el teléfono tras actualizar la app (D41): el registro nuevo llega y el aviso no se duplica.
