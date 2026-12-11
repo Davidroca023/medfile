@@ -27,8 +27,8 @@ Estados: **Automática** (corre en CI) · **Manual** (la haces tú en el teléfo
 | R20 | Cuotas en el servidor | IA: `functions/test/extract.test.ts` (límite diario). Archivos, documentos y personas: — | Parcial; resto pendiente (7.5) |
 | R21 | Pruebas en CI | CI con tres trabajos: app Flutter, reglas y Cloud Functions | Automática |
 | R22 | Pendientes de seguridad | Sin datos médicos: `functions/test/privacy-guard.test.ts`, `test/privacy_guard_test.dart` (D40). App Check obligatorio por defecto: `functions/test/app-check.test.ts` (D42). Pentest: — | Parcial; pentest pendiente |
-| R23 | Legal y marca | Revisión del abogado | Pendiente |
-| R24 | Play Store | Prueba cerrada aprobada | Pendiente |
+| R23 | Legal y marca | Borradores en `docs/fase-8/legal-borradores.md`; revisión del abogado | Pendiente |
+| R24 | Play Store | Borradores en `docs/fase-8/play-store-borradores.md`; lista `docs/fase-8/lista-produccion.md`; prueba cerrada aprobada | Pendiente |
 | R25 | Correo de invitación | `functions/test/invitation-mail.test.ts`, `functions/test/mail-template.test.ts`, `test/invitation_test.dart`; reglas: el cliente no escribe el estado | Automática + Manual |
 
 ## Flujos críticos de punta a punta
